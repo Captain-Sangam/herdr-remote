@@ -202,3 +202,11 @@ Steps 1 to 3 go into one commit (decision 8). Run each step's check as you go an
   - Step 1, command: the name value and the message value hold no `<`.
 - **Known issues accepted:** output that holds only non-ASCII whitespace gives an empty-looking step (likelihood 1, severity 1). Residue: two result notices with user text between, where the first result quotes a whole notice, still match as one (likelihood 1, severity 2; fix with a depth counter over the body's notice tags).
 - **Closing check at `cb33497`:** criteria 1 to 8, 11 and 12 delivered; criterion 9 delivered with the whitespace known issue; criterion 10 delivered with the residue above.
+
+## Review 2 (2026-11-29)
+
+- **Plan amendment:** step 1, command: when `<command-args>` is present, only whitespace may follow the last `</command-args>` (`017a29a`).
+- **Known issues accepted:**
+  - A summary that quotes `</summary>` is cut short at the first close (likelihood 2, severity 3; harness text only).
+  - Command and shell rows go through the app's light markdown, so `**` pairs and backticks are lost (likelihood 2, severity 2; behaviour from before, the fix is in the app).
+- **Closing check at `017a29a`:** criteria 1 to 7, 11 and 12 delivered; criterion 8 with the summary issue; criterion 9 with the whitespace issue; criterion 10 with the residue from the first review.
