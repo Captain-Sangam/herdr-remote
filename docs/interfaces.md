@@ -162,6 +162,12 @@ Verified with `codex --no-daemon -s read-only -a on-request`. This version rejec
 - `sessionId` leads to `~/.claude/projects/<slug>/<sessionId>.jsonl`.
 - Records with `type` `user` or `assistant` have `message.content`. It is a string, or a list of `text`, `thinking`, `tool_use` and `tool_result` blocks. Other types (`attachment`, `mode`, `ai-title` and more) are not messages.
 - The sessions file appears after the first prompt.
+- Some `user` records hold a wrapper as string content ([ADR 0028](adr/0028-command-tags.md)):
+  - A command: `<command-message>council</command-message>`, `<command-name>/council</command-name>` and `<command-args>…</command-args>`. A built-in command puts `command-name` first, on indented lines. The args tag can be missing or empty. A plugin skill has a name such as `/brag:brag`.
+  - Built-in command output: `<local-command-stdout>…</local-command-stdout>`, sometimes empty.
+  - Shell mode (`!`) input: `<bash-input>…</bash-input>`. Its output: `<bash-stdout>…</bash-stdout><bash-stderr>…</bash-stderr>`. Both output tags are always there, and either can be empty.
+  - A task notice: `<task-notification>` with `task-id`, `tool-use-id`, `output-file`, `status` and `summary`. A subagent notice adds `note`, `result` and `usage`. A monitor notice has `task-id`, `summary` and `event`, and sometimes untagged harness text before the close.
+  - The `<local-command-caveat>` record and the skill body after a command are `isMeta` records.
 - An `attachment` record with `attachment.type: "skill_listing"` lists the agent's skills in `attachment.names`. The first has `isInitial: true`. A later one, with `isInitial: false`, adds skills.
   - The list leaves out a skill whose `SKILL.md` has `disable-model-invocation: true`, such as `council`. The user can still start it with `/council`.
 

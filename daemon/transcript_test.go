@@ -160,6 +160,69 @@ func TestTranscriptClaudeParses(t *testing.T) {
 	}
 }
 
+func TestTranscriptClaudeWrappers(t *testing.T) {
+	record := func(typ string, meta bool, content any) string {
+		b, _ := json.Marshal(map[string]any{"type": typ, "isMeta": meta, "timestamp": "2026-11-08T07:26:00.000Z", "message": map[string]any{"content": content}})
+		return string(b)
+	}
+	cmd := func(name, args string) string {
+		return "<command-message>c</command-message>\n<command-name>" + name + "</command-name>\n<command-args>" + args + "</command-args>"
+	}
+	long := strings.Repeat("o", 2500)
+	type item struct{ role, kind, text string }
+	same := func(s string) []item { return []item{{"user", "text", s}} }
+	rows := []struct {
+		name, rec string
+		want      []item
+	}{
+		{"command", claudeUser(cmd("/council", "review using astra and fable")), same("/council review using astra and fable")},
+		{"built-in command", claudeUser("<command-name>/clear</command-name>\n            <command-message>clear</command-message>\n            <command-args></command-args>"), same("/clear")},
+		{"no args tag", claudeUser("<command-message>docket-repos</command-message>\n<command-name>/docket-repos</command-name>"), same("/docket-repos")},
+		{"multi-line args", claudeUser(cmd("/council", "\n# Plan\n- a & b < c > d\n  quote <command-name>/x</command-name>\n")), same("/council # Plan\n- a & b < c > d\n  quote <command-name>/x</command-name>")},
+		{"plugin skill", claudeUser(cmd("/brag:brag", "")), same("/brag:brag")},
+
+		{"lone command-name", claudeUser("<command-name>/x</command-name>"), same("<command-name>/x</command-name>")},
+		{"quoted tag", claudeUser("Why does <command-name> show?"), same("Why does <command-name> show?")},
+		{"text before", claudeUser("look: " + cmd("/c", "")), same("look: " + cmd("/c", ""))},
+		{"text after", claudeUser(cmd("/c", "") + " and more"), same(cmd("/c", "") + " and more")},
+		{"no closing tag", claudeUser("<command-message>c</command-message><command-name>/c</command-name><command-args>a"), same("<command-message>c</command-message><command-name>/c</command-name><command-args>a")},
+		{"two names", claudeUser("<command-message>c</command-message><command-name>/a</command-name><command-name>/b</command-name>"), same("<command-message>c</command-message><command-name>/a</command-name><command-name>/b</command-name>")},
+
+		{"stdout", claudeUser("<local-command-stdout>\n\n  indented\nnext\n\n</local-command-stdout>"), []item{{"user", "tool_result", "  indented\nnext"}}},
+		{"empty stdout", claudeUser("<local-command-stdout></local-command-stdout>"), nil},
+		{"long stdout", claudeUser("<local-command-stdout>" + long + "</local-command-stdout>"), []item{{"user", "tool_result", strings.Repeat("o", 2000) + "…"}}},
+
+		{"shell input", claudeUser(" <bash-input> scripts/install.sh</bash-input>"), same("! scripts/install.sh")},
+		{"stdout only", claudeUser("<bash-stdout>out</bash-stdout><bash-stderr></bash-stderr>"), []item{{"user", "tool_result", "out"}}},
+		{"stderr only", claudeUser("<bash-stdout></bash-stdout><bash-stderr>err</bash-stderr>"), []item{{"user", "tool_result", "err"}}},
+		{"both streams", claudeUser("<bash-stdout>out\n</bash-stdout>\n<bash-stderr>err</bash-stderr>"), []item{{"user", "tool_result", "out\nerr"}}},
+		{"both empty", claudeUser("<bash-stdout></bash-stdout><bash-stderr></bash-stderr>"), nil},
+
+		{"notice", claudeUser("<task-notification>\n<task-id>b1</task-id>\n<tool-use-id>tu1</tool-use-id>\n<output-file>/tmp/b1</output-file>\n<status>completed</status>\n<summary>Background command \"go test\" completed</summary>\n</task-notification>"), []item{{"user", "tool_result", `Background command "go test" completed`}}},
+		{"notice with result", claudeUser("<task-notification>\n<task-id>a1</task-id>\n<summary>Agent \"review\" completed</summary>\n<note>harness</note>\n<result>\n## Report\nAll good.\n</result>\n<usage>tokens: 5</usage>\n</task-notification>"), []item{{"user", "tool_result", "Agent \"review\" completed\n## Report\nAll good."}}},
+		{"notice with event", claudeUser("<task-notification>\n<task-id>m1</task-id>\n<summary>Monitor event: build</summary>\n<event>line 1\nline 2</event>\nRead the output.\n</task-notification>"), []item{{"user", "tool_result", "Monitor event: build\nline 1\nline 2"}}},
+		{"empty notice", claudeUser("<task-notification><task-id>x</task-id><summary> </summary></task-notification>"), nil},
+		{"notice without summary", claudeUser("<task-notification><task-id>x</task-id></task-notification>"), same("<task-notification><task-id>x</task-id></task-notification>")},
+
+		{"assistant string", record("assistant", false, "<bash-input>ls</bash-input>"), []item{{"assistant", "text", "<bash-input>ls</bash-input>"}}},
+		{"meta", record("user", true, cmd("/c", "")), nil},
+		{"block content", record("user", false, []any{map[string]any{"type": "text", "text": "<bash-input>ls</bash-input>"}}), same("<bash-input>ls</bash-input>")},
+	}
+	ts := parseTS("2026-11-08T07:26:00.000Z")
+	for _, r := range rows {
+		got := claudeItems([]byte(r.rec))
+		if len(got) != len(r.want) {
+			t.Errorf("%s: items %+v", r.name, got)
+			continue
+		}
+		for i, w := range r.want {
+			if it := got[i]; it.Role != w.role || it.Kind != w.kind || it.Text != w.text || it.TS != ts {
+				t.Errorf("%s: %+v", r.name, it)
+			}
+		}
+	}
+}
+
 func (f *trFixture) rollout(name, parent string, lines []string) string {
 	path := filepath.Join(f.codex, "sessions", "2026", "11", "08", name)
 	meta := map[string]any{"timestamp": "2026-11-08T07:26:13.421Z", "type": "session_meta", "payload": map[string]any{"id": "thr", "cwd": "/x", "source": "cli"}}
