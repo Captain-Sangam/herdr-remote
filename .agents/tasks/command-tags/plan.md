@@ -194,3 +194,11 @@ Steps 1 to 3 go into one commit (decision 8). Run each step's check as you go an
 
 - An empty `<bash-input></bash-input>` would show `! `. No real record has this shape, so the code does not handle it.
 - The phone check (install the daemon, open a transcript with a `/council` row) is still a manual step for the user.
+
+## Review (2026-11-29)
+
+- **Plan amendments:**
+  - Step 1, task notice: the message holds exactly one `<task-notification>` and one `</task-notification>` outside the body, and the body does not close a notice before it opens one. The body search starts after the first `</summary>` and takes whichever of `<result>` or `<event>` opens first.
+  - Step 1, command: the name value and the message value hold no `<`.
+- **Known issues accepted:** output that holds only non-ASCII whitespace gives an empty-looking step (likelihood 1, severity 1). Residue: two result notices with user text between, where the first result quotes a whole notice, still match as one (likelihood 1, severity 2; fix with a depth counter over the body's notice tags).
+- **Closing check at `cb33497`:** criteria 1 to 8, 11 and 12 delivered; criterion 9 delivered with the whitespace known issue; criterion 10 delivered with the residue above.
