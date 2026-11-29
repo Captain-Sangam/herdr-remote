@@ -222,6 +222,7 @@ The rules:
   - Codex `developer` messages
   - user messages that start with `# AGENTS.md instructions` or `<environment_context>`.
 - The daemon shows Codex `function_call` records like `custom_tool_call` records.
+- The daemon rewrites a Claude user message that is only one Claude Code wrapper: a command, its output, shell input or output, or a task notice. Other text stays unchanged ([ADR 0028](adr/0028-command-tags.md)).
 
 ### 3.5 Approvals
 

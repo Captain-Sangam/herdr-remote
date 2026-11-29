@@ -49,6 +49,7 @@ All endpoints except `/v1/enroll` are on port 7766. Bodies are JSON unless the t
 - **Transcript item:** `{role, kind, text, ts}`.
   - `kind` is `text`, `tool_call` or `tool_result`.
   - Tool calls and tool results are cut to 2000 characters. Thinking blocks are not sent.
+  - A Claude Code command shows as typed (`/council review`), and shell input as `! <command>`. Their output and task notices are `tool_result` items ([ADR 0028](adr/0028-command-tags.md)).
   - `ts` is milliseconds since the epoch.
 - **`request_id`:** a UUIDv7 that the phone makes for each user action.
   - The daemon refuses an ID more than 5 minutes from its clock (`expired_request`).

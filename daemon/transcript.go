@@ -364,6 +364,14 @@ func claudeItems(rec []byte) []transcriptItem {
 	ts := parseTS(r.Timestamp)
 	var text string
 	if json.Unmarshal(r.Message.Content, &text) == nil {
+		if r.Type == "user" {
+			if kind, t, ok := claudeWrapper(text); ok {
+				if t == "" {
+					return nil
+				}
+				return []transcriptItem{{Role: "user", Kind: kind, Text: t, TS: ts}}
+			}
+		}
 		if strings.TrimSpace(text) == "" {
 			return nil
 		}
@@ -393,6 +401,93 @@ func claudeItems(rec []byte) []transcriptItem {
 		}
 	}
 	return out
+}
+
+// claudeWrapper reads a user message that is only one Claude Code wrapper (ADR 0028).
+// A command shows as typed and shell input as "! <command>". Command and shell output
+// and task notices become tool results. ok is false for any other text, which shows unchanged.
+func claudeWrapper(s string) (kind, text string, ok bool) {
+	s = strings.TrimSpace(s)
+	switch {
+	case strings.HasPrefix(s, "<command-name>"), strings.HasPrefix(s, "<command-message>"):
+		// The args go first, so that args which quote the other tags do not count.
+		rest, args, ok := span(s, "command-args")
+		name, rest, ok2 := takeTag(rest, "command-name")
+		_, rest, ok3 := takeTag(rest, "command-message")
+		if !ok || !ok2 || !ok3 || !strings.HasPrefix(name, "/") || strings.TrimSpace(rest) != "" {
+			return "", "", false
+		}
+		if args = strings.TrimSpace(args); args != "" {
+			name += " " + args
+		}
+		return "text", name, true
+	case strings.HasPrefix(s, "<task-notification>") && strings.HasSuffix(s, "</task-notification>"):
+		_, after, ok := strings.Cut(s, "<summary>")
+		summary, _, ok2 := strings.Cut(after, "</summary>")
+		_, body, ok3 := span(s, "result")
+		if !strings.Contains(s, "<result>") {
+			_, body, ok3 = span(s, "event")
+		}
+		if !ok || !ok2 || !ok3 {
+			return "", "", false
+		}
+		return "tool_result", cut(trimBlank(strings.TrimSpace(summary)+"\n"+trimBlank(body)), resultCut), true
+	}
+	if v, rest, ok := cutTag(s, "bash-input"); ok && rest == "" {
+		return "text", "! " + strings.TrimSpace(v), true
+	}
+	if v, rest, ok := cutTag(s, "local-command-stdout"); ok && rest == "" {
+		return "tool_result", cut(trimBlank(v), resultCut), true
+	}
+	if out, rest, ok := cutTag(s, "bash-stdout"); ok {
+		if errOut, rest, ok := cutTag(strings.TrimSpace(rest), "bash-stderr"); ok && rest == "" {
+			return "tool_result", cut(trimBlank(trimBlank(out)+"\n"+trimBlank(errOut)), resultCut), true
+		}
+	}
+	return "", "", false
+}
+
+// cutTag returns the inside of the <name>…</name> that s starts with, and the text after it.
+func cutTag(s, name string) (inner, rest string, ok bool) {
+	s, ok = strings.CutPrefix(s, "<"+name+">")
+	if !ok {
+		return "", "", false
+	}
+	return strings.Cut(s, "</"+name+">")
+}
+
+// takeTag removes the one <name>…</name> in s and returns its inside and the rest.
+// ok is false unless s holds exactly one of each tag, in order.
+func takeTag(s, name string) (inner, rest string, ok bool) {
+	open, close := "<"+name+">", "</"+name+">"
+	if strings.Count(s, open) != 1 || strings.Count(s, close) != 1 {
+		return "", "", false
+	}
+	before, after, _ := strings.Cut(s, open)
+	inner, after, ok = strings.Cut(after, close)
+	return inner, before + after, ok
+}
+
+// span removes the text from the first <name> to the last </name> and returns its inside.
+// Without <name>, s comes back whole. With no </name> after it, ok is false.
+func span(s, name string) (rest, inner string, ok bool) {
+	open, close := "<"+name+">", "</"+name+">"
+	i := strings.Index(s, open)
+	if i < 0 {
+		return s, "", true
+	}
+	j := strings.LastIndex(s, close)
+	if j < i {
+		return s, "", false
+	}
+	return s[:i] + s[j+len(close):], s[i+len(open) : j], true
+}
+
+// trimBlank removes the blank lines around s but keeps the first line's indent.
+func trimBlank(s string) string {
+	s = strings.TrimRight(s, " \t\r\n")
+	lead := len(s) - len(strings.TrimLeft(s, " \t\r\n"))
+	return s[strings.LastIndex(s[:lead], "\n")+1:]
 }
 
 // recordModel returns the model a record names: message.model in Claude Code,
