@@ -423,11 +423,13 @@ func claudeWrapper(s string) (kind, text string, ok bool) {
 		return "text", name, true
 	case strings.HasPrefix(s, "<task-notification>") && strings.HasSuffix(s, "</task-notification>"):
 		_, after, ok := strings.Cut(s, "<summary>")
-		summary, _, ok2 := strings.Cut(after, "</summary>")
-		_, body, ok3 := span(s, "result")
-		if !strings.Contains(s, "<result>") {
-			_, body, ok3 = span(s, "event")
+		summary, tail, ok2 := strings.Cut(after, "</summary>")
+		// The body is the <result> or <event> that opens first after the summary.
+		tag, r, e := "result", strings.Index(tail, "<result>"), strings.Index(tail, "<event>")
+		if e >= 0 && (r < 0 || e < r) {
+			tag = "event"
 		}
+		_, body, ok3 := span(tail, tag)
 		if !ok || !ok2 || !ok3 {
 			return "", "", false
 		}
