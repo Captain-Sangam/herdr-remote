@@ -435,7 +435,10 @@ func claudeWrapper(s string) (kind, text string, ok bool) {
 		// Without its body, the message holds one notice only, so a report can quote the tags.
 		rest = s[:len(s)-len(tail)] + rest
 		one := strings.Count(rest, "<task-notification>") == 1 && strings.Count(rest, "</task-notification>") == 1
-		if !ok || !ok2 || !ok3 || !one {
+		// A body that closes a notice before it opens one crosses from one notice into the next.
+		c, o := strings.Index(body, "</task-notification>"), strings.Index(body, "<task-notification>")
+		crosses := c >= 0 && (o < 0 || c < o)
+		if !ok || !ok2 || !ok3 || !one || crosses {
 			return "", "", false
 		}
 		return "tool_result", cut(trimBlank(strings.TrimSpace(summary)+"\n"+trimBlank(body)), resultCut), true
