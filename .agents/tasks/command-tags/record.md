@@ -96,3 +96,55 @@ Started: 2026-11-29 13:34 IST
 | Fix 2 | 08:47:51 | 08:50:06 | 2 min 15 s |
 | Fix check 2 | 08:51:56 | 08:52:32 | 36 s |
 | Whole run | 08:04 | 08:53 | about 49 min |
+
+
+# Review 2
+
+Invocation: `/council review using astra and fable`
+
+Interpreted as: `review`, roster `codex with gpt-6-astra and claude with fable`, no `--autofix` (the gate applies), no notes. Base `14601985f45e63683de970d675f7b984cefda7c8` (the HEAD recorded in `implement/before.md`; the default base `main` is the current branch, so it would give an empty diff). Plan: `plan.md` in this folder (its plan.md changed since the base). Before preflight, the task folder was committed as `6847a4a` per AGENTS.md, since the review needs a clean tree.
+
+## Paths (review 2)
+
+- Task folder: `/Users/zeus/code/herdr-remote/.agents/tasks/command-tags`
+- Scratch folder: `/private/var/folders/t4/c_98fx1d1z3_z4nxc5xnf3t40000gn/T/council.7moAdwz8G9`
+- Primary repo: `/Users/zeus/code/herdr-remote`, branch `main`, base `14601985`, HEAD `6847a4a4e979cc383c994bfe1d241fb220a05ed8`
+- Plan file: `/Users/zeus/code/herdr-remote/.agents/tasks/command-tags/plan.md`
+- Report file: `/Users/zeus/code/herdr-remote/.agents/tasks/command-tags/review-2.md`
+- Diff: `/private/var/folders/t4/c_98fx1d1z3_z4nxc5xnf3t40000gn/T/council.7moAdwz8G9/herdr-remote.diff.patch` (excludes `.agents/`)
+
+Started: 2026-11-29 14:30 IST
+
+## Roster (review 2)
+
+| Name | Kind | Model | Role | Terminal |
+| --- | --- | --- | --- | --- |
+| command-tags-r3 | codex | gpt-6-astra | reviewer | t1bc |
+| command-tags-r4 | claude | fable | reviewer | t1bd |
+
+- 14:33 review 2: round 1 sent.
+
+## Review 2, round 1 (09:09:14Z to 09:12:15Z)
+
+- **command-tags-r3 (codex):** r3-1 args nested in the command message bypass the `<` check and lose words (L1 S5); r3-2 a summary with a quoted `</summary>` is cut short (L2 S4). Step 3 marked drifted (ADR says characters, code cuts bytes). Its sandbox blocked `go test`.
+- **command-tags-r4 (claude):** nothing material. r4-1 = r3-2 (L1 S2); r4-2 `<local-command-stderr>` (unknown, from memory); r4-3 markdown in the app strips `**` and backticks from command rows (pre-existing, outside the diff). Ran a port of `claudeWrapper` (outside the tree) over all 654 real wrapper records: all match, none empty.
+- **Verified:** r3-1 by tracing `transcript.go:414-419` (span removes the nested args before the message is read): real, requirement miss of decision 2, on the fix list. r3-2/r4-1 by tracing `transcript.go:427-437`: real, follows the plan's parse rule, harness text only: known issue (L2 S3). r4-3: real, app behaviour from ADR 0026, out of scope: known issue, follow-up. r4-2: dismissed, 0 records. ADR wording: dismissed, matches `docs/api.md:51`.
+- Matrix differences (r3: Step 1 partial, Step 3 drifted, AC 8 and AC 10 partial) resolve to the findings above; no new fact a second round would add, so no round 2.
+- Report `review-2.md` written. Gate: no autofix, waiting for the user's selection.
+- 15:10 review 2: the user selected finding 1 ("fix it"). fix1 sent to command-tags-impl (reused from the run; still open).
+- 15:14 review 2: fix1 done (09:41:01Z to 09:43:11Z), commit 017a29a. Orchestrator checks: go exit 0, format exit 0. Fix check sent.
+
+## Review 2, fix check (09:44:58Z to 09:45:25Z)
+
+- **command-tags-r3:** r3-1 fixed (by inspection).
+- **command-tags-r4:** r3-1 fixed; a second-args-pair bypass also shows raw; scanned 117 real command records, none has args that are not last.
+- 15:16 review 2: done. Report final. Plan "Review 2" note appended, uncommitted.
+
+## Timing (review 2)
+
+| Stage | Start (UTC) | End (UTC) | Duration |
+| ----- | ----------- | --------- | -------- |
+| Review round 1 | 09:09:14 | 09:12:15 | 3 min 1 s |
+| Gate (waiting on the user) | 09:12 | 09:40 | about 28 min |
+| Fix 1 | 09:41:01 | 09:43:11 | 2 min 10 s |
+| Fix check | 09:44:58 | 09:45:25 | 27 s |
