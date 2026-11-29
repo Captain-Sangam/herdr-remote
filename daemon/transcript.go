@@ -412,6 +412,10 @@ func claudeWrapper(s string) (kind, text string, ok bool) {
 	case strings.HasPrefix(s, "<command-name>"), strings.HasPrefix(s, "<command-message>"):
 		// The args go first, so that args which quote the other tags do not count.
 		rest, args, ok := span(s, "command-args")
+		// The args are the last tag, so that args nested in the message do not hide its words.
+		if strings.Contains(s, "<command-args>") && !strings.HasSuffix(s, "</command-args>") {
+			return "", "", false
+		}
 		// Read the message before the name goes, so that a name nested in it shows as a "<".
 		msg, _, ok2 := takeTag(rest, "command-message")
 		name, rest, ok3 := takeTag(rest, "command-name")

@@ -188,6 +188,7 @@ func TestTranscriptClaudeWrappers(t *testing.T) {
 		{"no closing tag", claudeUser("<command-message>c</command-message><command-name>/c</command-name><command-args>a"), same("<command-message>c</command-message><command-name>/c</command-name><command-args>a")},
 		{"two names", claudeUser("<command-message>c</command-message><command-name>/a</command-name><command-name>/b</command-name>"), same("<command-message>c</command-message><command-name>/a</command-name><command-name>/b</command-name>")},
 
+		{"args in message", claudeUser("<command-message>Explain <command-args>a</command-args> please</command-message><command-name>/help</command-name>"), same("<command-message>Explain <command-args>a</command-args> please</command-message><command-name>/help</command-name>")},
 		{"name in message", claudeUser("<command-message>Explain <command-name>/help</command-name> please</command-message>"), same("<command-message>Explain <command-name>/help</command-name> please</command-message>")},
 
 		{"stdout", claudeUser("<local-command-stdout>\n\n  indented\nnext\n\n</local-command-stdout>"), []item{{"user", "tool_result", "  indented\nnext"}}},
