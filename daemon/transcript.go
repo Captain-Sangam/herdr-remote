@@ -429,8 +429,11 @@ func claudeWrapper(s string) (kind, text string, ok bool) {
 		if e >= 0 && (r < 0 || e < r) {
 			tag = "event"
 		}
-		_, body, ok3 := span(tail, tag)
-		if !ok || !ok2 || !ok3 {
+		rest, body, ok3 := span(tail, tag)
+		// Without its body, the message holds one notice only, so a report can quote the tags.
+		rest = s[:len(s)-len(tail)] + rest
+		one := strings.Count(rest, "<task-notification>") == 1 && strings.Count(rest, "</task-notification>") == 1
+		if !ok || !ok2 || !ok3 || !one {
 			return "", "", false
 		}
 		return "tool_result", cut(trimBlank(strings.TrimSpace(summary)+"\n"+trimBlank(body)), resultCut), true
