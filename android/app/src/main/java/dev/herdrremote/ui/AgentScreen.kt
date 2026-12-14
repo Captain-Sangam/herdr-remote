@@ -377,19 +377,19 @@ fun Transcript(
     val tr by vm.transcript.collectAsStateWithLifecycle()
     val c = Pane.colors
     val list = rememberLazyListState()
-    // Live: the newest page at once and then each second while the agent works and the screen is
-    // in view.
-    // ponytail: polls the whole last page (about 60 KiB); add an "after" cursor if that costs too
-    // much.
+    // Live while the screen is in view: the newest page at once, then on the [reloadWait]
+    // schedule. The loop starts again when work starts or ends and when the screen starts.
+    // ponytail: an idle open screen polls the whole last page (about 60 KiB) each 30 s; add an
+    // "after" cursor if that costs too much.
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(working) {
-        if (working)
-            owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (true) {
-                    vm.refresh()
-                    delay(1_000)
-                }
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var n = 0
+            while (true) {
+                vm.refresh()
+                delay(reloadWait(working, ++n))
             }
+        }
     }
     val entries = remember(tr.items) { fold(tr.items) }
     // The open folds, by their first item.

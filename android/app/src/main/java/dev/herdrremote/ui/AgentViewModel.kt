@@ -11,6 +11,7 @@ import dev.herdrremote.net.HerdrApi
 import dev.herdrremote.net.MessageRequest
 import dev.herdrremote.net.PromptView
 import dev.herdrremote.net.TranscriptItem
+import dev.herdrremote.net.TranscriptPage
 import dev.herdrremote.net.UnreachableException
 import dev.herdrremote.net.Uuid7
 import dev.herdrremote.ui.theme.NoteKind
@@ -22,6 +23,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class TranscriptState(
     val source: String = "",
@@ -45,6 +48,95 @@ fun mergeTail(old: List<TranscriptItem>, page: List<TranscriptItem>): List<Trans
             old.size - i <= page.size && old.subList(i, old.size) == page.subList(0, old.size - i)
         } ?: return null
     return old.subList(0, i) + page
+}
+
+/** The reload times after work ends, from the start of the loop. Then each [IDLE_WAIT]. */
+private val afterWork = listOf(0L, 1_000L, 3_000L, 8_000L, 18_000L)
+private const val IDLE_WAIT = 30_000L
+
+/**
+ * The wait before reload [n] of the transcript loop (reload 0 runs at once): 1 s while the agent
+ * works; after work ends, reloads at 1 s, 3 s, 8 s and 18 s, then each 30 s. Claude Code can write
+ * the last record after the turn event, and the loop does not assume how long after.
+ */
+fun reloadWait(working: Boolean, n: Int): Long =
+    when {
+        working -> 1_000L
+        n < afterWork.size -> afterWork[n] - afterWork[n - 1]
+        else -> IDLE_WAIT
+    }
+
+/**
+ * The transcript pages, one request at a time: a page that lands after a newer one would replace it
+ * ([mergeTail]).
+ */
+class TranscriptLoader(private val fetch: suspend (cursor: String?) -> TranscriptPage) {
+    private val _state = MutableStateFlow(TranscriptState())
+    val state = _state.asStateFlow()
+    private val lock = Mutex()
+
+    /** Fetches the newest page and merges it in, keeping the earlier pages the user loaded. */
+    suspend fun refresh() = lock.withLock {
+        val page =
+            try {
+                fetch(null)
+            } catch (e: Exception) {
+                _state.update { it.copy(error = Texts.error(e)) }
+                return@withLock
+            }
+        _state.update {
+            val merged = if (page.source == it.source) mergeTail(it.items, page.items) else null
+            it.copy(
+                source = page.source,
+                hint = page.hint,
+                model = page.model.ifEmpty { it.model },
+                items = merged ?: page.items,
+                // Earlier pages stay: so does the cursor before the first of them.
+                nextCursor =
+                    if (merged != null && merged.size > page.items.size) it.nextCursor
+                    else page.nextCursor,
+                error = null,
+            )
+        }
+    }
+
+    /** Pages back: the earlier items go in front. A stale cursor starts again from the end. */
+    suspend fun loadOlder() {
+        val cur = _state.value
+        if (cur.loading || cur.nextCursor.isEmpty()) return
+        _state.update { it.copy(loading = true) }
+        val restart = lock.withLock {
+            // A refresh may have run while this waited: its cursor is the one to use.
+            val cursor = _state.value.nextCursor
+            try {
+                if (cursor.isEmpty()) {
+                    _state.update { it.copy(loading = false) }
+                    return@withLock false
+                }
+                val page = fetch(cursor)
+                _state.update {
+                    it.copy(
+                        items = page.items + it.items,
+                        nextCursor = page.nextCursor,
+                        loading = false,
+                    )
+                }
+                false
+            } catch (e: ApiException) {
+                if (e.reason == "cursor") {
+                    _state.value = TranscriptState()
+                    true
+                } else {
+                    _state.update { it.copy(loading = false, error = Texts.error(e)) }
+                    false
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, error = Texts.error(e)) }
+                false
+            }
+        }
+        if (restart) refresh()
+    }
 }
 
 /** What the phone says for each result and each 409 reason (steps 7 and 11). */
@@ -122,8 +214,8 @@ class AgentViewModel(private val app: HerdrRemoteApp, val address: String) : Vie
                 app.repository.state.value.agents[address],
             )
 
-    private val _transcript = MutableStateFlow(TranscriptState())
-    val transcript = _transcript.asStateFlow()
+    private val loader = TranscriptLoader { app.api()!!.transcript(address, it) }
+    val transcript = loader.state
     private val _prompt = MutableStateFlow<PromptView?>(null)
     val prompt = _prompt.asStateFlow()
     private val _note = MutableStateFlow<String?>(null)
@@ -157,55 +249,10 @@ class AgentViewModel(private val app: HerdrRemoteApp, val address: String) : Vie
         viewModelScope.launch { refresh() }
     }
 
-    /** Fetches the newest page and merges it in, keeping the earlier pages the user loaded. */
-    suspend fun refresh() {
-        val page =
-            try {
-                app.api()!!.transcript(address, null)
-            } catch (e: Exception) {
-                _transcript.update { it.copy(error = Texts.error(e)) }
-                return
-            }
-        _transcript.update {
-            val merged = if (page.source == it.source) mergeTail(it.items, page.items) else null
-            it.copy(
-                source = page.source,
-                hint = page.hint,
-                model = page.model.ifEmpty { it.model },
-                items = merged ?: page.items,
-                // Earlier pages stay: so does the cursor before the first of them.
-                nextCursor =
-                    if (merged != null && merged.size > page.items.size) it.nextCursor
-                    else page.nextCursor,
-                error = null,
-            )
-        }
-    }
+    suspend fun refresh() = loader.refresh()
 
-    /** Pages back: the earlier items go in front. A stale cursor starts again from the end. */
     fun loadOlder() {
-        val cur = _transcript.value
-        if (cur.loading || cur.nextCursor.isEmpty()) return
-        viewModelScope.launch {
-            _transcript.update { it.copy(loading = true) }
-            try {
-                val page = app.api()!!.transcript(address, cur.nextCursor)
-                _transcript.update {
-                    it.copy(
-                        items = page.items + it.items,
-                        nextCursor = page.nextCursor,
-                        loading = false,
-                    )
-                }
-            } catch (e: ApiException) {
-                if (e.reason == "cursor") {
-                    _transcript.value = TranscriptState()
-                    loadTranscript()
-                } else _transcript.update { it.copy(loading = false, error = Texts.error(e)) }
-            } catch (e: Exception) {
-                _transcript.update { it.copy(loading = false, error = Texts.error(e)) }
-            }
-        }
+        viewModelScope.launch { loader.loadOlder() }
     }
 
     fun refreshPrompt(manual: Boolean = true) {
