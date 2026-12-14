@@ -142,6 +142,30 @@ Verified on 2026-11-12 with a probe agent that called `AskUserQuestion` ([ADR 00
   - numbered options that count from 1 with no gap
   - `Esc to cancel` or `Submit answers`.
 
+### Claude Code 2.1.346: questions and the text field
+
+Verified on 2026-12-15 with probe agents in a scratch folder, Claude Code 2.1.346 and hc 0.1.23 (plan `phone-ux-fixes`, step 4). The screens changed since 2.1.295. **The daemon's markers no longer match them:** every question and every permission prompt is view-only on the phone (`no_markers`). It fails safe.
+
+- **Question screen:**
+  - The header is `Ask · Colour` for one question, or `Ask  Colour ✔   Size   Submit` for two. No line starts with `←`, `☐` or `☒`.
+  - The options: `❯ 1. Red` (the cursor), `2. Green`, …, and a last option `N. Type something else`. "Chat about this" is gone.
+  - The key hint: `↑/↓ to navigate · enter to select · esc to cancel`, with `←/→ to switch` when there are two questions. `esc` is lowercase.
+  - A multi-select: `1. [ ] Small` or `[✔]`, `4. [ ] Type something else`, then `Submit` with no number, and `space to toggle` in the hint.
+  - The review screen: `Colour:  Red`, `Size:    Small`, `❯ 1. Submit answers`, `2. Cancel`, and the hint with `enter to select`.
+- **Permission prompt:** `Do you want to create a.txt?`, `❯ 1. Yes`, …, then `tab to amend · ctrl+x r to report unwanted prompt · esc to cancel`. The status is as before.
+- **"Type something else" in a single choice:**
+  - Its digit moves the cursor to it (`❯ 4. Type something else`). The hint becomes `↑/↓ to navigate · enter to submit · ctrl+g to edit in VS Code · esc to cancel`.
+  - Typed text replaces the label: `❯ 4. xy`.
+  - `esc` with text in the field cancels the whole dialog: the status goes to `idle` and the turn does not change. The typed text stays in the agent's prompt draft, and goes out with the next message.
+- **"Type something else" in a multi-select:** its digit only ticks its box (`4. [✔] Type something else`). The cursor stays, and the screen shows no field.
+- **A forced paste and Enter (`hc send --force`):**
+  - Single choice, after the digit: the text is the answer, and the dialog ends. The status went to `done`, and the turn went up by one.
+  - **Single choice, with no digit first (the cursor on option 1):** the text is also the answer, and the dialog ends. So a paste submits from a screen that is not the text field.
+  - Multi-select: the text goes into the last option (`4. [✔] Huge`), and Enter moves the cursor to `Submit` (`enter to confirm`). Nothing is submitted.
+  - The last of two questions, after the digit: Enter opens the review screen. Nothing is submitted.
+  - In the multi-select and the two-question cases, hc returned `started: false`, but the text arrived.
+- **The race that stays:** a key that a person presses on the Mac between the daemon's screen check and the paste ([herdr-core API](#herdr-core-api): hc waits about 3 s for a quiet Mac, but does not check the screen).
+
 ## Codex approval prompts
 
 Verified with `codex --no-daemon -s read-only -a on-request`. This version rejects `-a untrusted`.
