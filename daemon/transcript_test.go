@@ -231,6 +231,43 @@ func TestTranscriptClaudeWrappers(t *testing.T) {
 	}
 }
 
+func TestTranscriptPasteAndAgentMessages(t *testing.T) {
+	paste := func(id, s string) string {
+		return `<pasted_content id="` + id + `">` + "\n" + s + "\n" + `</pasted_content id="` + id + `">`
+	}
+	cmd := "<command-message>c</command-message>\n<command-name>/c</command-name>\n<command-args>a</command-args>"
+	rows := []struct{ name, in, text, from string }{
+		{"whole paste", paste("5ac3", "line 1\n\nline 2"), "line 1\n\nline 2", ""},
+		{"text around", "see this: " + paste("a1", "x\ny") + "\nthanks", "see this: x\ny\nthanks", ""},
+		{"ids differ", paste("a1", "x")[:len(paste("a1", "x"))-4] + `b2">`, "", ""},
+		{"not hex", paste("zz", "x"), "", ""},
+		{"two wrappers", paste("a1", "x") + "\n" + paste("b2", "y"), "", ""},
+		{"quoted pair", `the <pasted_content id="a1">x</pasted_content id="a1"> tags`, "", ""},
+		{"hc in paste", paste("c3", `<hc from="t1zq">Do the thing.</hc>`), "Do the thing.", "t1zq"},
+		{"bare hc", `<hc from="t12n review-impl">line 1` + "\nline 2</hc>\n", "line 1\nline 2", "t12n review-impl"},
+		{"hc with text around", `ok <hc from="t1zq">x</hc>`, "", ""},
+		{"hc in text around a paste", "note " + paste("d4", `<hc from="t1zq">x</hc>`), "note <hc from=\"t1zq\">x</hc>", ""},
+		{"hc that quotes the close tag", `<hc from="t1zq">a </hc> b</hc>`, "", ""},
+		{"empty sender", `<hc from="">x</hc>`, "", ""},
+		{"command", cmd, "/c a", ""},
+	}
+	for _, r := range rows {
+		want := r.text
+		if want == "" {
+			want = r.in // a miss shows the raw text
+		}
+		got := claudeItems([]byte(claudeUser(r.in)))
+		if len(got) != 1 || got[0].Text != want || got[0].From != r.from || got[0].Role != "user" || got[0].Kind != "text" {
+			t.Errorf("%s: %+v", r.name, got)
+		}
+	}
+	// An assistant record keeps its text as written.
+	b, _ := json.Marshal(map[string]any{"type": "assistant", "message": map[string]any{"content": paste("a1", "x")}})
+	if got := claudeItems(b); len(got) != 1 || got[0].Text != paste("a1", "x") {
+		t.Errorf("assistant: %+v", got)
+	}
+}
+
 func (f *trFixture) rollout(name, parent string, lines []string) string {
 	path := filepath.Join(f.codex, "sessions", "2026", "11", "08", name)
 	meta := map[string]any{"timestamp": "2026-11-08T07:26:13.421Z", "type": "session_meta", "payload": map[string]any{"id": "thr", "cwd": "/x", "source": "cli"}}

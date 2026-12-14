@@ -46,10 +46,11 @@ All endpoints except `/v1/enroll` are on port 7766. Bodies are JSON unless the t
   - Each window has `name`, `used_percent` and `resets_at`. Names include `5h` and `7d`. `resets_at` is in Unix milliseconds.
   - The daemon reads both sources on each request and returns any available data. It writes no audit entry for this GET.
 - **Transcript page:** `model` is the last model that the page names: `message.model` in Claude Code, `turn_context` in Codex. Terminal text has none.
-- **Transcript item:** `{role, kind, text, ts}`.
+- **Transcript item:** `{role, kind, text, ts, from?}`.
   - `kind` is `text`, `tool_call` or `tool_result`.
   - Tool calls and tool results are cut to 2000 characters. Thinking blocks are not sent.
   - A Claude Code command shows as typed (`/council review`), and shell input as `! <command>`. Their output and task notices are `tool_result` items ([ADR 0028](adr/0028-command-tags.md)).
+  - A paste wrapper loses its tags, and a whole `<hc from="X">` message shows its inside with `from: "X"`, the sender ([ADR 0029](adr/0029-paste-and-agent-messages.md)).
   - `ts` is milliseconds since the epoch.
 - **`request_id`:** a UUIDv7 that the phone makes for each user action.
   - The daemon refuses an ID more than 5 minutes from its clock (`expired_request`).

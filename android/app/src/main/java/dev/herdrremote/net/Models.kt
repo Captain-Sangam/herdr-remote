@@ -45,8 +45,15 @@ data class UsageWindow(
     @SerialName("resets_at") val resetsAt: Long,
 )
 
+/** [from] is the sender of an agent message (`<hc from>`), shown in place of "you". */
 @Serializable
-data class TranscriptItem(val role: String, val kind: String, val text: String, val ts: Long = 0)
+data class TranscriptItem(
+    val role: String,
+    val kind: String,
+    val text: String,
+    val ts: Long = 0,
+    val from: String = "",
+)
 
 @Serializable
 data class TranscriptPage(

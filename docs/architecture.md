@@ -223,6 +223,7 @@ The rules:
   - user messages that start with `# AGENTS.md instructions` or `<environment_context>`.
 - The daemon shows Codex `function_call` records like `custom_tool_call` records.
 - The daemon rewrites a Claude user message that is only one Claude Code wrapper: a command, its output, shell input or output, or a task notice. Other text stays unchanged ([ADR 0028](adr/0028-command-tags.md)).
+- It removes one framed paste wrapper from a Claude user message and keeps the text around it. A whole `<hc from="X">` message then shows its inside, with the sender `X` as `from` ([ADR 0029](adr/0029-paste-and-agent-messages.md)).
 
 ### 3.5 Approvals
 

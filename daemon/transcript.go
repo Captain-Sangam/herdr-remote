@@ -27,6 +27,7 @@ type transcriptItem struct {
 	Role string `json:"role"`
 	Kind string `json:"kind"` // text, tool_call or tool_result
 	Text string `json:"text"`
+	From string `json:"from,omitempty"` // the sender of an <hc from> message (ADR 0029)
 	TS   int64  `json:"ts"`
 }
 
@@ -372,10 +373,14 @@ func claudeItems(rec []byte) []transcriptItem {
 				return []transcriptItem{{Role: "user", Kind: kind, Text: t, TS: ts}}
 			}
 		}
+		var from string
+		if r.Type == "user" {
+			text, from = userText(text)
+		}
 		if strings.TrimSpace(text) == "" {
 			return nil
 		}
-		return []transcriptItem{{Role: r.Type, Kind: "text", Text: text, TS: ts}}
+		return []transcriptItem{{Role: r.Type, Kind: "text", Text: text, From: from, TS: ts}}
 	}
 	var blocks []struct {
 		Type    string          `json:"type"`
@@ -459,6 +464,54 @@ func claudeWrapper(s string) (kind, text string, ok bool) {
 		}
 	}
 	return "", "", false
+}
+
+// userText reads a user message that is not a Claude Code wrapper (ADR 0029). One paste wrapper,
+// framed by a newline on each inside side, loses its two tags and those two newlines, and the
+// typed text around it stays. Then a message that is one whole <hc from="X">…</hc> shows its
+// inside, and from is X. Any other text comes back unchanged.
+func userText(s string) (text, from string) {
+	if t, ok := unwrapPaste(s); ok {
+		s = t
+	}
+	if body, f, ok := hcMessage(s); ok {
+		return body, f
+	}
+	return s, ""
+}
+
+const pasteOpen, pasteClose = `<pasted_content id="`, `</pasted_content id="`
+
+// unwrapPaste removes the one <pasted_content id="H">\n … \n</pasted_content id="H"> in s,
+// where H is hex. ok is false for a second wrapper, a broken one or one without its newlines.
+func unwrapPaste(s string) (string, bool) {
+	if strings.Count(s, pasteOpen) != 1 || strings.Count(s, pasteClose) != 1 {
+		return "", false
+	}
+	before, rest, _ := strings.Cut(s, pasteOpen)
+	id, rest, ok := strings.Cut(rest, "\">\n")
+	if !ok || id == "" || strings.Trim(id, "0123456789abcdef") != "" {
+		return "", false
+	}
+	inner, after, ok := strings.Cut(rest, "\n"+pasteClose+id+`">`)
+	if !ok {
+		return "", false
+	}
+	return strings.TrimSpace(before + inner + after), true
+}
+
+// hcMessage reads a message that is one whole <hc from="X">body</hc>.
+func hcMessage(s string) (body, from string, ok bool) {
+	s = strings.TrimSpace(s)
+	rest, ok := strings.CutPrefix(s, `<hc from="`)
+	if !ok || !strings.HasSuffix(rest, "</hc>") || strings.Count(s, `<hc from="`) != 1 || strings.Count(s, "</hc>") != 1 {
+		return "", "", false
+	}
+	from, body, ok = strings.Cut(strings.TrimSuffix(rest, "</hc>"), `">`)
+	if !ok || from == "" || strings.ContainsAny(from, "\"<>\n") {
+		return "", "", false
+	}
+	return strings.TrimSpace(body), from, true
 }
 
 // cutTag returns the inside of the <name>…</name> that s starts with, and the text after it.

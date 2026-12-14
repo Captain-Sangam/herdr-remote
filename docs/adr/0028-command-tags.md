@@ -1,6 +1,6 @@
 # ADR 0028: Claude Code commands show as typed
 
-- **Status:** Accepted, 2026-11-29.
+- **Status:** Accepted, 2026-11-29. Amended by [ADR 0029](0029-paste-and-agent-messages.md): paste wrappers and `<hc from>` messages show clean.
 - **Decision:** 28. It is not in the decision table of the technical design.
 
 ## Context

@@ -168,6 +168,8 @@ Verified with `codex --no-daemon -s read-only -a on-request`. This version rejec
   - Shell mode (`!`) input: `<bash-input>…</bash-input>`. Its output: `<bash-stdout>…</bash-stdout><bash-stderr>…</bash-stderr>`. Both output tags are always there, and either can be empty.
   - A task notice: `<task-notification>` with `task-id`, `tool-use-id`, `output-file`, `status` and `summary`. A subagent notice adds `note`, `result` and `usage`. A monitor notice has `task-id`, `summary` and `event`, and sometimes untagged harness text before the close.
   - The `<local-command-caveat>` record and the skill body after a command are `isMeta` records.
+- A long paste is a `user` string record with `<pasted_content id="H">`, a newline, the text, a newline and `</pasted_content id="H">`. `H` is hex, and the close tag repeats it. Typed text can come before or after it. The wrapper does not depend on where the text came from ([ADR 0029](adr/0029-paste-and-agent-messages.md)).
+- A message from another agent is `<hc from="X">…</hc>`, often inside a paste wrapper. `X` is an address, sometimes with a name: `t1zq` or `t12n review-impl`.
 - An `attachment` record with `attachment.type: "skill_listing"` lists the agent's skills in `attachment.names`. The first has `isInitial: true`. A later one, with `isInitial: false`, adds skills.
   - The list leaves out a skill whose `SKILL.md` has `disable-model-invocation: true`, such as `council`. The user can still start it with `/council`.
 

@@ -53,7 +53,8 @@ Each ADR keeps the number of its decision in the [decision table](history/techni
 | [0025](adr/0025-ios-app.md)                     | The iOS app.                                    | Accepted            |
 | [0026](adr/0026-show-agent-text.md)             | All agent text shows; only tool steps fold.     | Accepted            |
 | [0027](adr/0027-usage-limits.md)                | Read usage limits from local files.             | Accepted            |
-| [0028](adr/0028-command-tags.md)                | Claude Code commands show as typed.             | Accepted            |
+| [0028](adr/0028-command-tags.md)                | Claude Code commands show as typed.             | Accepted, amended   |
+| [0029](adr/0029-paste-and-agent-messages.md)    | Paste wrappers and agent messages show clean.   | Accepted            |
 
 To add a decision:
 

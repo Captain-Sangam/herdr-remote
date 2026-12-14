@@ -619,14 +619,17 @@ fun WorkingRow(since: Long, now: () -> Long) {
 /** Nine cells at the label size; sp, so it grows with the font scale. */
 @Composable private fun labelWidth() = with(LocalDensity.current) { 66.sp.toDp() }
 
-/** One transcript item: "you ›", "claude ›", "tool $" or "⎿" in a left column, then the text. */
+/**
+ * One transcript item: "you ›" (or the sender of an agent message), "claude ›", "tool $" or "⎿" in
+ * a left column, then the text.
+ */
 @Composable
 fun TranscriptRow(it: TranscriptItem, app: String) {
     val c = Pane.colors
     val (label, labelColor, textColor) =
         when (if (it.kind == "text") it.role else it.kind) {
             "terminal" -> Triple(null, c.text, c.text)
-            "user" -> Triple("you ›", c.accent, c.text)
+            "user" -> Triple("${it.from.ifEmpty { "you" }} ›", c.accent, c.text)
             "tool_call" -> Triple("tool $", c.working, c.working)
             "tool_result" -> Triple("  ⎿", c.muted, c.muted)
             else -> Triple("${app.ifEmpty { it.role }} ›", c.text, c.text)
@@ -639,6 +642,7 @@ fun TranscriptRow(it: TranscriptItem, app: String) {
                 style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
                 color = labelColor,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         // A long press selects the text, for Copy.
         SelectionContainer {
