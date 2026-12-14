@@ -7,6 +7,8 @@ import dev.herdrremote.net.json
 import dev.herdrremote.ui.USAGE_STALE_MS
 import dev.herdrremote.ui.UsageStatus
 import dev.herdrremote.ui.usageHeaderStatus
+import dev.herdrremote.ui.usageResetLine
+import dev.herdrremote.ui.usageWindowName
 import dev.herdrremote.ui.usageWindowStatus
 import kotlinx.serialization.decodeFromString
 import org.junit.Assert.assertEquals
@@ -64,5 +66,29 @@ class UsageStateTest {
             ),
             reading,
         )
+    }
+
+    @Test
+    fun windowsUseTheUsageScreenNames() {
+        assertEquals("Current session", usageWindowName("5h"))
+        assertEquals("Current week", usageWindowName("7d"))
+        assertEquals("30 d", usageWindowName("30d"))
+        assertEquals("opus", usageWindowName("opus"))
+    }
+
+    @Test
+    fun resetLineCountsDown() {
+        val min = 60_000L
+        fun line(left: Long, status: UsageStatus = UsageStatus.Normal) =
+            usageResetLine(status, now + left, now)
+        assertEquals("Resets in 14 min", line(14 * min))
+        assertEquals("Resets in 14 min", line(13 * min + 1))
+        assertEquals("Resets in 2 h 14 min", line(134 * min))
+        assertEquals("Resets in 2 h", line(120 * min))
+        assertEquals("Resets in 3 d 4 h", line((3 * 24 + 4) * 60 * min))
+        assertEquals("Scheduled reset in 2 h 14 min", line(134 * min, UsageStatus.Stale))
+        // A past reset never shows a negative time.
+        assertEquals("Scheduled reset passed", line(-5 * min, UsageStatus.Reset))
+        assertEquals("Scheduled reset passed", line(-5 * min))
     }
 }

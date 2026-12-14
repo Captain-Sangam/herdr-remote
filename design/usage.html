@@ -551,11 +551,6 @@
         missing: { label: "No data", mark: "?" },
       };
       const form = document.getElementById("controls");
-      const utcDay = new Intl.DateTimeFormat("en-GB", {
-        day: "numeric",
-        month: "short",
-        timeZone: "UTC",
-      });
 
       function choices(id, name, options, selected) {
         document.getElementById(id).innerHTML = Object.entries(options)
@@ -592,7 +587,12 @@
                     ? "near"
                     : "normal";
             return {
-              length: duration(minutes),
+              length:
+                minutes === 300
+                  ? "Current session"
+                  : minutes === 10080
+                    ? "Current week"
+                    : duration(minutes),
               used,
               reset,
               state: windowState,
@@ -617,15 +617,25 @@
           : "";
       const usedText = (item) =>
         `${item.historical ? '<span class="quota-meta">Last read</span> ' : ""}<strong>${item.used}%</strong>`;
-      const resetDay = (item) =>
-        item.reset.slice(0, 10) === exampleTime.slice(0, 10)
-          ? "Today"
-          : utcDay.format(new Date(`${item.reset}Z`));
-      const resetClock = (item) => item.reset.slice(11);
-      const resetTime = (item) =>
-        `<time datetime="${item.reset}">${resetDay(item)} ${resetClock(item)}</time>`;
+      // Time left, like the app: "in 2 h 14 min", "in 14 min", "in 3 d 4 h".
+      function resetIn(item) {
+        const min = Math.ceil(
+          (Date.parse(`${item.reset}Z`) - Date.parse(`${exampleTime}Z`)) /
+            60000,
+        );
+        const d = Math.floor(min / 1440);
+        const h = Math.floor((min % 1440) / 60);
+        const m = min % 60;
+        if (d > 0) return `in ${d} d${h > 0 ? ` ${h} h` : ""}`;
+        if (h > 0) return `in ${h} h${m > 0 ? ` ${m} min` : ""}`;
+        return `in ${m} min`;
+      }
       const resetLine = (item) =>
-        `<span class="quota-reset">${item.historical ? "Scheduled reset ·" : "Resets"} ${resetTime(item)}</span>`;
+        `<span class="quota-reset">${
+          item.state === "passed"
+            ? "Scheduled reset passed"
+            : `${item.historical ? "Scheduled reset" : "Resets"} ${resetIn(item)}`
+        }</span>`;
 
       function meterStats(sample) {
         return `<div class="meter-sources">${sample.sources

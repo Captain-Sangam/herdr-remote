@@ -45,3 +45,33 @@ internal fun usageHeaderStatus(response: UsageResponse?, now: Long): UsageStatus
         )
         .firstOrNull { it in statuses } ?: UsageStatus.Normal
 }
+
+/** Claude Code's `/usage` names for the windows: "5h" is the session, "7d" the week. */
+internal fun usageWindowName(name: String): String =
+    when (name) {
+        "5h" -> "Current session"
+        "7d" -> "Current week"
+        else ->
+            if (name.matches(Regex("[0-9]+[mhd]"))) "${name.dropLast(1)} ${name.last()}" else name
+    }
+
+/**
+ * The reset line, as time left: "Resets in 2 h 14 min", "in 14 min" under an hour, "in 3 d 4 h"
+ * over a day. Minutes round up, so "in 1 min" shows until the reset. A reset in the past never
+ * shows a negative time.
+ */
+internal fun usageResetLine(status: UsageStatus, resetsAt: Long, now: Long): String {
+    val left = resetsAt - now
+    if (status == UsageStatus.Reset || left <= 0) return "Scheduled reset passed"
+    val min = (left + 59_999) / 60_000
+    val d = min / 1440
+    val h = min % 1440 / 60
+    val m = min % 60
+    val time =
+        when {
+            d > 0 -> "$d d" + if (h > 0) " $h h" else ""
+            h > 0 -> "$h h" + if (m > 0) " $m min" else ""
+            else -> "$m min"
+        }
+    return (if (status == UsageStatus.Stale) "Scheduled reset in " else "Resets in ") + time
+}

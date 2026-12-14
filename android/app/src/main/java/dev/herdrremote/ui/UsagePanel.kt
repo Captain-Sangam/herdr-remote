@@ -334,7 +334,7 @@ private fun UsageMeter(window: UsageWindow, asOf: Long, now: Long) {
             verticalAlignment = Alignment.Top,
         ) {
             Text(
-                displayName(window.name),
+                usageWindowName(window.name),
                 Modifier.weight(1f),
                 style = Pane.type.label,
                 color = c.text,
@@ -368,10 +368,11 @@ private fun UsageMeter(window: UsageWindow, asOf: Long, now: Long) {
         }
         if (status in listOf(UsageStatus.Near, UsageStatus.Reached, UsageStatus.Reset))
             UsageFlag(status)
-        val verb =
-            if (status == UsageStatus.Reset || status == UsageStatus.Stale) "Scheduled reset ·"
-            else "Resets"
-        Text("$verb ${resetTime(window.resetsAt, now)}", style = Pane.type.caption, color = c.muted)
+        Text(
+            usageResetLine(status, window.resetsAt, now),
+            style = Pane.type.caption,
+            color = c.muted,
+        )
     }
 }
 
@@ -385,24 +386,12 @@ private fun UsageFlag(status: UsageStatus) {
 }
 
 private val clockFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
-private val dayFormat = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
 private fun readAge(asOf: Long, now: Long): String {
     val time = Instant.ofEpochMilli(asOf).atZone(ZoneId.systemDefault()).format(clockFormat)
     val minutes = (now - asOf).coerceAtLeast(0) / 60_000
     return "Mac read $time · $minutes min ago"
 }
-
-private fun resetTime(resetsAt: Long, now: Long): String {
-    val zone = ZoneId.systemDefault()
-    val reset = Instant.ofEpochMilli(resetsAt).atZone(zone)
-    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    val day = if (reset.toLocalDate() == today) "Today" else reset.format(dayFormat)
-    return "$day ${reset.format(clockFormat)}"
-}
-
-private fun displayName(name: String): String =
-    if (name.matches(Regex("[0-9]+[mhd]"))) "${name.dropLast(1)} ${name.last()}" else name
 
 private fun formatPercent(percent: Double): String =
     NumberFormat.getNumberInstance()
