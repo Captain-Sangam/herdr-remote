@@ -339,8 +339,9 @@ func textField(block string, opts []promptOption) bool {
 		if submit && o.cursor && slices.Contains(placeholders, o.Label) {
 			return true
 		}
-		l, box := strings.CutPrefix(o.Label, "[✔] ")
-		field := box && slices.Contains(placeholders, l)
+		// Only a box that parseQuestion read as ticked: a single choice keeps "[✔] " in its label.
+		_, name, _ := strings.Cut(o.Label, "] ")
+		field := o.Checked != nil && *o.Checked && slices.Contains(placeholders, name)
 		ticked = ticked || field
 		cursorElsewhere = cursorElsewhere || o.cursor && !field
 	}

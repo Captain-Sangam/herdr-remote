@@ -974,6 +974,8 @@ func TestMultiSelectFieldNeedsTheCursorOnAnOption(t *testing.T) {
 		{"cursor on Submit", strings.Replace(off, "       Submit", "  ❯    Submit", 1), false},
 		{"cursor on Next", strings.Replace(off, "       Submit", "  ❯    Next", 1), false},
 		{"cursor on the field line", strings.Replace(off, "    4. [✔] Type something else", "  ❯ 4. [✔] Type something else", 1), false},
+		// A single choice whose label is literally "[✔] Type something else": no box, no field.
+		{"single choice with a box in a label", strings.NewReplacer("[ ] Small", "Small", "[ ] Medium", "Medium", "[ ] Large", "Large").Replace(field), false},
 	} {
 		f.d.f.setRead("t1", c.screen)
 		if v := f.prompt(t, "t1"); v.Input != c.input {
