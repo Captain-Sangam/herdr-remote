@@ -313,3 +313,33 @@ The user approved these after the stop at step 4. They amend the plan. Where the
 4. **The stop condition in section 8** about a forced paste that can submit on another screen is replaced by rules 2 and 3: the guard pastes only on a fresh screen with those markers, whose hash the phone sent. The race in `docs/interfaces.md` (a Mac key press between the check and the paste) stays, and ADR 0030 names it.
 5. **Steps 7 and 8** are built in this turn too, after steps 4b, 5 and 6.
 6. **Order:** commit this section first, then 4b, 5, 6, 7, 8, 9. **Step 9** runs only if `adb devices` lists the phone. If not, it is reported as not run, with the phone checks of steps 1 to 3.
+
+### As built, second turn (2026-12-15)
+
+Implementer: `phone-ux-fix-impl`. The decisions section is committed (`82ee64c`). The work stopped at step 7, at a decision that cannot be honoured.
+
+- **Step 4b, done (`af6ef79`):** `questionHeader` knows the `Ask · …` and `Ask  …` headers. `dialogEnds`, `hasMarkers` and the question check match `esc to cancel` with no regard to case. A description line must reach the option's label column (after a check box), so the indented key hint and `Submit` are not details. Fixtures `screen-claude2-*.txt` come from a probe. `TestQuestionOptions` and `TestPromptActionableOnClaude2Screens` cover the new and the old screens. A screen that matches neither layout stays view-only.
+  - **Next:** `tab`. With two questions, it moves from a multi-select to the next question or to the review screen, so no new key. A one-question multi-select has no review screen: `tab` moves the cursor to `Submit`, and Enter there submits. The user ends that case on the Mac.
+  - **Live check:** the daemon's own `prompt()` against a probe showed actionable keys for a permission prompt, a single choice, a multi-select (with the checked state after a toggle) and the review screen. This used a throwaway test with the real hc client, not the manual harness, because the harness pairs a generated phone key.
+- **Step 5, done (`e75e27f`):** `checked`, "Type something" as a key, `textField` (rules 2 and 3), `input`, the `text` decision, `HC.SendForce`, and the fake refuses a blocked send without `force`. ADR 0030, with ADRs 0003 and 0021 amended. `TestTextAnswer` and `TestTextFieldInAMultiSelect` cover the step's check. A live check showed `input: true` on both field screens.
+- **Step 6, done (`2ac75ee`):** `QuestionSheet` (`ModalBottomSheet`, square, flat, no drag handle), `CheckRow`, `AnswerField`, a "? Question waiting · open" key, `answerText`, and `approvable` per decision 7, with a unit test in `TextsTest`.
+- **Step 7, blocked. The code is in the working tree, not committed:** `daemon/launch.go`, `launch_test.go`, `run.go` (`herdrAppNew`), `api.go` (routes), `actions.go` (`rebuild` restores `launch`) and `fake_test.go` (`do`). `go test ./...` and the format check pass.
+  - **The Mac check:** `tab.new` through the daemon's runner (bare environment) started Claude Code and Codex. Both reported as agents, and the first message arrived.
+  - **The finding:** `herdr-app` puts the task into the program's argv: `zsh -lic '"$@"; exec "$0" -li' zsh claude <task>`. A task of `--version` ran `claude --version`, and the tab was left with a login shell. So a phone message that starts with `-` becomes a flag, for example `--dangerously-skip-permissions`. Decision 9 ("one JSON object keeps phone text out of the flags") does not hold, and criterion 10 fails.
+  - **Also:** when the agent exits, the tab keeps a plain login shell. The phone cannot send to it, because it is not an agent.
+- **Steps 8 and 9: not started.** No phone was attached to `adb` during this turn. The phone checks of steps 1 to 3 and 6 did not run.
+
+Assumptions:
+
+- An option label keeps its check box (`[✔] Small`), so iOS still shows the state. Android shows `name`, the label without the box.
+- When the key hint says `enter to submit`, the prompt has no option keys: a probe showed that a digit types into the field there. A field that already holds text typed on the Mac is view-only.
+- The text decision's 400 for a control character shows as "Write the answer on one line, with no tabs."
+
+Left for the plan owner (step 7):
+
+- Choose one:
+  1. Refuse a message whose first character is `-` (400). This is the smallest change, and it fails closed.
+  2. Put `--` at the end of each fixed argv, so the task always comes after the options. This needs a check that both CLIs read `--` as the end of options.
+  3. Send no task with `tab.new`. Send the first message on the guarded message path after the agent reports idle.
+- Recommendation: 1, and 2 too if a probe shows that both CLIs accept `--`.
+- The installed daemon dates from the first turn, so phone approvals stay broken until it is installed again. `scripts/install.sh` builds the working tree, which holds the step 7 code, so I did not install it. Install it after step 7 is settled, or from a clean tree at `2ac75ee`.
