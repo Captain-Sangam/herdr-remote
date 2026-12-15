@@ -325,19 +325,22 @@ var placeholders = []string{"Type something else", "Type something", "Type somet
 // textField reports an empty "Type something" field that the phone may fill (ADR 0030), from
 // the options that parseQuestion found (none when the numbering has a gap): in a single choice,
 // the cursor on that option and "enter to submit" in the key hint line; in a multi-select, its
-// box ticked. Its label must be a placeholder, not typed text.
+// box ticked and the cursor on another numbered option, since Enter on Submit submits. Its
+// label must be a placeholder, not typed text.
 func textField(block string, opts []promptOption) bool {
 	lines := strings.Split(strings.TrimRight(block, " \n"), "\n")
 	submit := strings.Contains(lines[len(lines)-1], "enter to submit")
+	ticked, cursorElsewhere := false, false
 	for _, o := range opts {
 		if submit && o.cursor && slices.Contains(placeholders, o.Label) {
 			return true
 		}
-		if l, ok := strings.CutPrefix(o.Label, "[✔] "); ok && slices.Contains(placeholders, l) {
-			return true
-		}
+		l, box := strings.CutPrefix(o.Label, "[✔] ")
+		field := box && slices.Contains(placeholders, l)
+		ticked = ticked || field
+		cursorElsewhere = cursorElsewhere || o.cursor && !field
 	}
-	return false
+	return ticked && cursorElsewhere
 }
 
 // afterOptions is the block after its last numbered option line: Submit and the key hint.

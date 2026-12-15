@@ -958,3 +958,26 @@ func TestTextFieldMarkers(t *testing.T) {
 		}
 	}
 }
+
+func TestMultiSelectFieldNeedsTheCursorOnAnOption(t *testing.T) {
+	f := setupActions(t)
+	q := liveAgent("t1", "claude-code", "blocked", 3)
+	q.Status.Kind = "question"
+	f.d.f.setTerminal(q)
+	field := screenFixture(t, "screen-claude2-multi-field.txt")
+	off := strings.Replace(field, "  ❯ 1. [ ] Small", "    1. [ ] Small", 1)
+	for _, c := range []struct {
+		name, screen string
+		input        bool
+	}{
+		{"cursor on another option", field, true},
+		{"cursor on Submit", strings.Replace(off, "       Submit", "  ❯    Submit", 1), false},
+		{"cursor on Next", strings.Replace(off, "       Submit", "  ❯    Next", 1), false},
+		{"cursor on the field line", strings.Replace(off, "    4. [✔] Type something else", "  ❯ 4. [✔] Type something else", 1), false},
+	} {
+		f.d.f.setRead("t1", c.screen)
+		if v := f.prompt(t, "t1"); v.Input != c.input {
+			t.Errorf("%s: input %v", c.name, v.Input)
+		}
+	}
+}
