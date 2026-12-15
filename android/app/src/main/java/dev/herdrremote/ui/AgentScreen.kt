@@ -149,9 +149,16 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
 
         val n = note
         val kind = n?.let(Texts::kind)
-        // A refusal shows in the approval pane, above the keys; every other note under it.
+        // A question opens in a sheet; a dismissed sheet leaves a bar that opens it again.
+        // Permission prompts stay inline.
+        val question = a.blocked && (prompt?.kind ?: a.kind) == "question"
+        var dismissed by remember(a.blocked, a.turn) { mutableStateOf(false) }
+        // An open sheet shows every note at its top, since it covers the screen. Inline, a refusal
+        // shows in the approval pane, above the keys; every other note under it.
+        val sheet = question && !dismissed
         val refusal =
-            if (a.blocked && prompt?.actionable == true && kind == NoteKind.Error) n else null
+            if (!sheet && a.blocked && prompt?.actionable == true && kind == NoteKind.Error) n
+            else null
         val approval =
             @Composable {
                 Approval(
@@ -159,16 +166,13 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                     prompt,
                     busy,
                     refusal,
+                    note = if (sheet) n else null,
                     onDecide = { vm.decide(it) },
                     onAnswer = { vm.answer(it) },
                     onText = { vm.answerText(it) },
                     onReload = { vm.refreshPrompt() },
                 )
             }
-        // A question opens in a sheet; a dismissed sheet leaves a bar that opens it again.
-        // Permission prompts stay inline.
-        val question = a.blocked && (prompt?.kind ?: a.kind) == "question"
-        var dismissed by remember(a.blocked, a.turn) { mutableStateOf(false) }
         if (a.blocked && !question) approval()
         if (question && dismissed)
             KeyButton(
@@ -180,7 +184,7 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                 align = Alignment.Start,
             )
         else if (question) PaneSheet(onDismiss = { dismissed = true }, content = approval)
-        if (n != null && kind != null && refusal == null)
+        if (n != null && kind != null && refusal == null && !sheet)
             PaneNote(n, kind, Modifier.padding(Pane.space.s))
 
         PaneTabs(listOf("transcript", "live"), tab) { tab = it }
@@ -258,6 +262,7 @@ fun Approval(
     p: PromptView?,
     busy: Boolean,
     refusal: String?,
+    note: String? = null,
     onDecide: (Boolean) -> Unit,
     onAnswer: (String) -> Unit,
     onText: (String) -> Unit,
@@ -299,6 +304,8 @@ fun Approval(
                         color = c.muted,
                     )
             }
+            // A note from the sheet's owner: above the early returns, so it always shows.
+            if (note != null) PaneNote(note, Texts.kind(note))
             if (p == null) {
                 Text("Loading the prompt…", style = Pane.type.label, color = c.muted)
                 return@Column
