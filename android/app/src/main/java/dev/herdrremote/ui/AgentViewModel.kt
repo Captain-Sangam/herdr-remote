@@ -139,6 +139,18 @@ class TranscriptLoader(private val fetch: suspend (cursor: String?) -> Transcrip
     }
 }
 
+/**
+ * The request for an action on the prompt [p] that the screen drew: its turn and hash, not those of
+ * a newer prompt read after it, so the daemon refuses an action on a screen the user did not see.
+ */
+fun decisionRequest(
+    p: PromptView,
+    requestId: String,
+    decision: String,
+    key: String? = null,
+    text: String? = null,
+) = DecisionRequest(requestId, decision, p.turn, p.promptHash, key, text)
+
 /** What the phone says for each result and each 409 reason (steps 7 and 11). */
 object Texts {
     fun result(result: String): String =
@@ -283,17 +295,21 @@ class AgentViewModel(private val app: HerdrRemoteApp, val address: String) : Vie
         }
     }
 
-    /** Approve or deny. Never retried by the app: an unknown outcome is shown as such. */
-    fun decide(approve: Boolean) = act(if (approve) "approve" else "deny", null)
+    /**
+     * Approve or deny the prompt [p] that the screen drew. Never retried by the app: an unknown
+     * outcome is shown as such.
+     */
+    fun decide(p: PromptView, approve: Boolean) = act(p, if (approve) "approve" else "deny", null)
 
-    /** Presses a question's option, or Next. Guarded like [decide]. */
-    fun answer(key: String) = act("answer", key)
+    /** Presses an option of the drawn question [p], or Next. Guarded like [decide]. */
+    fun answer(p: PromptView, key: String) = act(p, "answer", key)
 
-    /** Types [text] into the question's empty field and presses Enter. Guarded like [decide]. */
-    fun answerText(text: String) = act("text", null, text)
+    /**
+     * Types [text] into the drawn question's empty field and presses Enter. Guarded like [decide].
+     */
+    fun answerText(p: PromptView, text: String) = act(p, "text", null, text)
 
-    private fun act(decision: String, key: String?, text: String? = null) {
-        val p = _prompt.value ?: return
+    private fun act(p: PromptView, decision: String, key: String?, text: String? = null) {
         if (Gate.locked) {
             _note.value = "Unlock the app first."
             return
@@ -309,14 +325,7 @@ class AgentViewModel(private val app: HerdrRemoteApp, val address: String) : Vie
                 val res =
                     api.decide(
                         address,
-                        DecisionRequest(
-                            Uuid7.make(api.now()),
-                            decision,
-                            p.turn,
-                            p.promptHash,
-                            key,
-                            text,
-                        ),
+                        decisionRequest(p, Uuid7.make(api.now()), decision, key, text),
                     )
                 // An answer that landed shows as the question's next screen, not as a note.
                 _note.value =

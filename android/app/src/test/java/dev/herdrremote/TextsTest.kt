@@ -10,6 +10,7 @@ import dev.herdrremote.net.TranscriptItem
 import dev.herdrremote.net.UnreachableException
 import dev.herdrremote.ui.Entry
 import dev.herdrremote.ui.Texts
+import dev.herdrremote.ui.decisionRequest
 import dev.herdrremote.ui.endpointKind
 import dev.herdrremote.ui.fold
 import dev.herdrremote.ui.markdown
@@ -196,5 +197,16 @@ class TextsTest {
         assertFalse(permission.copy(actionable = false).approvable)
         assertEquals("Small", PromptOption("1", "[✔] Small", checked = true).name)
         assertEquals("[x] y", PromptOption("1", "[x] y").name)
+    }
+
+    @Test
+    fun anActionCarriesTheDrawnPrompt() {
+        // The screen drew turn 3; a newer read (turn 4) must not change what the tap sends.
+        val drawn = PromptView(kind = "question", turn = 3, promptHash = "drawn", actionable = true)
+        val req = decisionRequest(drawn, "id", "answer", key = "2")
+        assertEquals(3L, req.turn)
+        assertEquals("drawn", req.promptHash)
+        assertEquals("2", req.key)
+        assertEquals("Teal", decisionRequest(drawn, "id", "text", text = "Teal").text)
     }
 }

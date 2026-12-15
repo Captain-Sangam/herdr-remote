@@ -169,9 +169,9 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                     busy,
                     refusal,
                     note = if (sheet) n else null,
-                    onDecide = { vm.decide(it) },
-                    onAnswer = { vm.answer(it) },
-                    onText = { vm.answerText(it) },
+                    onDecide = vm::decide,
+                    onAnswer = vm::answer,
+                    onText = vm::answerText,
                     onReload = { vm.refreshPrompt() },
                 )
             }
@@ -273,9 +273,9 @@ fun Approval(
     busy: Boolean,
     refusal: String?,
     note: String? = null,
-    onDecide: (Boolean) -> Unit,
-    onAnswer: (String) -> Unit,
-    onText: (String) -> Unit,
+    onDecide: (PromptView, Boolean) -> Unit,
+    onAnswer: (PromptView, String) -> Unit,
+    onText: (PromptView, String) -> Unit,
     onReload: () -> Unit,
 ) {
     val c = Pane.colors
@@ -337,17 +337,18 @@ fun Approval(
             if (p.options.isNotEmpty() || p.input) {
                 // No number chips: the phone presses each option's own key. Next (tab) ends a
                 // multi-select. A check box shows the Mac's state, and a tap is one key.
-                for (o in p.options) if (o.checked != null) CheckRow(o, !busy) { onAnswer(o.key) }
+                for (o in p.options) if (o.checked != null)
+                    CheckRow(o, !busy) { onAnswer(p, o.key) }
                 else
                     KeyButton(
                         o.label + if (o.key == "tab") " ⇥" else "",
-                        { onAnswer(o.key) },
+                        { onAnswer(p, o.key) },
                         Modifier.fillMaxWidth(),
                         enabled = !busy,
                         detail = o.detail.ifEmpty { null },
                         align = Alignment.Start,
                     )
-                if (p.input) AnswerField(busy, onText)
+                if (p.input) AnswerField(busy, p.turn, p.question) { onText(p, it) }
                 if (
                     p.options.any { it.label == "Chat about this" } &&
                         p.options.none { it.label.contains("Type something") }
@@ -367,7 +368,7 @@ fun Approval(
             ) {
                 KeyButton(
                     "Approve",
-                    { onDecide(true) },
+                    { onDecide(p, true) },
                     Modifier.weight(1f),
                     key = 'y',
                     kind = KeyKind.Go,
@@ -375,7 +376,7 @@ fun Approval(
                 )
                 KeyButton(
                     "Deny",
-                    { onDecide(false) },
+                    { onDecide(p, false) },
                     Modifier.weight(1f),
                     key = 'n',
                     kind = KeyKind.Stop,
@@ -410,10 +411,13 @@ fun CheckRow(o: PromptOption, enabled: Boolean, onToggle: () -> Unit) {
     }
 }
 
-/** One line for the Mac's "Type something" field. Send pastes it there and presses Enter. */
+/**
+ * One line for the Mac's "Type something" field. Send pastes it there and presses Enter. The draft
+ * stays for one [turn] and [question]: through check box taps, not into the next question.
+ */
 @Composable
-fun AnswerField(busy: Boolean, onSend: (String) -> Unit) {
-    var answer by remember { mutableStateOf("") }
+fun AnswerField(busy: Boolean, turn: Long, question: String, onSend: (String) -> Unit) {
+    var answer by remember(turn, question) { mutableStateOf("") }
     PaneField(
         "your answer",
         answer,
