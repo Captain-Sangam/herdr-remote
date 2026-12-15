@@ -186,7 +186,7 @@ func TestQuestionOptions(t *testing.T) {
 	if !strings.HasPrefix(one, " ☐ Colour") || !strings.HasSuffix(one, "Esc to cancel") || strings.Contains(one, "──") || strings.Contains(one, "Claude Code v") {
 		t.Fatalf("block %q", one)
 	}
-	if got := keys(one); got != "1=Red,2=Green,3=Blue,5=Chat about this" {
+	if got := keys(one); got != "1=Red,2=Green,3=Blue,4=Type something.,5=Chat about this" {
 		t.Fatal(got)
 	}
 	// The text above the options shows once: the keys show the options.
@@ -194,7 +194,16 @@ func TestQuestionOptions(t *testing.T) {
 		t.Fatalf("question %q", q)
 	}
 	multi := questionBlock(screenFixture(t, "screen-claude-multi.txt"))
-	if got := keys(multi); got != "1=[✔] Small,2=[ ] Medium,3=[✔] Large,5=Chat about this,tab=Next" {
+	if got := keys(multi); got != "1=[✔] Small,2=[ ] Medium,3=[✔] Large,4=[ ] Type something,5=Chat about this,tab=Next" {
+		t.Fatal(got)
+	}
+	// A check box gives checked; other options have none.
+	var boxes []string
+	_, mo := parseQuestion(multi)
+	for _, o := range mo {
+		boxes = append(boxes, fmt.Sprint(o.Checked != nil && *o.Checked, o.Checked == nil))
+	}
+	if got := strings.Join(boxes, ","); got != "true false,false false,true false,false false,false true,false true" {
 		t.Fatal(got)
 	}
 	review := questionBlock(screenFixture(t, "screen-claude-review.txt"))
@@ -217,12 +226,12 @@ func TestQuestionOptions(t *testing.T) {
 		t.Fatal(got)
 	}
 
-	// Claude Code 2.1.346: an "Ask" header, indented options and a lowercase key hint. "Type
-	// something else" is left out, Submit under a check box is no detail, nor is the key hint.
+	// Claude Code 2.1.346: an "Ask" header, indented options and a lowercase key hint. Submit
+	// under a check box is no detail, nor is the key hint.
 	for _, c := range []struct{ fixture, question, keys string }{
-		{"question", "  Ask · Colour\n\n  Which colour?", "1=Red/Red colour,2=Green/Green colour,3=Blue/Blue colour"},
-		{"multi", "  Ask · Sizes\n\n  Which sizes?", "1=[ ] Small/Small size,2=[ ] Medium/Medium size,3=[ ] Large/Large size,tab=Next"},
-		{"multi-two", "  Ask  Colour ✔   Sizes ✔   Submit\n\n  Which sizes?", "1=[ ] Small/Small size,2=[ ] Medium/Medium size,3=[✔] Large/Large size,tab=Next"},
+		{"question", "  Ask · Colour\n\n  Which colour?", "1=Red/Red colour,2=Green/Green colour,3=Blue/Blue colour,4=Type something else"},
+		{"multi", "  Ask · Sizes\n\n  Which sizes?", "1=[ ] Small/Small size,2=[ ] Medium/Medium size,3=[ ] Large/Large size,4=[ ] Type something else,tab=Next"},
+		{"multi-two", "  Ask  Colour ✔   Sizes ✔   Submit\n\n  Which sizes?", "1=[ ] Small/Small size,2=[ ] Medium/Medium size,3=[✔] Large/Large size,4=[ ] Type something else,tab=Next"},
 		{"review", "  Ask  Colour ✔   Sizes ✔   Submit\n\n  Colour:  Red\n  Sizes:   Large", "1=Submit answers,2=Cancel"},
 	} {
 		b := questionBlock(screenFixture(t, "screen-claude2-"+c.fixture+".txt"))
@@ -270,7 +279,7 @@ func TestDecisionAnswersAQuestion(t *testing.T) {
 	f.d.f.setTerminal(q)
 	f.d.f.setRead("t1", screenFixture(t, "screen-claude-question.txt"))
 	v := f.prompt(t, "t1")
-	if !v.Actionable || v.Kind != "question" || len(v.Options) != 4 {
+	if !v.Actionable || v.Kind != "question" || len(v.Options) != 5 {
 		t.Fatalf("%+v", v)
 	}
 	answer := func(key string) (int, map[string]any) {
@@ -284,7 +293,6 @@ func TestDecisionAnswersAQuestion(t *testing.T) {
 		{"approve on a question", func() (int, map[string]any) {
 			return f.decide(t, "t1", uuid7(time.Now()), "approve", v.Turn, v.PromptHash)
 		}, 409},
-		{"Type something", func() (int, map[string]any) { return answer("4") }, 400},
 		{"no Next on a single choice", func() (int, map[string]any) { return answer("tab") }, 400},
 		{"no key", func() (int, map[string]any) { return answer("") }, 400},
 	} {
@@ -811,5 +819,118 @@ func TestQueuedKeyGetsTheIdleCheck(t *testing.T) {
 	}
 	if n := len(f.keys()); n != 2 {
 		t.Fatalf("%d keys", n)
+	}
+}
+
+func TestTextAnswer(t *testing.T) {
+	f := setupActions(t)
+	field := screenFixture(t, "screen-claude2-question-field.txt")
+	question := func(screen string) promptView {
+		q := liveAgent("t1", "claude-code", "blocked", 3)
+		q.Status.Kind, q.Status.Msg = "question", "answer: Which colour? (Red · Green · Blue)"
+		f.d.f.setTerminal(q)
+		f.d.f.setRead("t1", screen)
+		return f.prompt(t, "t1")
+	}
+	send := func(id, text string, v promptView) (int, map[string]any) {
+		return f.post(t, "/v1/terminals/t1/decision", map[string]any{"request_id": id, "decision": "text", "text": text, "turn": v.Turn, "prompt_hash": v.PromptHash}, 0)
+	}
+	sends := func() []fakeReq { return f.d.f.requestsFor("terminal.send") }
+
+	// The empty field with the cursor on it: no option keys, since a digit would type.
+	v := question(field)
+	if !v.Actionable || !v.Input || len(v.Options) != 0 || !strings.Contains(v.Question, "Which colour?") {
+		t.Fatalf("field: %+v", v)
+	}
+	for _, c := range []struct {
+		name, text string
+		status     int
+	}{
+		{"newline", "Teal\nnow", 400},
+		{"tab", "Teal\tnow", 400},
+		{"control", "Teal\x07", 400},
+		{"too long", strings.Repeat("é", messageLimit+1), 400},
+	} {
+		if st, res := send(uuid7(time.Now()), c.text, v); st != c.status {
+			t.Errorf("%s: %d %v", c.name, st, res)
+		}
+	}
+	stale := v
+	stale.PromptHash = "x"
+	if st, res := send(uuid7(time.Now()), "Teal", stale); st != 409 || res["reason"] != "changed" {
+		t.Errorf("stale hash: %d %v", st, res)
+	}
+	// Not the field: the option screen, a field with text typed on the Mac, a permission prompt.
+	for name, screen := range map[string]string{
+		"options":    screenFixture(t, "screen-claude2-question.txt"),
+		"typed text": strings.Replace(field, "4. Type something else", "4. xy", 1),
+	} {
+		p := question(screen)
+		if p.Input {
+			t.Errorf("%s: input %+v", name, p)
+		}
+		if st, res := send(uuid7(time.Now()), "Teal", p); st != 409 {
+			t.Errorf("%s: %d %v", name, st, res)
+		}
+	}
+	f.d.f.setTerminal(claudeBlocked(4))
+	f.d.f.setRead("t1", screenFixture(t, "screen-claude2-cmd.txt"))
+	if st, res := send(uuid7(time.Now()), "Teal", f.prompt(t, "t1")); st != 409 || res["reason"] != "not_actionable" {
+		t.Errorf("permission: %d %v", st, res)
+	}
+	if n := len(sends()); n != 0 {
+		t.Fatalf("refusals sent %d", n)
+	}
+
+	// On the field: one forced send, and the dialog ends.
+	v = question(field)
+	st := f.d.f.state()
+	st.OnSend["t1"] = json.RawMessage(`{"status":{"app":"claude-code","state":"done"},"turn":4}`)
+	f.d.f.setState(st)
+	id := uuid7(time.Now())
+	if st, res := send(id, "Teal ✔", v); st != 200 || res["result"] != "applied" {
+		t.Fatalf("%d %v", st, res)
+	}
+	if st, res := send(id, "Teal ✔", v); st != 200 || res["result"] != "applied" {
+		t.Fatalf("retry: %d %v", st, res)
+	}
+	s := sends()
+	if len(s) != 1 || s[0].Params["force"] != true || s[0].Params["text"] != "Teal ✔" || s[0].Params["caller"] != nil {
+		t.Fatalf("sends %v", s)
+	}
+	a := f.audit(t)
+	if !strings.Contains(a, `"decision":"answer:text"`) || !strings.Contains(a, `"length":6`) || strings.Contains(a, "Teal") {
+		t.Fatalf("audit: %s", a)
+	}
+
+	// A plain message still sends without force.
+	if st, res := f.message(t, "t3", uuid7(time.Now()), "hi"); st != 200 {
+		t.Fatalf("message: %d %v", st, res)
+	}
+	if s := sends(); len(s) != 2 || s[1].Params["force"] != false {
+		t.Fatalf("message send %v", s)
+	}
+}
+
+func TestTextFieldInAMultiSelect(t *testing.T) {
+	f := setupActions(t)
+	q := liveAgent("t1", "claude-code", "blocked", 3)
+	q.Status.Kind = "question"
+	f.d.f.setTerminal(q)
+	// The box ticked and the label as it was: the field is empty, and the boxes still toggle.
+	f.d.f.setRead("t1", screenFixture(t, "screen-claude2-multi-field.txt"))
+	v := f.prompt(t, "t1")
+	if !v.Actionable || !v.Input || len(v.Options) != 5 || v.Options[3].Checked == nil || !*v.Options[3].Checked {
+		t.Fatalf("field: %+v", v)
+	}
+	// After the paste: the label is the text, and the cursor is on Submit.
+	f.d.f.setRead("t1", screenFixture(t, "screen-claude2-multi-filled.txt"))
+	if v := f.prompt(t, "t1"); !v.Actionable || v.Input || v.Options[3].Label != "[✔] Huge" {
+		t.Fatalf("filled: %+v", v)
+	}
+	// A box that is not ticked is no field.
+	f.d.f.setRead("t1", screenFixture(t, "screen-claude2-multi.txt"))
+	if v := f.prompt(t, "t1"); v.Input {
+		t.Fatalf("multi: %+v", v)
 	}
 }

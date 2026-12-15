@@ -504,8 +504,18 @@ func (h *HC) agentTarget(ctx context.Context, t string) (*Terminal, error) {
 	return term, nil
 }
 
-// Send pastes text as a plain prompt: force is always false and there is no caller.
+// Send pastes text as a plain prompt: force is false and there is no caller.
 func (h *HC) Send(ctx context.Context, t, text string) (*SendResult, error) {
+	return h.send(ctx, t, text, false)
+}
+
+// SendForce pastes a question's text answer into a blocked agent and presses Enter: force is
+// true and there is no caller. Only the guarded text decision uses it (ADR 0030).
+func (h *HC) SendForce(ctx context.Context, t, text string) (*SendResult, error) {
+	return h.send(ctx, t, text, true)
+}
+
+func (h *HC) send(ctx context.Context, t, text string, force bool) (*SendResult, error) {
 	if _, err := h.agentTarget(ctx, t); err != nil {
 		return nil, err
 	}
@@ -514,7 +524,7 @@ func (h *HC) Send(ctx context.Context, t, text string) (*SendResult, error) {
 		Terminal string `json:"terminal"`
 		Text     string `json:"text"`
 		Force    bool   `json:"force"`
-	}{t, text, false}, &res)
+	}{t, text, force}, &res)
 	if err != nil {
 		return nil, err
 	}

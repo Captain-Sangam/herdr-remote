@@ -1,0 +1,16 @@
+❯ Now use AskUserQuestion once with one multi-select question (multiSelect true): header 'Sizes', question 'Which sizes?', options Small, Medium, Large. After the answer, reply with only the answer and
+  stop.
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Sizes
+
+  Which sizes?
+  ❯ 1. [ ] Small
+           Small size
+    2. [ ] Medium
+           Medium size
+    3. [ ] Large
+           Large size
+    4. [✔] Type something else
+       Submit
+
+  ↑/↓ to navigate · space to toggle · esc to cancel

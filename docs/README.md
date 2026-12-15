@@ -46,7 +46,7 @@ Each ADR keeps the number of its decision in the [decision table](history/techni
 | [0018](adr/0018-trust-boundary.md)              | Processes of the same user are trusted.         | Accepted            |
 | [0019](adr/0019-alert-preview-and-actions.md)   | Alert previews, Approve, finish alerts.         | Accepted            |
 | [0020](adr/0020-transcript-folds-and-scroll.md) | Transcript folds, follow, message steps.        | Accepted, amended   |
-| [0021](adr/0021-answer-questions.md)            | The phone answers Claude Code questions.        | Accepted            |
+| [0021](adr/0021-answer-questions.md)            | The phone answers Claude Code questions.        | Accepted, amended   |
 | [0022](adr/0022-skill-picker.md)                | A skill picker from the transcript's list.      | Accepted            |
 | [0023](adr/0023-copy-transcript-text.md)        | Transcript text can be copied.                  | Accepted            |
 | [0024](adr/0024-allow-screenshots.md)           | Screenshots allowed, recents card blank.        | Accepted            |
@@ -55,6 +55,7 @@ Each ADR keeps the number of its decision in the [decision table](history/techni
 | [0027](adr/0027-usage-limits.md)                | Read usage limits from local files.             | Accepted            |
 | [0028](adr/0028-command-tags.md)                | Claude Code commands show as typed.             | Accepted, amended   |
 | [0029](adr/0029-paste-and-agent-messages.md)    | Paste wrappers and agent messages show clean.   | Accepted            |
+| [0030](adr/0030-native-question-input.md)       | Check boxes and a text answer for questions.    | Accepted            |
 
 To add a decision:
 

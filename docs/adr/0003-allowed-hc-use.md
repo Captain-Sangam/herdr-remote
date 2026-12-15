@@ -1,6 +1,6 @@
 # ADR 0003: A fixed list of allowed hc calls
 
-- **Status:** Accepted, 2026-11-08. Amended 2026-11-12: [ADR 0021](0021-answer-questions.md) adds the keys `2` to `9` and `tab`.
+- **Status:** Accepted, 2026-11-08. Amended 2026-11-12: [ADR 0021](0021-answer-questions.md) adds the keys `2` to `9` and `tab`. Amended 2026-12-15: [ADR 0030](0030-native-question-input.md) allows `terminal.send` with `force: true` from the text decision only.
 - **Decision:** 3 in the [decision table](../history/technical-design.md#31-decision-table).
 
 ## Context
@@ -14,7 +14,7 @@
 The daemon may use only:
 
 - `hello`, `terminal.list`, `terminal.get`, `terminal.read`, `events.subscribe`
-- `terminal.send` with `force: false` and no `caller`
+- `terminal.send` with `force: false` and no `caller`, or with `force: true` and no `caller` from the text decision only, after the approval guard (amended by [ADR 0030](0030-native-question-input.md))
 - `terminal.keys` with exactly one key, called only from the approval code: `1` to `9`, `y`, `esc` or `tab` (amended by [ADR 0021](0021-answer-questions.md))
 - `hc attach --observe`.
 

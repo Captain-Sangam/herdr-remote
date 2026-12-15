@@ -67,7 +67,7 @@ flowchart LR
   - It runs each program with a bare environment: `HOME`, `PATH=/usr/bin:/bin` and `LANG`. So the daemon never inherits `HC_TERMINAL_ID`, and its sends stay untagged.
 - The allowed hc use is fixed in the code ([ADR 0003](adr/0003-allowed-hc-use.md)):
   - `hello`, `terminal.list`, `terminal.get`, `terminal.read`, `events.subscribe`
-  - `terminal.send` with `force: false` and no `caller`
+  - `terminal.send` with `force: false` and no `caller`, or with `force: true` and no `caller` from the text decision only ([ADR 0030](adr/0030-native-question-input.md))
   - `terminal.keys` with exactly one key, `1` to `9`, `y`, `esc` or `tab`, from the approval code only ([ADR 0021](adr/0021-answer-questions.md))
   - `hc attach --observe`.
 - A target must match `^t[0-9a-z]+$` (no `machine/` prefix), be `live`, and have `reported: true`. Each check fails toward a refusal.

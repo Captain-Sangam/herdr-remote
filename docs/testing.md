@@ -40,7 +40,7 @@ The tests use a fake `hc` binary that records each request, and a fake `ioreg`. 
 
 | Area                   | What the tests prove                                                                                                                                                                                               |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Subprocess helper, hc  | No method outside the list, no `force: true`, no `caller`, no other key, no `machine/` target, no program outside the helper list, a bare environment.                                                             |
+| Subprocess helper, hc  | No method outside the list, `force: true` only from the text decision, no `caller`, no other key, no `machine/` target, no program outside the helper list, a bare environment.                                    |
 | TLS and pairing        | Enrollment through the real 7767 listener, also with Allow after 60 s. Deny, cancel and expiry store nothing. A second key is refused. 7767 is closed outside a window.                                            |
 | Revocation             | An unpaired key fails on 7766. After `devices rm`, a resumed session fails. Streams end within 2 s. A revoke that fails to save still revokes.                                                                     |
 | Read API and events    | Hello, agents, spaces from `herdr-app ls`, a space rename, SSE, `: ka` within 11 s, `agent_removed`, 503 when hc is lost, and recovery.                                                                            |

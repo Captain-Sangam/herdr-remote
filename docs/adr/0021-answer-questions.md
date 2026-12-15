@@ -1,6 +1,6 @@
 # ADR 0021: The phone answers Claude Code questions
 
-- **Status:** Accepted, 2026-11-12. It replaces [ADR 0011](0011-view-only-prompts.md) for Claude Code questions.
+- **Status:** Accepted, 2026-11-12. It replaces [ADR 0011](0011-view-only-prompts.md) for Claude Code questions. Amended 2026-12-15 by [ADR 0030](0030-native-question-input.md): "Type something" is a key, options get `checked`, and the phone can fill the text field.
 - **Decision:** 21. It is not in the decision table of the technical design.
 
 ## Context

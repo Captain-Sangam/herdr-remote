@@ -260,9 +260,9 @@ var optionRe = regexp.MustCompile(`^\s*(?:❯\s*)?([1-9])\.\s+(.+?)\s*$`)
 
 // parseQuestion splits a question block into the text above its options and its keys. The
 // options are the last numbered list that counts 1, 2, 3, each with the lines under it as its
-// detail. "tab" (Next) follows a multi-select. A list that skips a number gives no keys.
-// "Type something" (and "Type something else") is left out: it opens a text field that only
-// the Mac can fill.
+// detail. A check box ("[✔] ", "[ ] ") gives checked. "tab" (Next) follows a multi-select. A
+// list that skips a number gives no keys. "Type something" is a key like the others: it opens
+// the text field (ADR 0030).
 func parseQuestion(block string) (string, []promptOption) {
 	lines := strings.Split(block, "\n")
 	var run []promptOption
@@ -304,19 +304,36 @@ func parseQuestion(block string) (string, []promptOption) {
 	for _, o := range run {
 		name := o.Label
 		if j := strings.Index(name, "] "); strings.HasPrefix(name, "[") && j >= 0 {
-			multi, name = true, name[j+2:]
+			checked := name[:j+1] == "[✔]"
+			multi, name, o.Checked = true, name[j+2:], &checked
 		}
 		if o.Detail == name {
 			o.Detail = "" // the screen repeats the label
 		}
-		if !strings.Contains(o.Label, "Type something") {
-			out = append(out, o)
-		}
+		out = append(out, o)
 	}
 	if multi {
 		out = append(out, promptOption{Key: "tab", Label: "Next"})
 	}
 	return strings.TrimRight(strings.Join(lines[:start], "\n"), " \n"), out
+}
+
+// textField reports an empty "Type something" field that the phone may fill (ADR 0030): in a
+// single choice, the cursor on that option and "enter to submit" in the key hint; in a
+// multi-select, its box ticked and its label not yet replaced by typed text.
+func textField(block string) bool {
+	submit := strings.Contains(block, "enter to submit")
+	for _, l := range strings.Split(block, "\n") {
+		m := optionRe.FindStringSubmatchIndex(l)
+		if m == nil {
+			continue
+		}
+		label := l[m[4]:m[5]]
+		if submit && strings.Contains(l[:m[2]], "❯") && strings.HasPrefix(label, "Type something") || strings.HasPrefix(label, "[✔] Type something") {
+			return true
+		}
+	}
+	return false
 }
 
 func promptHash(app string, turn int64, msg, block string) string {
@@ -329,9 +346,10 @@ func promptHash(app string, turn int64, msg, block string) string {
 }
 
 type promptOption struct {
-	Key    string `json:"key"`
-	Label  string `json:"label"`
-	Detail string `json:"detail,omitempty"` // the description under the option
+	Key     string `json:"key"`
+	Label   string `json:"label"`
+	Detail  string `json:"detail,omitempty"`  // the description under the option
+	Checked *bool  `json:"checked,omitempty"` // a multi-select option's box
 }
 
 type promptView struct {
@@ -341,6 +359,7 @@ type promptView struct {
 	Block      string         `json:"block"`
 	Question   string         `json:"question,omitempty"` // a question's block above its options
 	Options    []promptOption `json:"options,omitempty"`  // a question's keys
+	Input      bool           `json:"input,omitempty"`    // an empty text field that the text decision fills
 	Turn       int64          `json:"turn"`
 	PromptHash string         `json:"prompt_hash"`
 	Actionable bool           `json:"actionable"`
@@ -376,14 +395,18 @@ func (a *actions) prompt(ctx context.Context, t string) (*promptView, *Terminal,
 		if v.Kind == "question" {
 			v.Block = questionBlock(rr.Text)
 			v.Question, v.Options = parseQuestion(v.Block)
-			ok = len(v.Options) > 0 && (escToCancel(v.Block) || strings.Contains(v.Block, "Submit answers"))
+			v.Input = textField(v.Block)
+			if strings.Contains(v.Block, "enter to submit") {
+				v.Options = nil // the cursor is in the text field: a digit would type
+			}
+			ok = (len(v.Options) > 0 || v.Input) && (escToCancel(v.Block) || strings.Contains(v.Block, "Submit answers"))
 		} else {
 			v.Block = promptBlock(rr.Text)
 			ok = v.Block != "" && hasMarkers(v.App, v.Block)
 		}
 		if !ok {
 			v.Reason = "no_markers"
-			v.Block, v.Question, v.Options = "", "", nil
+			v.Block, v.Question, v.Options, v.Input = "", "", nil, false
 		} else {
 			v.Actionable = true
 		}
@@ -452,16 +475,23 @@ func (d *Daemon) handleDecision(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		RequestID  string `json:"request_id"`
 		Decision   string `json:"decision"`
-		Key        string `json:"key"` // the option, for an answer
+		Key        string `json:"key"`  // the option, for an answer
+		Text       string `json:"text"` // the typed answer, for text
 		Turn       int64  `json:"turn"`
 		PromptHash string `json:"prompt_hash"`
 	}
 	if !readBody(w, r, &body) {
 		return
 	}
-	answer := body.Decision == "answer"
-	if (body.Decision != "approve" && body.Decision != "deny" && !answer) || answer != (body.Key != "") || body.PromptHash == "" || body.Turn < 0 {
+	answer, text := body.Decision == "answer", body.Decision == "text"
+	if (body.Decision != "approve" && body.Decision != "deny" && !answer && !text) || answer != (body.Key != "") || text != (body.Text != "") || body.PromptHash == "" || body.Turn < 0 {
 		apiError(w, 400, "bad body", "")
+		return
+	}
+	// A text answer is refused, not cleaned: a newline could submit early and a tab is Next.
+	n := utf8.RuneCountInString(body.Text)
+	if text && (strings.ContainsAny(body.Text, "\n\t") || cleanMessage(body.Text) != body.Text || n > messageLimit) {
+		apiError(w, 400, "bad text", "")
 		return
 	}
 	a := d.actions
@@ -505,8 +535,8 @@ func (d *Daemon) handleDecision(w http.ResponseWriter, r *http.Request) {
 		writeHCError(w, err)
 		return
 	}
-	// An answer is for a question, approve and deny for a permission.
-	if !v.Actionable || answer != (v.Kind == "question") {
+	// An answer is for a question, approve and deny for a permission, text for an empty field.
+	if !v.Actionable || (answer || text) != (v.Kind == "question") || text && !v.Input {
 		refuse(409, "prompt is not actionable", "not_actionable", nil)
 		return
 	}
@@ -520,6 +550,8 @@ func (d *Daemon) handleDecision(w http.ResponseWriter, r *http.Request) {
 	}
 	key := KeyEsc
 	switch {
+	case text:
+		key = ""
 	case answer:
 		key = ""
 		for _, o := range v.Options {
@@ -565,16 +597,20 @@ func (d *Daemon) handleDecision(w http.ResponseWriter, r *http.Request) {
 	// Rule 6: a durable dispatching line before any key.
 	turn := v.Turn
 	decision := body.Decision
-	if answer {
+	var length *int
+	switch {
+	case answer:
 		decision += ":" + body.Key // the key only, never the option's text
+	case text:
+		decision, length = "answer:text", &n // the length only, never the text
 	}
-	if err := d.audit.write(auditLine{Action: "decision", State: "dispatching", DeviceID: dev.ID, Terminal: t, Turn: &turn, RequestID: body.RequestID, Decision: decision, PromptHash: v.PromptHash}); err != nil {
+	if err := d.audit.write(auditLine{Action: "decision", State: "dispatching", DeviceID: dev.ID, Terminal: t, Turn: &turn, RequestID: body.RequestID, Decision: decision, PromptHash: v.PromptHash, Length: length}); err != nil {
 		a.release(body.RequestID, e)
 		apiError(w, 503, "audit write failed", "")
 		return
 	}
 
-	// Rule 7: the marker, then exactly one key.
+	// Rule 7: the marker, then exactly one key, or the text answer pasted and submitted.
 	a.mu.Lock()
 	a.consumed[t] = marker{v.Turn, v.PromptHash}
 	a.mu.Unlock()
@@ -584,7 +620,13 @@ func (d *Daemon) handleDecision(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(context.Background(), a.keyWait)
 	defer cancel()
 	result := "outcome_unknown"
-	if _, err := d.hc.Keys(ctx, t, key); err == nil {
+	var err2 error
+	if text {
+		_, err2 = d.hc.SendForce(ctx, t, body.Text)
+	} else {
+		_, err2 = d.hc.Keys(ctx, t, key)
+	}
+	if err2 == nil {
 		// Rule 8: input during the call makes the outcome uncertain.
 		idle2, err := d.r.MacIdle(ctx)
 		if err != nil || idle2 < time.Since(idleAt) {

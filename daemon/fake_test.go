@@ -140,6 +140,7 @@ func fakeConnect(dir string) int {
 				Terminal string   `json:"terminal"`
 				Keys     []string `json:"keys"`
 				Text     string   `json:"text"`
+				Force    bool     `json:"force"`
 			} `json:"params"`
 		}
 		if json.Unmarshal(line, &req) != nil {
@@ -178,7 +179,8 @@ func fakeConnect(dir string) int {
 			}
 			var t Terminal
 			json.Unmarshal(term, &t)
-			if t.Status != nil && t.Status.State == "blocked" {
+			// Like hc: a blocked program takes a send only with force.
+			if t.Status != nil && t.Status.State == "blocked" && !req.Params.Force {
 				e = rpcErr("blocked", "blocked")
 				break
 			}
