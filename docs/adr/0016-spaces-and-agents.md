@@ -31,7 +31,7 @@ As built:
 ## Consequences
 
 - A renamed space shows on the next `/v1/spaces` call.
-- An open space screen does not add new agents. This is an accepted issue in [operations](../operations.md#known-issues).
+- An open space screen loads the space again when the agent set changes, so new agents show ([ADR 0031](0031-tabs-and-spaces-from-the-phone.md)).
 
 ## Sources
 

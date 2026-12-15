@@ -1,6 +1,7 @@
 package dev.herdrremote.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,13 +16,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -29,13 +33,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.herdrremote.Gate
 import dev.herdrremote.HerdrRemoteApp
 import dev.herdrremote.net.Agent
+import dev.herdrremote.net.LaunchRequest
+import dev.herdrremote.net.RecentFolder
 import dev.herdrremote.net.Space
+import dev.herdrremote.net.Uuid7
+import dev.herdrremote.ui.theme.KeyButton
+import dev.herdrremote.ui.theme.KeyKind
 import dev.herdrremote.ui.theme.NoteKind
 import dev.herdrremote.ui.theme.Pane
 import dev.herdrremote.ui.theme.PaneBanner
 import dev.herdrremote.ui.theme.PaneBox
+import dev.herdrremote.ui.theme.PaneField
 import dev.herdrremote.ui.theme.PaneHeader
 import dev.herdrremote.ui.theme.PaneNote
 import dev.herdrremote.ui.theme.PaneSubline
@@ -44,6 +55,7 @@ import dev.herdrremote.ui.theme.StatusRow
 import dev.herdrremote.ui.theme.StatusTag
 import dev.herdrremote.watch.AgentsState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 val urgency = listOf("blocked", "error", "done", "working", "idle")
 
@@ -150,6 +162,8 @@ internal fun SpacesScreen(
             .onFailure { error = it.message }
     }
     val loading = spaces.isEmpty() && state.updatedAt == 0L
+    var launching by remember { mutableStateOf(false) }
+    if (launching) LaunchSheet(app, space = null, onDismiss = { launching = false })
     Column(Modifier.fillMaxSize()) {
         PaneHeader("~/spaces", online = state.connected) { UsageKey(usage) }
         PaneSubline {
@@ -203,17 +217,41 @@ internal fun SpacesScreen(
                     )
                 }
             }
+            NewKey("+ New space") { launching = true }
         }
     }
 }
 
+/** A full-width key under a list that opens the launch sheet. */
+@Composable
+private fun NewKey(label: String, onClick: () -> Unit) =
+    KeyButton(
+        label,
+        onClick,
+        Modifier.fillMaxWidth().padding(horizontal = Pane.space.s),
+        align = Alignment.Start,
+    )
+
 @Composable
 fun SpaceScreen(app: HerdrRemoteApp, space: Space, onAgent: (String) -> Unit, onBack: () -> Unit) {
     val state by app.repository.state.collectAsStateWithLifecycle()
+    var current by remember(space) { mutableStateOf(space) }
+    var reload by remember { mutableIntStateOf(0) }
+    // The space again when the agent set changes or a tab starts, so a new agent shows here.
+    LaunchedEffect(state.agents.keys, reload) {
+        runCatching { app.api()?.spaces() }
+            .getOrNull()
+            ?.find { it.id == space.id }
+            ?.let {
+                current = it
+            }
+    }
     val agents =
-        space.agents
+        current.agents
             .map { state.agents[it.address] ?: it }
             .filter { state.agents.isEmpty() || it.address in state.agents }
+    var launching by remember { mutableStateOf(false) }
+    if (launching) LaunchSheet(app, space, onDismiss = { launching = false }) { reload++ }
     Column(Modifier.fillMaxSize()) {
         PaneHeader("~/spaces/${space.name}", onBack = onBack, online = state.connected)
         PaneSubline { Text(counts(agents)) }
@@ -226,6 +264,133 @@ fun SpaceScreen(app: HerdrRemoteApp, space: Space, onAgent: (String) -> Unit, on
         ) {
             ListPane("agents") {
                 agents.forEach { AgentRow(it, withSpace = false) { onAgent(it.address) } }
+            }
+            // "closed" and "other" group agents; they are not Herdr spaces.
+            if (space.id != "closed" && space.id != "other")
+                Box(Modifier.padding(top = Pane.space.s)) {
+                    NewKey("+ New tab") { launching = true }
+                }
+        }
+    }
+}
+
+private val agentKinds = listOf("claude" to "Claude Code", "codex" to "Codex")
+
+/**
+ * Starts Claude Code or Codex: in a new tab of [space], or with no space, in a new space for a
+ * folder from Herdr's recent list. The biometric gate comes first, as for a send. The request is
+ * never retried: an unknown outcome shows as such.
+ */
+@Composable
+fun LaunchSheet(
+    app: HerdrRemoteApp,
+    space: Space?,
+    onDismiss: () -> Unit,
+    onStarted: () -> Unit = {},
+) {
+    val c = Pane.colors
+    val scope = rememberCoroutineScope()
+    var agent by remember { mutableStateOf("claude") }
+    var message by remember { mutableStateOf("") }
+    var folder by remember { mutableStateOf<String?>(null) }
+    var recent by remember { mutableStateOf<List<RecentFolder>?>(null) }
+    var note by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    if (space == null)
+        LaunchedEffect(Unit) {
+            recent =
+                runCatching { app.api()?.recent() }
+                    .onFailure { note = Texts.error(it) }
+                    .getOrNull()
+                    .orEmpty()
+        }
+    PaneSheet(onDismiss) {
+        PaneBox(
+            if (space == null) "new space" else "new tab · ${space.name}",
+            Modifier.padding(horizontal = Pane.space.s, vertical = Pane.space.xs),
+        ) {
+            Column(
+                Modifier.padding(horizontal = Pane.space.m, vertical = Pane.space.xs),
+                verticalArrangement = Arrangement.spacedBy(Pane.space.s),
+            ) {
+                if (space == null) {
+                    Text("Folder", style = Pane.type.caption, color = c.muted)
+                    val list = recent
+                    if (list == null) Text("Loading…", style = Pane.type.label, color = c.muted)
+                    else if (list.isEmpty())
+                        Text(
+                            "Herdr has no recent folders.",
+                            style = Pane.type.label,
+                            color = c.muted,
+                        )
+                    for (r in list.orEmpty()) {
+                        val on = r.folder == folder
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clickable(role = Role.RadioButton) { folder = r.folder }
+                                .padding(vertical = Pane.space.xs)
+                        ) {
+                            Text(
+                                (if (on) "● " else "○ ") + r.name.ifEmpty { r.folder },
+                                style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
+                                color = if (on) c.accent else c.text,
+                            )
+                            Text(r.folder, style = Pane.type.caption, color = c.muted)
+                        }
+                    }
+                }
+                Text("Agent", style = Pane.type.caption, color = c.muted)
+                for ((id, name) in agentKinds) KeyButton(
+                    (if (agent == id) "● " else "○ ") + name,
+                    { agent = id },
+                    Modifier.fillMaxWidth(),
+                    kind = if (agent == id) KeyKind.Plain else KeyKind.Quiet,
+                    align = Alignment.Start,
+                )
+                PaneField(
+                    "first message (optional)",
+                    message,
+                    { message = it.take(4000) },
+                    Modifier.fillMaxWidth(),
+                    placeholder = "What the agent starts on",
+                    singleLine = false,
+                    minLines = 2,
+                )
+                note?.let { PaneNote(it, Texts.kind(it)) }
+                KeyButton(
+                    "Start",
+                    {
+                        val api = app.api()
+                        when {
+                            Gate.locked -> note = "Unlock the app first."
+                            api != null -> {
+                                busy = true
+                                scope.launch {
+                                    val req =
+                                        LaunchRequest(
+                                            Uuid7.make(api.now()),
+                                            agent,
+                                            folder,
+                                            message.ifBlank { null },
+                                        )
+                                    try {
+                                        val res =
+                                            if (space == null) api.newSpace(req)
+                                            else api.newTab(space.id, req)
+                                        note = Texts.result(res)
+                                        if (res == "started") onStarted()
+                                    } catch (e: Exception) {
+                                        note = Texts.actionError(e)
+                                    }
+                                    busy = false
+                                }
+                            }
+                        }
+                    },
+                    Modifier.fillMaxWidth(),
+                    kind = KeyKind.Go,
+                    enabled = !busy && (space != null || folder != null),
+                )
             }
         }
     }

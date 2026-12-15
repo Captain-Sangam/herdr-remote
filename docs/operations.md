@@ -124,7 +124,6 @@ The two code reviews of 2026-11-09 accepted these issues (likelihood times sever
 - The live handler waits for the process before it cancels it (1 × 3).
 - `install.sh` loads the LaunchAgent before it checks the mod marker (1 × 2).
 - A retry of a decision after the terminal ended gets 404 (2 × 2).
-- An open space screen does not add new agents (5 × 2).
 - Commit `0d14b24` does not build alone (history only).
 - The title line above the prompt block has no line limit (1 × 6). The optional fix is `maxLines = 3`.
 

@@ -160,6 +160,16 @@ class HerdrApi(private val store: Store, pin: String, entry: KeyStore.PrivateKey
 
     suspend fun usage(): UsageResponse = withEndpoint { get(calls, "$it/v1/usage") }
 
+    suspend fun recent(): List<RecentFolder> = withEndpoint { get(calls, "$it/v1/recent") }
+
+    /** A new tab in [space]. Never retried, like every action. */
+    suspend fun newTab(space: String, req: LaunchRequest): String =
+        action("/v1/spaces/$space/tabs", json.encodeToString(LaunchRequest.serializer(), req))
+
+    /** A new space in a recent folder. Never retried, like every action. */
+    suspend fun newSpace(req: LaunchRequest): String =
+        action("/v1/spaces", json.encodeToString(LaunchRequest.serializer(), req))
+
     suspend fun agents(): List<Agent> = withEndpoint { get(calls, "$it/v1/agents") }
 
     suspend fun terminal(t: String): Agent = withEndpoint { get(calls, "$it/v1/terminals/$t") }

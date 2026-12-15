@@ -106,6 +106,21 @@ data class PromptView(
 
 @Serializable data class Skills(val skills: List<String> = emptyList())
 
+/** A folder from Herdr's recent list, where the phone can start a new space. */
+@Serializable data class RecentFolder(val name: String = "", val folder: String)
+
+/**
+ * A new tab or space that runs [agent] ("claude" or "codex"). The daemon builds the arguments.
+ * [folder] is a new space's recent folder; [message] is the optional first message.
+ */
+@Serializable
+data class LaunchRequest(
+    @SerialName("request_id") val requestId: String,
+    val agent: String,
+    val folder: String? = null,
+    val message: String? = null,
+)
+
 @Serializable
 data class Hello(
     @SerialName("daemon_version") val version: String = "",

@@ -148,6 +148,7 @@ object Texts {
             "uncertain" ->
                 "Someone used the Mac at the same moment. Check the transcript before you act again."
             "sent" -> "Sent to the agent."
+            "started" -> "Started. The agent shows here when it reports."
             "outcome_unknown" -> "Outcome unknown. Check the transcript before you send again."
             else -> result
         }
@@ -167,6 +168,8 @@ object Texts {
                     "not_agent" -> "This terminal is not an agent."
                     "expired_request" -> "The phone's clock differs from the Mac's. Try again."
                     "cursor" -> "The transcript changed. Start again from the end."
+                    "leading_dash" -> "A first message cannot start with -."
+                    "not_launchable" -> "Herdr cannot start an agent there."
                     else ->
                         when {
                             e.status == 400 && e.error == "bad text" ->
@@ -184,7 +187,8 @@ object Texts {
     fun kind(note: String): NoteKind =
         when (note) {
             result("applied"),
-            result("sent") -> NoteKind.Ok
+            result("sent"),
+            result("started") -> NoteKind.Ok
             result("sent_unconfirmed"),
             result("uncertain"),
             result("outcome_unknown") -> NoteKind.Warn

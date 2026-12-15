@@ -179,7 +179,7 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                 kind = KeyKind.Plain,
                 align = Alignment.Start,
             )
-        else if (question) QuestionSheet(onDismiss = { dismissed = true }, content = approval)
+        else if (question) PaneSheet(onDismiss = { dismissed = true }, content = approval)
         if (n != null && kind != null && refusal == null)
             PaneNote(n, kind, Modifier.padding(Pane.space.s))
 
@@ -231,7 +231,7 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
 /** A bottom sheet that fits its content and scrolls: square, flat, on the screen background. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuestionSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+fun PaneSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
