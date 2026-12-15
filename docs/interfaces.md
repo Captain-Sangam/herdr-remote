@@ -7,12 +7,12 @@ herdr-remote uses Herdr.app as shipped. This page lists the facts about Herdr, C
 
 ## Versions
 
-| Tool              | Version verified |
-| ----------------- | ---------------- |
-| Herdr.app         | 0.1.13           |
-| herdr-core (`hc`) | 0.1.18           |
-| Claude Code       | 2.1.295          |
-| codex-cli         | 0.167.0          |
+| Tool              | Version verified                        |
+| ----------------- | --------------------------------------- |
+| Herdr.app         | 0.1.13                                  |
+| herdr-core (`hc`) | 0.1.18; 0.1.23 for the prompt screens   |
+| Claude Code       | 2.1.295; 2.1.346 for the prompt screens |
+| codex-cli         | 0.167.0                                 |
 
 A prompt that the app does not know is view-only. So a new version fails safe.
 
@@ -115,7 +115,7 @@ Verified with probe agents in `--permission-mode default`:
   - `1` approves. The file appeared, the status went to `done`, and the turn went from 1 to 2.
   - `esc` denies. No file appeared, the status went to `idle`, and the turn did not change.
   - "No" was option 4 in one prompt and option 3 in the other. So a digit is not a safe way to deny.
-- **Markers that the daemon checks:** `1. Yes` and `Esc to cancel`.
+- **Markers that the daemon checks:** `1. Yes` and `esc to cancel`, with no regard to case (2.1.346 writes it in lowercase).
 - **Auto mode:** Claude in `--permission-mode auto` ran `touch` with no prompt. So auto-mode prompts were not seen.
 
 ## Claude Code questions
@@ -138,13 +138,13 @@ Verified on 2026-11-12 with a probe agent that called `AskUserQuestion` ([ADR 00
   - "Chat about this" declines the question and tells Claude that the user wants to clarify. The agent then stops.
   - "Type something" opens a text field on the Mac.
 - **Markers that the daemon checks:**
-  - the question tabs
+  - the question tabs, or from 2.1.346 the `Ask` header
   - numbered options that count from 1 with no gap
-  - `Esc to cancel` or `Submit answers`.
+  - `esc to cancel` (with no regard to case) or `Submit answers`.
 
 ### Claude Code 2.1.346: questions and the text field
 
-Verified on 2026-12-15 with probe agents in a scratch folder, Claude Code 2.1.346 and hc 0.1.23 (plan `phone-ux-fixes`, step 4). The screens changed since 2.1.295. **The daemon's markers no longer match them:** every question and every permission prompt is view-only on the phone (`no_markers`). It fails safe.
+Verified on 2026-12-15 with probe agents in a scratch folder, Claude Code 2.1.346 and hc 0.1.23 (plan `phone-ux-fixes`, step 4). The screens changed since 2.1.295. The daemon checks both layouts: the `Ask` header, and `esc to cancel` with no regard to case (plan `phone-ux-fixes`, step 4b). A screen that matches neither stays view-only.
 
 - **Question screen:**
   - The header is `Ask · Colour` for one question, or `Ask  Colour ✔   Size   Submit` for two. No line starts with `←`, `☐` or `☒`.
@@ -152,6 +152,8 @@ Verified on 2026-12-15 with probe agents in a scratch folder, Claude Code 2.1.34
   - The key hint: `↑/↓ to navigate · enter to select · esc to cancel`, with `←/→ to switch` when there are two questions. `esc` is lowercase.
   - A multi-select: `1. [ ] Small` or `[✔]`, `4. [ ] Type something else`, then `Submit` with no number, and `space to toggle` in the hint.
   - The review screen: `Colour:  Red`, `Size:    Small`, `❯ 1. Submit answers`, `2. Cancel`, and the hint with `enter to select`.
+  - Options and descriptions are indented. A description line is indented to the option's label, after its check box. The key hint and `Submit` are indented less.
+- **Next in a multi-select (`tab`):** with two questions, it moves to the next question, or from the last question to the review screen. With one question there is no review screen: it moves the cursor to `Submit` (hint `enter to confirm`), and Enter there submits. So the phone cannot end a one-question multi-select; the user presses Enter on the Mac.
 - **Permission prompt:** `Do you want to create a.txt?`, `❯ 1. Yes`, …, then `tab to amend · ctrl+x r to report unwanted prompt · esc to cancel`. The status is as before.
 - **"Type something else" in a single choice:**
   - Its digit moves the cursor to it (`❯ 4. Type something else`). The hint becomes `↑/↓ to navigate · enter to submit · ctrl+g to edit in VS Code · esc to cancel`.
@@ -231,7 +233,7 @@ Verified with `codex --no-daemon -s read-only -a on-request`. This version rejec
 These facts are not documented by their tools. Each one has a safe fallback:
 
 - `~/.claude/sessions/<pid>.json`, the Claude projects layout and the Codex rollout layout can change. Then the terminal-text fallback applies.
-- The prompt markers match Claude Code 2.1.x and Codex 0.167.x. A change makes the prompt view-only, which is safe. Then update the markers in `daemon/actions.go`.
+- The prompt markers match Claude Code 2.1.295 and 2.1.346, and Codex 0.167.x. A change makes the prompt view-only, which is safe. Then update the markers in `daemon/actions.go`.
 - Claude auto-mode prompts were not seen. They probably use the same dialog. If not, they are view-only.
 
 ## Check after a tool update

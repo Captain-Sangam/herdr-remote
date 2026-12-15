@@ -249,8 +249,8 @@ The rules, in order. The comments in `daemon/actions.go` use these rule numbers.
 
 1. The approval applies only when `state = blocked`, and either `kind = permission` with `app` `claude-code` or `codex`, or `kind = question` with `app` `claude-code` ([ADR 0021](adr/0021-answer-questions.md)). Other prompts are view-only ([ADR 0011](adr/0011-view-only-prompts.md)). Approve and deny need a permission. An answer needs a question.
 2. `GET /prompt` returns `block` and `prompt_hash`:
-   - `block` is the screen region from the line that starts the dialog (`Do you want` or `Would you like`) to the line with `Esc to cancel` or `Press enter to confirm`. It keeps the leading spaces of the screen and trims trailing spaces.
-   - For a question, `block` goes from the question tabs to the end of the screen, without the rule lines. `options` lists its numbered options and, after a multi-select, `tab`.
+   - `block` is the screen region from the line that starts the dialog (`Do you want` or `Would you like`) to the line with `esc to cancel` or `press enter to confirm`, with no regard to case. It keeps the leading spaces of the screen and trims trailing spaces.
+   - For a question, `block` goes from the question tabs (or the `Ask` header from Claude Code 2.1.346) to the end of the screen, without the rule lines. `options` lists its numbered options and, after a multi-select, `tab`.
    - `prompt_hash` is SHA-256 of `app`, `turn`, `msg` and `block`, each followed by a NUL byte.
 3. `POST /decision` checks `request_id` first:
    - An ID whose UUIDv7 time is more than 5 minutes from the daemon clock returns 409 `expired_request`.
@@ -259,7 +259,7 @@ The rules, in order. The comments in `daemon/actions.go` use these rule numbers.
 4. Under a per-terminal lock, the daemon reads `terminal.get` and `terminal.read(lines 0)` again. It requires all of these:
    - the same state, kind, app and turn
    - the same `prompt_hash`
-   - the option markers on the screen. Claude: `1. Yes` and `Esc to cancel`. Codex: `Yes, proceed (y)` and `(esc)`. A question: options that count from 1, and `Esc to cancel` or `Submit answers`.
+   - the option markers on the screen. Claude: `1. Yes` and `esc to cancel`. Codex: `Yes, proceed (y)` and `(esc)`. A question: options that count from 1, and `esc to cancel` or `Submit answers`. `esc to cancel` matches with no regard to case.
    - for an answer, a `key` that is one of the fresh options. If not, the daemon returns 400.
    - a consumed marker for the terminal that is not already `{turn, prompt_hash}`.
 5. **The Mac-in-use guard (a heuristic), the last check:**

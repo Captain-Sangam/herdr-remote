@@ -175,7 +175,14 @@ func (a *actions) waitResult(ctx context.Context, e *reqEntry) *reqResult {
 }
 
 var dialogStarts = []string{"Do you want", "Would you like"}
-var dialogEnds = []string{"Esc to cancel", "Press enter to confirm"}
+
+// dialogEnds match with no regard to case: Claude Code 2.1.346 writes "esc to cancel".
+var dialogEnds = []string{"esc to cancel", "press enter to confirm"}
+
+// escToCancel is the key hint of a Claude Code dialog, in either case (docs/interfaces.md).
+func escToCancel(block string) bool {
+	return strings.Contains(strings.ToLower(block), "esc to cancel")
+}
 
 // promptBlock is the screen region from the dialog's first line to its key hint line.
 func promptBlock(screen string) string {
@@ -194,7 +201,7 @@ func promptBlock(screen string) string {
 	}
 	for j := start; j < len(lines); j++ {
 		for _, e := range dialogEnds {
-			if strings.Contains(lines[j], e) {
+			if strings.Contains(strings.ToLower(lines[j]), e) {
 				var out []string
 				for _, l := range lines[start : j+1] {
 					out = append(out, strings.TrimRight(l, " \t"))
@@ -210,20 +217,32 @@ func promptBlock(screen string) string {
 func hasMarkers(app, block string) bool {
 	switch app {
 	case "claude-code":
-		return strings.Contains(block, "1. Yes") && strings.Contains(block, "Esc to cancel")
+		return strings.Contains(block, "1. Yes") && escToCancel(block)
 	case "codex":
 		return strings.Contains(block, "Yes, proceed (y)") && strings.Contains(block, "(esc)")
 	}
 	return false
 }
 
-// questionBlock is a Claude Code question: from its header (the question tabs) to the end of
-// the screen, without the rules (docs/interfaces.md).
+// questionHeader is the first line of a Claude Code question: the question tabs
+// ("←  ☒ Colour  ☐ Sizes  ✔ Submit  →", " ☐ Colour") or, from 2.1.346, "Ask · Colour" and
+// "Ask  Colour ✔   Size   Submit" (docs/interfaces.md).
+func questionHeader(line string) bool {
+	tl := strings.TrimSpace(line)
+	for _, p := range []string{"←", "☐", "☒", "Ask · ", "Ask  "} {
+		if strings.HasPrefix(tl, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// questionBlock is a Claude Code question: from its header to the end of the screen, without
+// the rules (docs/interfaces.md).
 func questionBlock(screen string) string {
 	lines := strings.Split(strings.TrimRight(screen, " \t\n"), "\n")
 	for i := len(lines) - 1; i >= 0; i-- {
-		tl := strings.TrimSpace(lines[i])
-		if !strings.HasPrefix(tl, "←") && !strings.HasPrefix(tl, "☐") && !strings.HasPrefix(tl, "☒") {
+		if !questionHeader(lines[i]) {
 			continue
 		}
 		var out []string
@@ -242,30 +261,39 @@ var optionRe = regexp.MustCompile(`^\s*(?:❯\s*)?([1-9])\.\s+(.+?)\s*$`)
 // parseQuestion splits a question block into the text above its options and its keys. The
 // options are the last numbered list that counts 1, 2, 3, each with the lines under it as its
 // detail. "tab" (Next) follows a multi-select. A list that skips a number gives no keys.
-// "Type something" is left out: it opens a text field that only the Mac can fill.
+// "Type something" (and "Type something else") is left out: it opens a text field that only
+// the Mac can fill.
 func parseQuestion(block string) (string, []promptOption) {
 	lines := strings.Split(block, "\n")
 	var run []promptOption
 	start := 0
-	cur := -1 // the option that takes the next detail line
+	cur := -1    // the option that takes the next detail line
+	labelAt := 0 // the column of its label, after a check box
 	for i, l := range lines {
-		m := optionRe.FindStringSubmatch(l)
+		m := optionRe.FindStringSubmatchIndex(l)
 		if m == nil {
-			// A description line is indented. A blank line or a key hint ends it.
-			if strings.TrimSpace(l) == "" || !strings.HasPrefix(l, " ") {
+			// A description line is indented to the label or more. A blank line, a key hint,
+			// or a line such as Submit under a check box ends it.
+			indent := len(l) - len(strings.TrimLeft(l, " "))
+			if strings.TrimSpace(l) == "" || indent < labelAt {
 				cur = -1
 			} else if cur >= 0 {
 				run[cur].Detail = strings.TrimSpace(run[cur].Detail + " " + strings.TrimSpace(l))
 			}
 			continue
 		}
-		if m[1] == "1" {
+		num, label := l[m[2]:m[3]], l[m[4]:m[5]]
+		labelAt = utf8.RuneCountInString(l[:m[4]])
+		if j := strings.Index(label, "] "); strings.HasPrefix(label, "[") && j >= 0 {
+			labelAt += utf8.RuneCountInString(label[:j+2])
+		}
+		if num == "1" {
 			run, start = nil, i
 		}
-		if m[1] != strconv.Itoa(len(run)+1) {
+		if num != strconv.Itoa(len(run)+1) {
 			return "", nil
 		}
-		run = append(run, promptOption{Key: m[1], Label: m[2]})
+		run = append(run, promptOption{Key: num, Label: label})
 		cur = len(run) - 1
 	}
 	if run == nil {
@@ -348,7 +376,7 @@ func (a *actions) prompt(ctx context.Context, t string) (*promptView, *Terminal,
 		if v.Kind == "question" {
 			v.Block = questionBlock(rr.Text)
 			v.Question, v.Options = parseQuestion(v.Block)
-			ok = len(v.Options) > 0 && (strings.Contains(v.Block, "Esc to cancel") || strings.Contains(v.Block, "Submit answers"))
+			ok = len(v.Options) > 0 && (escToCancel(v.Block) || strings.Contains(v.Block, "Submit answers"))
 		} else {
 			v.Block = promptBlock(rr.Text)
 			ok = v.Block != "" && hasMarkers(v.App, v.Block)

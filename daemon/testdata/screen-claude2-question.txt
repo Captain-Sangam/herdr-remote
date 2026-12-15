@@ -1,0 +1,14 @@
+❯ Now use AskUserQuestion once with one single-choice question: header 'Colour', question 'Which colour?', options Red, Green, Blue. After the answer, reply with only the answer and stop.
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Colour
+
+  Which colour?
+  ❯ 1. Red
+       Red colour
+    2. Green
+       Green colour
+    3. Blue
+       Blue colour
+    4. Type something else
+
+  ↑/↓ to navigate · enter to select · esc to cancel

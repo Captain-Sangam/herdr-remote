@@ -1,0 +1,16 @@
+❯ Now use AskUserQuestion once with two questions: first a single choice, header 'Colour', question 'Which colour?', options Red, Green; second a multi-select (multiSelect true), header 'Sizes', question 'Which
+  sizes?', options Small, Medium, Large. After the answers, reply with only the answers and stop.
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  Colour ✔   Sizes ✔   Submit
+
+  Which sizes?
+  ❯ 1. [ ] Small
+           Small size
+    2. [ ] Medium
+           Medium size
+    3. [✔] Large
+           Large size
+    4. [ ] Type something else
+       Next
+
+  ↑/↓ to navigate · ←/→ to switch · space to toggle · esc to cancel

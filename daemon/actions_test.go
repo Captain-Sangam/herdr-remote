@@ -216,6 +216,51 @@ func TestQuestionOptions(t *testing.T) {
 	if _, got := parseQuestion(" ☐ Plan\n❯ 1. First\n  3. Third\nEsc to cancel"); got != nil {
 		t.Fatal(got)
 	}
+
+	// Claude Code 2.1.346: an "Ask" header, indented options and a lowercase key hint. "Type
+	// something else" is left out, Submit under a check box is no detail, nor is the key hint.
+	for _, c := range []struct{ fixture, question, keys string }{
+		{"question", "  Ask · Colour\n\n  Which colour?", "1=Red/Red colour,2=Green/Green colour,3=Blue/Blue colour"},
+		{"multi", "  Ask · Sizes\n\n  Which sizes?", "1=[ ] Small/Small size,2=[ ] Medium/Medium size,3=[ ] Large/Large size,tab=Next"},
+		{"multi-two", "  Ask  Colour ✔   Sizes ✔   Submit\n\n  Which sizes?", "1=[ ] Small/Small size,2=[ ] Medium/Medium size,3=[✔] Large/Large size,tab=Next"},
+		{"review", "  Ask  Colour ✔   Sizes ✔   Submit\n\n  Colour:  Red\n  Sizes:   Large", "1=Submit answers,2=Cancel"},
+	} {
+		b := questionBlock(screenFixture(t, "screen-claude2-"+c.fixture+".txt"))
+		if q, _ := parseQuestion(b); q != c.question || keys(b) != c.keys || !escToCancel(b) {
+			t.Errorf("%s: %q %s", c.fixture, q, keys(b))
+		}
+	}
+}
+
+func TestPromptActionableOnClaude2Screens(t *testing.T) {
+	f := setupActions(t)
+	for _, c := range []struct{ kind, fixture string }{
+		{"permission", "cmd"},
+		{"question", "question"},
+		{"question", "multi"},
+		{"question", "multi-two"},
+		{"question", "review"},
+	} {
+		a := liveAgent("t1", "claude-code", "blocked", 2)
+		a.Status.Kind, a.Status.Msg = c.kind, "x"
+		f.d.f.setTerminal(a)
+		f.d.f.setRead("t1", screenFixture(t, "screen-claude2-"+c.fixture+".txt"))
+		v := f.prompt(t, "t1")
+		if !v.Actionable || v.Reason != "" || (c.kind == "question") != (len(v.Options) > 0) {
+			t.Errorf("%s: %+v", c.fixture, v)
+		}
+		if c.kind == "permission" && (!strings.HasPrefix(strings.TrimSpace(v.Block), "Do you want to proceed?") || !strings.HasSuffix(v.Block, "esc to cancel")) {
+			t.Errorf("block %q", v.Block)
+		}
+	}
+	// A screen that matches neither layout stays view-only.
+	a := liveAgent("t1", "claude-code", "blocked", 2)
+	a.Status.Kind = "question"
+	f.d.f.setTerminal(a)
+	f.d.f.setRead("t1", "  Pick one\n  ❯ 1. Red\n    2. Green\n  enter to select\n")
+	if v := f.prompt(t, "t1"); v.Actionable || v.Reason != "no_markers" {
+		t.Errorf("unknown layout: %+v", v)
+	}
 }
 
 func TestDecisionAnswersAQuestion(t *testing.T) {
