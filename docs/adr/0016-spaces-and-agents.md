@@ -1,6 +1,6 @@
 # ADR 0016: Spaces and agents from herdr-app ls
 
-- **Status:** Accepted, 2026-11-08.
+- **Status:** Accepted, 2026-11-08. Amended 2026-12-15 by [ADR 0031](0031-tabs-and-spaces-from-the-phone.md): the launch endpoints read each space's `folder` and the `recent` list from `herdr-app ls`.
 - **Decision:** 16 in the [decision table](../history/technical-design.md#31-decision-table).
 
 ## Context

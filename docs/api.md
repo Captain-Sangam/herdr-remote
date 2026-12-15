@@ -20,21 +20,24 @@
 
 All endpoints except `/v1/enroll` are on port 7766. Bodies are JSON unless the table says otherwise.
 
-| Method and path                                    | Request                                                  | Response                                                                                                             |
-| -------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `POST /v1/enroll` (7767 only)                      | `{token, name}`                                          | 200 `{device_id}` after Allow. 403 on Deny, a wrong token, or a token bound to another key. 410 on expiry or cancel. |
-| `GET /v1/hello`                                    | none                                                     | `{daemon_version, server_time_ms, endpoints[]}`                                                                      |
-| `GET /v1/spaces`                                   | none                                                     | `[{id, name, agents[]}]`                                                                                             |
-| `GET /v1/usage`                                    | none                                                     | `{claude, codex}`. A source with no data is `null`.                                                                  |
-| `GET /v1/agents`                                   | none                                                     | `[agent]`                                                                                                            |
-| `GET /v1/terminals/{t}`                            | none                                                     | `agent` plus `{cols, rows}`                                                                                          |
-| `GET /v1/events`                                   | none                                                     | SSE. See [Events](#events).                                                                                          |
-| `GET /v1/terminals/{t}/live`                       | none                                                     | Chunked `application/octet-stream` from `hc attach --observe --history 500`.                                         |
-| `GET /v1/terminals/{t}/transcript?cursor=<opaque>` | none                                                     | `{source, hint?, model?, items[], next_cursor}`. `source` is `claude`, `codex` or `terminal`.                        |
-| `GET /v1/terminals/{t}/prompt`                     | none                                                     | `{app, kind, msg, block, question?, options?, input?, turn, prompt_hash, actionable, reason?}`                       |
-| `GET /v1/terminals/{t}/skills`                     | none                                                     | `{skills[]}`: a Claude Code agent's skill names, from its transcript and its skill folders. Empty for other agents.  |
-| `POST /v1/terminals/{t}/decision`                  | `{request_id, decision, key?, text?, turn, prompt_hash}` | `{result}`: `applied`, `sent_unconfirmed`, `uncertain` or `outcome_unknown`                                          |
-| `POST /v1/terminals/{t}/message`                   | `{request_id, text}`                                     | `{result}`: `sent` or `outcome_unknown`                                                                              |
+| Method and path                                    | Request                                                  | Response                                                                                                                             |
+| -------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /v1/enroll` (7767 only)                      | `{token, name}`                                          | 200 `{device_id}` after Allow. 403 on Deny, a wrong token, or a token bound to another key. 410 on expiry or cancel.                 |
+| `GET /v1/hello`                                    | none                                                     | `{daemon_version, server_time_ms, endpoints[]}`                                                                                      |
+| `GET /v1/spaces`                                   | none                                                     | `[{id, name, agents[]}]`                                                                                                             |
+| `GET /v1/recent`                                   | none                                                     | `[{name, folder}]`: Herdr's recent folders, from a fresh `herdr-app ls`.                                                             |
+| `POST /v1/spaces`                                  | `{request_id, agent, folder, message?}`                  | `{result}`: `started` or `outcome_unknown`. A new space in a recent folder ([ADR 0031](adr/0031-tabs-and-spaces-from-the-phone.md)). |
+| `POST /v1/spaces/{id}/tabs`                        | `{request_id, agent, message?}`                          | `{result}`: `started` or `outcome_unknown`. A new tab in a local space.                                                              |
+| `GET /v1/usage`                                    | none                                                     | `{claude, codex}`. A source with no data is `null`.                                                                                  |
+| `GET /v1/agents`                                   | none                                                     | `[agent]`                                                                                                                            |
+| `GET /v1/terminals/{t}`                            | none                                                     | `agent` plus `{cols, rows}`                                                                                                          |
+| `GET /v1/events`                                   | none                                                     | SSE. See [Events](#events).                                                                                                          |
+| `GET /v1/terminals/{t}/live`                       | none                                                     | Chunked `application/octet-stream` from `hc attach --observe --history 500`.                                                         |
+| `GET /v1/terminals/{t}/transcript?cursor=<opaque>` | none                                                     | `{source, hint?, model?, items[], next_cursor}`. `source` is `claude`, `codex` or `terminal`.                                        |
+| `GET /v1/terminals/{t}/prompt`                     | none                                                     | `{app, kind, msg, block, question?, options?, input?, turn, prompt_hash, actionable, reason?}`                                       |
+| `GET /v1/terminals/{t}/skills`                     | none                                                     | `{skills[]}`: a Claude Code agent's skill names, from its transcript and its skill folders. Empty for other agents.                  |
+| `POST /v1/terminals/{t}/decision`                  | `{request_id, decision, key?, text?, turn, prompt_hash}` | `{result}`: `applied`, `sent_unconfirmed`, `uncertain` or `outcome_unknown`                                                          |
+| `POST /v1/terminals/{t}/message`                   | `{request_id, text}`                                     | `{result}`: `sent` or `outcome_unknown`                                                                                              |
 
 ## Shapes
 
@@ -65,6 +68,8 @@ All endpoints except `/v1/enroll` are on port 7766. Bodies are JSON unless the t
   - "Type something" is a key. While the cursor is in its field (`enter to submit`), there are no options: a digit would type.
 - **`input`:** true when the screen shows an empty "Type something" field that the `text` decision can fill.
 - **Decision `text`:** one line of at most 4000 characters. The daemon refuses a newline, a tab or any other control character (400), and does not clean them out. It pastes the text with `force: true` after the full guard.
+- **`agent`:** `claude` or `codex`. The daemon builds the arguments: `["claude"]` or `["codex", "--no-daemon"]`, with `--` before a first message.
+- **`message`:** an optional first message, cleaned like `text`. One whose first non-blank character is `-` is refused (400 `leading_dash`).
 - **`text`:** at most 4000 characters. The daemon removes C0 and C1 control characters, but keeps `\n` and `\t`.
 
 [Architecture: approvals](architecture.md#35-approvals) gives the rules behind `prompt_hash` and each result.
@@ -84,14 +89,14 @@ All endpoints except `/v1/enroll` are on port 7766. Bodies are JSON unless the t
 
 Errors are `{error, reason}`.
 
-| Status | Use                                                                                                                                                                                                      |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 400    | Bad target, bad body, text too long, a text answer with a control character, an answer `key` that is not an option.                                                                                      |
-| 401    | Unknown or revoked device (after the handshake).                                                                                                                                                         |
-| 404    | No such terminal.                                                                                                                                                                                        |
-| 409    | Guard failure. `reason` is `stale`, `changed`, `already_answered`, `mac_in_use`, `not_actionable`, `blocked`, `not_agent`, `cursor`, `expired_request` or `live_limit`. `mac_in_use` also has `idle_ms`. |
-| 429    | More than 2 actions (decisions and messages) in one second from one device.                                                                                                                              |
-| 503    | hc unavailable, or an audit write failed.                                                                                                                                                                |
+| Status | Use                                                                                                                                                                                                                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | Bad target, bad body, text too long, a text answer with a control character, an answer `key` that is not an option, an unknown `agent`, a first message that starts with `-` (`leading_dash`).                                                                                                          |
+| 401    | Unknown or revoked device (after the handshake).                                                                                                                                                                                                                                                        |
+| 404    | No such terminal, or no such space.                                                                                                                                                                                                                                                                     |
+| 409    | Guard failure. `reason` is `stale`, `changed`, `already_answered`, `mac_in_use`, `not_actionable`, `blocked`, `not_agent`, `cursor`, `expired_request`, `live_limit` or `not_launchable` (a remote space, a space with no folder, or a folder not in the recent list). `mac_in_use` also has `idle_ms`. |
+| 429    | More than 2 actions (decisions, messages and launches) in one second from one device.                                                                                                                                                                                                                   |
+| 503    | hc unavailable, or an audit write failed.                                                                                                                                                                                                                                                               |
 
 ## Timeouts on the phone
 

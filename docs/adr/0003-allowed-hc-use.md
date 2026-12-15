@@ -1,6 +1,6 @@
 # ADR 0003: A fixed list of allowed hc calls
 
-- **Status:** Accepted, 2026-11-08. Amended 2026-11-12: [ADR 0021](0021-answer-questions.md) adds the keys `2` to `9` and `tab`. Amended 2026-12-15: [ADR 0030](0030-native-question-input.md) allows `terminal.send` with `force: true` from the text decision only.
+- **Status:** Accepted, 2026-11-08. Amended 2026-11-12: [ADR 0021](0021-answer-questions.md) adds the keys `2` to `9` and `tab`. Amended 2026-12-15: [ADR 0030](0030-native-question-input.md) allows `terminal.send` with `force: true` from the text decision only. [ADR 0031](0031-tabs-and-spaces-from-the-phone.md) lets the daemon run `herdr-app do tab.new` and `space.new` with fixed arguments.
 - **Decision:** 3 in the [decision table](../history/technical-design.md#31-decision-table).
 
 ## Context
@@ -18,6 +18,8 @@ The daemon may use only:
 - `terminal.keys` with exactly one key, called only from the approval code: `1` to `9`, `y`, `esc` or `tab` (amended by [ADR 0021](0021-answer-questions.md))
 - `hc attach --observe`.
 
+Outside hc, the daemon may run `herdr-app do tab.new` or `space.new` with one JSON object whose `argv` is `["claude"]` or `["codex", "--no-daemon"]`, from the launch endpoints only ([ADR 0031](0031-tabs-and-spaces-from-the-phone.md)).
+
 A target must:
 
 - match `^t[0-9a-z]+$`, with no `machine/` prefix
@@ -34,7 +36,7 @@ A target must:
 ## Consequences
 
 - It is the minimum for the requested screens. Each check fails toward a refusal.
-- Interrupts, keyboard input, and the start or stop of agents stay on the Mac.
+- Interrupts, keyboard input, and the stop of agents stay on the Mac. The phone can start only the two agents of [ADR 0031](0031-tabs-and-spaces-from-the-phone.md).
 - `allowedMethods` in `daemon/hc.go` holds the list. A new feature that needs another method needs a new ADR.
 
 ## Sources

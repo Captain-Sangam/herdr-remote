@@ -14,6 +14,9 @@ func apiError(w http.ResponseWriter, status int, msg, reason string) {
 func (d *Daemon) routes() {
 	d.mux.HandleFunc("GET /v1/hello", d.handleHello)
 	d.mux.HandleFunc("GET /v1/spaces", d.handleSpaces)
+	d.mux.HandleFunc("POST /v1/spaces", d.handleNewSpace)
+	d.mux.HandleFunc("POST /v1/spaces/{id}/tabs", d.handleNewTab)
+	d.mux.HandleFunc("GET /v1/recent", d.handleRecent)
 	d.mux.HandleFunc("GET /v1/usage", d.handleUsage)
 	d.mux.HandleFunc("GET /v1/agents", d.handleAgents)
 	d.mux.HandleFunc("GET /v1/terminals/{t}", d.handleTerminal)

@@ -62,7 +62,7 @@ flowchart LR
   - **events:** `events.subscribe`. A subscribed connection carries only notifications.
   - **actions:** `terminal.send` and `terminal.keys`. They wait until nobody types at the Mac, so they must not block reads.
 - The daemon starts every other program through one helper in `run.go`:
-  - It accepts only `hc`, `herdr-app`, `lsof`, `ps`, `ioreg` and `tailscale`, at absolute paths found at start.
+  - It accepts only `hc`, `herdr-app`, `lsof`, `ps`, `ioreg` and `tailscale`, at absolute paths found at start. For `herdr-app`, the verbs are `ls`, and `do tab.new` or `do space.new` with one JSON object.
   - It uses fixed argument shapes, no shell and a timeout.
   - It runs each program with a bare environment: `HOME`, `PATH=/usr/bin:/bin` and `LANG`. So the daemon never inherits `HC_TERMINAL_ID`, and its sends stay untagged.
 - The allowed hc use is fixed in the code ([ADR 0003](adr/0003-allowed-hc-use.md)):
@@ -81,6 +81,10 @@ flowchart LR
 - In `herdr-app ls`, `sub_agents` is a list of terminal addresses. The daemon puts hidden children in the space and tab of their parent.
 - If Herdr.app is not open, `/v1/spaces` returns one space `{id: "closed", name: "Herdr window closed"}` with every agent, sorted by `where`. Then `agent.space` and `agent.tab` come from the `where` label.
 - Agents in no space go under `{id: "other", name: "Not in a space"}`.
+- The phone can start Claude Code or Codex in a new tab of a local space, or in a new space for a recent folder ([ADR 0031](adr/0031-tabs-and-spaces-from-the-phone.md)):
+  - The daemon checks the space or the folder against a fresh `herdr-app ls`, then runs `herdr-app do tab.new` or `space.new` with one JSON object: the fixed `argv`, the folder, `focus: false`, and the first message as `task`.
+  - `herdr-app` appends the task to the argv. So the daemon refuses a first message that starts with `-`, and puts `--` before a task.
+  - The request ID rules, the rate limit and the audit lines of a message apply, under the action `launch`. There is no Mac-in-use guard.
 
 ## 3. Data flows
 

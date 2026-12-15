@@ -133,6 +133,15 @@ func (r *runner) herdrAppLs(ctx context.Context) ([]byte, error) {
 	return r.output(ctx, 5*time.Second, progHerdrApp, "ls")
 }
 
+// herdrAppNew runs `herdr-app do tab.new` or `herdr-app do space.new` with one JSON object
+// (ADR 0031). No other verb runs.
+func (r *runner) herdrAppNew(ctx context.Context, verb string, obj []byte) ([]byte, error) {
+	if verb != "tab.new" && verb != "space.new" {
+		return nil, errors.New("herdr-app: verb not allowed")
+	}
+	return r.output(ctx, launchTimeout, progHerdrApp, "do", verb, string(obj))
+}
+
 func (r *runner) lsofFiles(ctx context.Context, pid int) ([]byte, error) {
 	if pid <= 0 {
 		return nil, errors.New("lsof: bad pid")

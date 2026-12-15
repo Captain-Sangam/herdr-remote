@@ -63,7 +63,7 @@ func newActions(d *Daemon) *actions {
 // of audit.log and audit.log.1, so a restart never repeats a key or a send.
 func (a *actions) rebuild() {
 	for _, l := range a.d.audit.recent(time.Now().Add(-requestRetention)) {
-		if l.RequestID == "" || (l.Action != "decision" && l.Action != "message") {
+		if l.RequestID == "" || (l.Action != "decision" && l.Action != "message" && l.Action != "launch") {
 			continue
 		}
 		ts, _ := time.Parse(time.RFC3339Nano, l.TS)

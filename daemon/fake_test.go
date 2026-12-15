@@ -49,6 +49,8 @@ func fakeMain(dir string, args []string) int {
 		return fakeAttach(dir, args[len(args)-1])
 	case "ls":
 		return fakeCat(dir, "herdr-app-ls.json")
+	case "do":
+		return fakeCat(dir, "herdr-app-do.json")
 	case "-c":
 		return fakeCat(dir, "ioreg.txt")
 	case "-Fn":

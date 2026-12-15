@@ -43,17 +43,17 @@ herdr-remoted devices rm <id>
 
 ## Audit log
 
-`audit.log` in the state directory has one JSON line for each pairing event, revocation, decision, refusal and message ([ADR 0017](adr/0017-logging-and-audit.md)).
+`audit.log` in the state directory has one JSON line for each pairing event, revocation, decision, refusal, message and launch ([ADR 0017](adr/0017-logging-and-audit.md)).
 
 **Line:** `{ts, device_id, action, state, terminal, turn, request_id, decision, prompt_hash, length, idle_ms, result}`, with only the fields that apply.
 
-| Field     | Content                                                                    |
-| --------- | -------------------------------------------------------------------------- |
-| `action`  | `enroll`, `allow`, `deny`, `revoke`, `decision`, `message` or `refusal`.   |
-| `state`   | `dispatching` before a key or a send. Then a second line has the `result`. |
-| `result`  | The result of a decision or a message. For a `refusal`, the reason.        |
-| `length`  | For a message, the number of characters. Never the text or a hash of it.   |
-| `idle_ms` | For a `mac_in_use` refusal, the measured idle time.                        |
+| Field     | Content                                                                            |
+| --------- | ---------------------------------------------------------------------------------- |
+| `action`  | `enroll`, `allow`, `deny`, `revoke`, `decision`, `message`, `launch` or `refusal`. |
+| `state`   | `dispatching` before a key or a send. Then a second line has the `result`.         |
+| `result`  | The result of a decision, a message or a launch. For a `refusal`, the reason.      |
+| `length`  | For a message, the number of characters. Never the text or a hash of it.           |
+| `idle_ms` | For a `mac_in_use` refusal, the measured idle time.                                |
 
 - `dispatching` lines are fsynced before any key or send. If the write fails, the daemon presses no key and sends nothing.
 - The daemon rebuilds request IDs and consumed markers from the last 10 minutes of `audit.log` and `audit.log.1` on start.
