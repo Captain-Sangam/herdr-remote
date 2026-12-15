@@ -297,3 +297,19 @@ Left for the plan owner:
 - Decide new question and permission markers for Claude Code 2.1.346, and fix `daemon/actions.go`. Phone approvals do not work until then.
 - Decide whether a text answer can be safe, given that a paste on the plain question screen submits. One option: the guard requires the cursor on the "Type something else" line and the `enter to submit` hint in the fresh block. The race in `docs/interfaces.md` stays.
 - Resume with steps 7 and 8, which are independent of questions, then 5, 6 and 9 after the amendment. Run the phone checks of steps 1 to 3 with the phone on `adb`.
+
+## Decisions before resuming (2026-12-15)
+
+The user approved these after the stop at step 4. They amend the plan. Where they differ from sections 3 to 8, they win. The probe facts are in `docs/interfaces.md`, "Claude Code 2.1.346: questions and the text field".
+
+1. **New step 4b, before step 5: prompt checks for Claude Code 2.1.346.** Phone approvals and answers work again, on the old and the new screens.
+   - **Change.** `daemon/actions.go`: `hasMarkers` for Claude Code matches `1. Yes` and `esc to cancel` with no regard to case. `questionBlock` also knows the new header line (`Ask · …`, or `Ask` followed by the question names). The question check accepts `esc to cancel` with no regard to case, or `Submit answers`. "Type something" matches the old label and the new "Type something else". Codex markers do not change. Tests for each new screen from the probe facts and for each old screen that the tests already hold. `docs/interfaces.md` and `docs/architecture.md` where they name the markers.
+   - **Next in a multi-select.** Probe which single key moves from a multi-select to the next question or the review screen without submitting. If it is `tab`, nothing changes. If it is another single key, add only that key, only for that use, under the full guard, and record it in ADR 0030 as an amendment of ADR 0003. If no key does it safely, the check boxes still work and the user moves on at the Mac; report it.
+   - **Invariant.** A screen that matches neither layout stays view-only. Fails toward view-only.
+   - **Check.** `go test ./...` with the new screens. With a probe agent: the phone's prompt view (`GET /v1/terminals/{t}/prompt`, or the app) shows actionable keys for a permission prompt, a single choice, a multi-select and the review screen.
+   - **Commit.** Its own commit, before step 5.
+2. **Text answer, single choice.** `input: true` only when the fresh block shows the cursor on the "Type something else" line (`❯ N. Type something…`) and the hint has `enter to submit`. The `text` decision needs the hash of that block, then the forced paste. This replaces the plan's text-field screen marker.
+3. **Text answer, multi-select.** `input: true` only when the fresh block shows the "Type something else" box ticked (`[✔] Type something else`, the label not yet replaced). The forced paste fills that option, and Enter moves the cursor to Submit. Nothing is submitted. The user then submits with Next, as for any multi-select.
+4. **The stop condition in section 8** about a forced paste that can submit on another screen is replaced by rules 2 and 3: the guard pastes only on a fresh screen with those markers, whose hash the phone sent. The race in `docs/interfaces.md` (a Mac key press between the check and the paste) stays, and ADR 0030 names it.
+5. **Steps 7 and 8** are built in this turn too, after steps 4b, 5 and 6.
+6. **Order:** commit this section first, then 4b, 5, 6, 7, 8, 9. **Step 9** runs only if `adb devices` lists the phone. If not, it is reported as not run, with the phone checks of steps 1 to 3.
