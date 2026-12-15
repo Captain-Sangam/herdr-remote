@@ -40,6 +40,7 @@ import dev.herdrremote.net.ApiException
 import dev.herdrremote.net.LaunchRequest
 import dev.herdrremote.net.RecentFolder
 import dev.herdrremote.net.Space
+import dev.herdrremote.net.UnreachableException
 import dev.herdrremote.net.Uuid7
 import dev.herdrremote.ui.theme.KeyButton
 import dev.herdrremote.ui.theme.KeyKind
@@ -386,7 +387,8 @@ fun LaunchSheet(
                                         started = res == "started"
                                         unknown = !started
                                     } catch (e: Exception) {
-                                        unknown = e !is ApiException
+                                        // No endpoint took the request: nothing started.
+                                        unknown = e !is ApiException && e !is UnreachableException
                                         note = Texts.error(e)
                                     }
                                     if (unknown) note = Texts.LAUNCH_UNKNOWN
