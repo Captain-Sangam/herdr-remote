@@ -66,9 +66,19 @@ data class TranscriptPage(
 
 /**
  * One key of a question: a digit for an option, or "tab" for Next after a multi-select. [detail] is
- * the description under the option.
+ * the description under the option. [checked] is a multi-select option's box, as the Mac shows it.
  */
-@Serializable data class PromptOption(val key: String, val label: String, val detail: String = "")
+@Serializable
+data class PromptOption(
+    val key: String,
+    val label: String,
+    val detail: String = "",
+    val checked: Boolean? = null,
+) {
+    /** The label without its check box. */
+    val name
+        get() = if (checked != null) label.substringAfter("] ") else label
+}
 
 @Serializable
 data class PromptView(
@@ -79,14 +89,19 @@ data class PromptView(
     /** A question's block above its options: the options show as keys, not twice. */
     val question: String = "",
     val options: List<PromptOption> = emptyList(),
+    /** An empty "Type something" field on the Mac, which a text answer fills. */
+    val input: Boolean = false,
     val turn: Long = 0,
     @SerialName("prompt_hash") val promptHash: String = "",
     val actionable: Boolean = false,
     val reason: String? = null,
 ) {
-    /** A permission prompt that Approve and Deny answer. A question has [options] instead. */
+    /**
+     * A permission prompt that Approve and Deny answer. A question has [options] or a text field
+     * ([input]) instead.
+     */
     val approvable
-        get() = actionable && options.isEmpty()
+        get() = actionable && options.isEmpty() && !input
 }
 
 @Serializable data class Skills(val skills: List<String> = emptyList())
@@ -107,7 +122,10 @@ data class ErrorBody(
     @SerialName("idle_ms") val idleMs: Long? = null,
 )
 
-/** [decision] is approve, deny or answer. An answer names the option's [key]. */
+/**
+ * [decision] is approve, deny, answer or text. An answer names the option's [key]; a text answer
+ * carries the [text] for the field.
+ */
 @Serializable
 data class DecisionRequest(
     @SerialName("request_id") val requestId: String,
@@ -115,6 +133,7 @@ data class DecisionRequest(
     val turn: Long,
     @SerialName("prompt_hash") val promptHash: String,
     val key: String? = null,
+    val text: String? = null,
 )
 
 @Serializable

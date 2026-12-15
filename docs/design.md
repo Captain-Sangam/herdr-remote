@@ -149,6 +149,9 @@ The paths are `~/spaces`, `~/spaces/<space>`, `~/agents`, `~/<space>/<tab>` and 
   - Show the keys under it: Approve (`y`, Go), Deny (`n`, Stop), Reload (`r`, Quiet).
   - Show a refusal as a `PaneNote` of kind Error, above the keys.
 - **Question:** use `PaneBox("question", color = working)` and a "? " prefix. Show the question text (not the options) in a `CodeBlock`, then one full-width Plain key for each option, with the option's number as the key hint and its description on a second line. Show Next (`⇥`) after a multi-select, then Reload. A landed answer shows no note: the next screen of the question is the feedback.
+  - Show the question pane in a Material 3 `ModalBottomSheet` that fits its content and scrolls: square, flat, on `bg`, with no drag handle. A dismissed sheet leaves a full-width "? Question waiting · open" key that opens it again ([ADR 0030](adr/0030-native-question-input.md)).
+  - A multi-select option is a check box row with the Mac's state. A tap presses its key.
+  - An empty "Type something" field shows a `PaneField` ("your answer") and a full-width Go key, "⏎ Send".
 - **View-only prompt:** use the question pane, with the line "» Answer this on the Mac." in the error colour. Show no keys.
 - **Skills:** when the draft starts with "/" and has no space, show `PaneBox("skills")` above the message box. List `/name` for each skill that matches, at most one third of the screen high. A tap puts `/name ` in the draft. The Quiet "/" key beside Send starts the list.
 - **Transcript text:** show every message. Fold each run of tool steps into one "▸ 3 steps · Bash git status" row. In a message, show `# heading` and `**bold**` bold and `` `code` `` in the accent colour, without their marks ([ADR 0026](adr/0026-show-agent-text.md)).

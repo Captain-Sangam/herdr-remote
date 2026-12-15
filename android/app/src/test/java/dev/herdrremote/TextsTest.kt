@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import dev.herdrremote.net.ApiException
+import dev.herdrremote.net.PromptOption
+import dev.herdrremote.net.PromptView
 import dev.herdrremote.net.TranscriptItem
 import dev.herdrremote.net.UnreachableException
 import dev.herdrremote.ui.Entry
@@ -16,6 +18,7 @@ import dev.herdrremote.ui.theme.NoteKind
 import java.io.IOException
 import java.net.SocketTimeoutException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -181,5 +184,17 @@ class TextsTest {
         assertEquals("Tailscale", endpointKind("100.101.2.3"))
         assertEquals("Wi-Fi", endpointKind("100.128.2.3"))
         assertEquals("Tailscale", endpointKind("zeus-mbp.tail3c2e.ts.net"))
+    }
+
+    @Test
+    fun onlyAPermissionPromptIsApprovable() {
+        val permission = PromptView(kind = "permission", actionable = true)
+        assertTrue(permission.approvable)
+        // The text field has no options, but Approve would press a key that nobody meant.
+        assertFalse(permission.copy(kind = "question", input = true).approvable)
+        assertFalse(permission.copy(options = listOf(PromptOption("1", "Red"))).approvable)
+        assertFalse(permission.copy(actionable = false).approvable)
+        assertEquals("Small", PromptOption("1", "[✔] Small", checked = true).name)
+        assertEquals("[x] y", PromptOption("1", "[x] y").name)
     }
 }

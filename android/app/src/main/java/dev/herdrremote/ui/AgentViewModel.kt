@@ -168,9 +168,11 @@ object Texts {
                     "expired_request" -> "The phone's clock differs from the Mac's. Try again."
                     "cursor" -> "The transcript changed. Start again from the end."
                     else ->
-                        when (e.status) {
-                            429 -> "Too fast. Wait a second and try again."
-                            503 -> "The Mac cannot reach Herdr right now."
+                        when {
+                            e.status == 400 && e.error == "bad text" ->
+                                "Write the answer on one line, with no tabs."
+                            e.status == 429 -> "Too fast. Wait a second and try again."
+                            e.status == 503 -> "The Mac cannot reach Herdr right now."
                             else -> e.error
                         }
                 }
@@ -278,7 +280,10 @@ class AgentViewModel(private val app: HerdrRemoteApp, val address: String) : Vie
     /** Presses a question's option, or Next. Guarded like [decide]. */
     fun answer(key: String) = act("answer", key)
 
-    private fun act(decision: String, key: String?) {
+    /** Types [text] into the question's empty field and presses Enter. Guarded like [decide]. */
+    fun answerText(text: String) = act("text", null, text)
+
+    private fun act(decision: String, key: String?, text: String? = null) {
         val p = _prompt.value ?: return
         if (Gate.locked) {
             _note.value = "Unlock the app first."
@@ -295,10 +300,19 @@ class AgentViewModel(private val app: HerdrRemoteApp, val address: String) : Vie
                 val res =
                     api.decide(
                         address,
-                        DecisionRequest(Uuid7.make(api.now()), decision, p.turn, p.promptHash, key),
+                        DecisionRequest(
+                            Uuid7.make(api.now()),
+                            decision,
+                            p.turn,
+                            p.promptHash,
+                            key,
+                            text,
+                        ),
                     )
                 // An answer that landed shows as the question's next screen, not as a note.
-                _note.value = if (key != null && res == "applied") null else Texts.result(res)
+                _note.value =
+                    if ((key != null || text != null) && res == "applied") null
+                    else Texts.result(res)
             } catch (e: Exception) {
                 _note.value = Texts.actionError(e)
                 resyncIfExpired(e, api)

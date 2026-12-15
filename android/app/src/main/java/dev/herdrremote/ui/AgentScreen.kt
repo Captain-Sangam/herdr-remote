@@ -31,7 +31,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +55,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -76,6 +82,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.herdrremote.HerdrRemoteApp
 import dev.herdrremote.net.Agent
+import dev.herdrremote.net.PromptOption
 import dev.herdrremote.net.PromptView
 import dev.herdrremote.net.TranscriptItem
 import dev.herdrremote.ui.theme.CodeBlock
@@ -84,6 +91,7 @@ import dev.herdrremote.ui.theme.KeyKind
 import dev.herdrremote.ui.theme.NoteKind
 import dev.herdrremote.ui.theme.Pane
 import dev.herdrremote.ui.theme.PaneBox
+import dev.herdrremote.ui.theme.PaneField
 import dev.herdrremote.ui.theme.PaneHeader
 import dev.herdrremote.ui.theme.PaneNote
 import dev.herdrremote.ui.theme.PaneSubline
@@ -144,16 +152,34 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
         // A refusal shows in the approval pane, above the keys; every other note under it.
         val refusal =
             if (a.blocked && prompt?.actionable == true && kind == NoteKind.Error) n else null
-        if (a.blocked)
-            Approval(
-                a,
-                prompt,
-                busy,
-                refusal,
-                onDecide = { vm.decide(it) },
-                onAnswer = { vm.answer(it) },
-                onReload = { vm.refreshPrompt() },
+        val approval =
+            @Composable {
+                Approval(
+                    a,
+                    prompt,
+                    busy,
+                    refusal,
+                    onDecide = { vm.decide(it) },
+                    onAnswer = { vm.answer(it) },
+                    onText = { vm.answerText(it) },
+                    onReload = { vm.refreshPrompt() },
+                )
+            }
+        // A question opens in a sheet; a dismissed sheet leaves a bar that opens it again.
+        // Permission prompts stay inline.
+        val question = a.blocked && (prompt?.kind ?: a.kind) == "question"
+        var dismissed by remember(a.blocked, a.turn) { mutableStateOf(false) }
+        if (a.blocked && !question) approval()
+        if (question && dismissed)
+            KeyButton(
+                "? Question waiting · open",
+                { dismissed = false },
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = Pane.space.s, vertical = Pane.space.xs),
+                kind = KeyKind.Plain,
+                align = Alignment.Start,
             )
+        else if (question) QuestionSheet(onDismiss = { dismissed = true }, content = approval)
         if (n != null && kind != null && refusal == null)
             PaneNote(n, kind, Modifier.padding(Pane.space.s))
 
@@ -202,9 +228,28 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
     }
 }
 
+/** A bottom sheet that fits its content and scrolls: square, flat, on the screen background. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QuestionSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RectangleShape,
+        containerColor = Pane.colors.bg,
+        tonalElevation = 0.dp,
+        dragHandle = null,
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Pane.space.m)) {
+            content()
+        }
+    }
+}
+
 /**
  * The prompt of a blocked agent: a red "permission" pane with the command and the keys, or a blue
- * "question" pane with a key for each option. A prompt that only the Mac can answer shows no keys.
+ * "question" pane with a key for each option, a check box for each multi-select option, and a text
+ * box for an empty "Type something" field. A prompt that only the Mac can answer shows no keys.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -215,6 +260,7 @@ fun Approval(
     refusal: String?,
     onDecide: (Boolean) -> Unit,
     onAnswer: (String) -> Unit,
+    onText: (String) -> Unit,
     onReload: () -> Unit,
 ) {
     val c = Pane.colors
@@ -233,7 +279,7 @@ fun Approval(
             Column {
                 // A question with keys shows its own text below. The status names only its first
                 // question, so the title would repeat it.
-                if (p?.options.isNullOrEmpty())
+                if (p?.options.isNullOrEmpty() && p?.input != true)
                     Text(
                         (if (question) "? " else "! ") +
                             (a.msg?.ifEmpty { null }
@@ -259,7 +305,7 @@ fun Approval(
             }
             // At most a third of the screen, so Approve and Deny stay in reach under a long
             // command.
-            val text = if (p.options.isEmpty()) p.block else p.question
+            val text = if (p.options.isEmpty() && !p.input) p.block else p.question
             if (text.isNotEmpty())
                 CodeBlock(text, maxHeight = (LocalConfiguration.current.screenHeightDp / 3).dp)
             if (ask) {
@@ -271,18 +317,24 @@ fun Approval(
                 return@Column
             }
             if (refusal != null) PaneNote(refusal, NoteKind.Error)
-            if (p.options.isNotEmpty()) {
-                // No number chips: the phone presses each option's own key, and the numbers have a
-                // gap where "Type something" is. Next (tab) ends a multi-select.
-                for (o in p.options) KeyButton(
-                    o.label + if (o.key == "tab") " ⇥" else "",
-                    { onAnswer(o.key) },
-                    Modifier.fillMaxWidth(),
-                    enabled = !busy,
-                    detail = o.detail.ifEmpty { null },
-                    align = Alignment.Start,
+            if (p.options.isNotEmpty() || p.input) {
+                // No number chips: the phone presses each option's own key. Next (tab) ends a
+                // multi-select. A check box shows the Mac's state, and a tap is one key.
+                for (o in p.options) if (o.checked != null) CheckRow(o, !busy) { onAnswer(o.key) }
+                else
+                    KeyButton(
+                        o.label + if (o.key == "tab") " ⇥" else "",
+                        { onAnswer(o.key) },
+                        Modifier.fillMaxWidth(),
+                        enabled = !busy,
+                        detail = o.detail.ifEmpty { null },
+                        align = Alignment.Start,
+                    )
+                if (p.input) AnswerField(busy, onText)
+                if (
+                    p.options.any { it.label == "Chat about this" } &&
+                        p.options.none { it.label.contains("Type something") }
                 )
-                if (p.options.any { it.label == "Chat about this" })
                     Text(
                         "» To type your own answer, pick Chat about this, then send a message.",
                         style = Pane.type.caption,
@@ -316,6 +368,49 @@ fun Approval(
             }
         }
     }
+}
+
+/** A multi-select option: a check box with the Mac's state. A tap presses the option's key. */
+@Composable
+fun CheckRow(o: PromptOption, enabled: Boolean, onToggle: () -> Unit) {
+    val c = Pane.colors
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = Pane.space.touch)
+            .clickable(enabled = enabled, role = Role.Checkbox, onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            o.checked == true,
+            onCheckedChange = null,
+            enabled = enabled,
+            colors = CheckboxDefaults.colors(checkedColor = c.accent, checkmarkColor = c.onAccent),
+        )
+        Column(Modifier.padding(vertical = Pane.space.xs)) {
+            Text(o.name, style = Pane.type.label.copy(fontWeight = FontWeight.Bold), color = c.text)
+            if (o.detail.isNotEmpty()) Text(o.detail, style = Pane.type.caption, color = c.muted)
+        }
+    }
+}
+
+/** One line for the Mac's "Type something" field. Send pastes it there and presses Enter. */
+@Composable
+fun AnswerField(busy: Boolean, onSend: (String) -> Unit) {
+    var answer by remember { mutableStateOf("") }
+    PaneField(
+        "your answer",
+        answer,
+        { answer = it.take(4000) },
+        Modifier.fillMaxWidth(),
+        placeholder = "Type your answer",
+    )
+    KeyButton(
+        "⏎ Send",
+        { onSend(answer) },
+        Modifier.fillMaxWidth(),
+        kind = KeyKind.Go,
+        enabled = !busy && answer.isNotBlank(),
+    )
 }
 
 /** A transcript list entry: one message, or a run of tool steps in one fold. */
