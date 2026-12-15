@@ -353,3 +353,26 @@ The user chose to keep the optional first message, with two guards. This amends 
 3. **Tests.** A message that starts with `-`, and with whitespace then `-`, is refused, and nothing reaches the runner. The JSON that reaches the runner has `--` before the task only for the CLIs that passed the probe.
 4. **ADR 0031** records the finding and both guards. Criterion 10 now also reads: the daemon refuses a first message whose first non-blank character is `-`.
 5. **Then** steps 8 and 9 as planned. After step 7 is committed, install the daemon with `scripts/install.sh` (the tree then holds no uncommitted daemon code), so that phone approvals work again.
+
+### As built, third turn (2026-12-15)
+
+Implementer: `phone-ux-fix-impl`. The first-message decision is committed (`8fd7ec4`).
+
+- **Probe, end of options:** through `herdr-app do tab.new` in a scratch folder.
+  - `claude`: `["claude", "--"]` with a task started Claude Code with the task as its first prompt. With the task `--version`, the prompt was `--version`, and Claude answered it as a message. Passed.
+  - `codex`: `["codex", "--no-daemon", "--"]` with a task stopped first at Codex's folder-trust dialog for the scratch folder, then took the task as its first prompt. With `--version`, the prompt was `--version`. Passed.
+  - So both fixed argv lists get `--` before a task (rule 2), and rule 1 applies too.
+- **Step 7, done (`da35f16`):** the turn-2 code, plus rule 1 (400 `leading_dash` after `cleanMessage` and a trim) and rule 2 (`--` before a task, none without one). The tests cover a leading dash, blank then a dash, and the runner JSON with and without a task. ADR 0031, SR-2, FR-17, ADR 0003 and 0016 amendments, and `api.md`, `architecture.md` and `operations.md` are updated. The turn-2 Mac check (Claude Code and Codex from the daemon's runner, both reporting, first message arrived) and this probe cover the Mac check.
+- **Install:** `scripts/install.sh` ran after `da35f16` from a tree with no uncommitted daemon code. The LaunchAgent runs (`state = running`). So steps 4b, 5 and 7 are live on the Mac.
+- **Step 8, done (`5897b43`):** `LaunchSheet` in `ui/ListScreens.kt` ("+ New space" on the spaces screen, "+ New tab" on a space), `HerdrApi.recent`, `newTab`, `newSpace`, `RecentFolder` and `LaunchRequest`. The texts are "started", `leading_dash` and `not_launchable`. `SpaceScreen` loads its space again when the agent set changes or a tab starts. This also closes the ADR 0016 known issue. The sheet from step 6 is now `PaneSheet`.
+- **Step 9: not run.** `adb devices` listed no phone, also over mDNS. So these did not run: the phone checks of steps 1, 2, 3, 6 and 8, and criteria 1 and 3 to 9 on the device. The app is built, not installed.
+
+Assumptions:
+
+- The daemon trims the first message at both ends before the dash check. So any leading Unicode space counts as blank, which is stricter than "spaces, tabs, newlines".
+- A tab's space id `closed` or `other` is a group, not a Herdr space, so the space screen shows no "+ New tab" for it.
+- The daemon does not name the new tab. Herdr names it by its number.
+
+Left:
+
+- Step 9 and the earlier phone checks, with the phone on `adb`: install `android/app/build/outputs/apk/debug/app-debug.apk`, then check criteria 1 and 3 to 9.
