@@ -343,3 +343,13 @@ Left for the plan owner (step 7):
   3. Send no task with `tab.new`. Send the first message on the guarded message path after the agent reports idle.
 - Recommendation: 1, and 2 too if a probe shows that both CLIs accept `--`.
 - The installed daemon dates from the first turn, so phone approvals stay broken until it is installed again. `scripts/install.sh` builds the working tree, which holds the step 7 code, so I did not install it. Install it after step 7 is settled, or from a clean tree at `2ac75ee`.
+
+## Decision on the first message (2026-12-15)
+
+The user chose to keep the optional first message, with two guards. This amends decision 9 and step 7. `herdr-app` runs `zsh -lic '"$@"; exec "$0" -li' zsh <argv…> <task>`, so the task is one quoted argument that the shell does not read, but a task that starts with `-` reaches the program as an option.
+
+1. **Refuse a leading dash.** After `cleanMessage`, the daemon skips leading whitespace (spaces, tabs, newlines). If the first character left is `-`, it refuses the request with 400 and runs nothing. The app shows the reason in words, for example "A first message cannot start with -." This holds for both endpoints.
+2. **End of options.** Probe first, in a scratch folder: does `claude -- "<text>"` start Claude Code with the text as its first prompt, and does `claude -- --version` treat `--version` as prompt text, not as an option? The same for `codex --no-daemon -- "<text>"`. For each CLI where both are true, its fixed argv puts `--` before the task: `["claude", "--", task]` and `["codex", "--no-daemon", "--", task]`. With no task, no `--`. For a CLI where the probe fails, only rule 1 applies, and the As built note says so.
+3. **Tests.** A message that starts with `-`, and with whitespace then `-`, is refused, and nothing reaches the runner. The JSON that reaches the runner has `--` before the task only for the CLIs that passed the probe.
+4. **ADR 0031** records the finding and both guards. Criterion 10 now also reads: the daemon refuses a first message whose first non-blank character is `-`.
+5. **Then** steps 8 and 9 as planned. After step 7 is committed, install the daemon with `scripts/install.sh` (the tree then holds no uncommitted daemon code), so that phone approvals work again.
