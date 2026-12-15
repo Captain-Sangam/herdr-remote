@@ -35,6 +35,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -232,13 +234,21 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
     }
 }
 
-/** A bottom sheet that fits its content and scrolls: square, flat, on the screen background. */
+/**
+ * A bottom sheet that fits its content and scrolls: square, flat, on the screen background. While
+ * [locked], a swipe, Back or a tap on the scrim does not close it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PaneSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+fun PaneSheet(onDismiss: () -> Unit, locked: Boolean = false, content: @Composable () -> Unit) {
+    val lock by rememberUpdatedState(locked)
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onDismissRequest = { if (!lock) onDismiss() },
+        sheetState =
+            rememberModalBottomSheetState(
+                skipPartiallyExpanded = true,
+                confirmValueChange = { it != SheetValue.Hidden || !lock },
+            ),
         shape = RectangleShape,
         containerColor = Pane.colors.bg,
         tonalElevation = 0.dp,

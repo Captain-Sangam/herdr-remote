@@ -191,7 +191,8 @@ object Texts {
             result("started") -> NoteKind.Ok
             result("sent_unconfirmed"),
             result("uncertain"),
-            result("outcome_unknown") -> NoteKind.Warn
+            result("outcome_unknown"),
+            LAUNCH_UNKNOWN -> NoteKind.Warn
             else -> NoteKind.Error
         }
 
@@ -201,6 +202,10 @@ object Texts {
      */
     fun actionError(e: Throwable): String =
         if (e is ApiException) error(e) else result("outcome_unknown")
+
+    /** A tab or space that may have started: a second Start could make a second agent. */
+    const val LAUNCH_UNKNOWN =
+        "Outcome unknown. Check Herdr on the Mac before you start another agent."
 
     /**
      * The note when a prompt refresh fails: a Reload the user asked for reports it; the refresh

@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.herdrremote.Gate
 import dev.herdrremote.HerdrRemoteApp
 import dev.herdrremote.net.Agent
+import dev.herdrremote.net.ApiException
 import dev.herdrremote.net.LaunchRequest
 import dev.herdrremote.net.RecentFolder
 import dev.herdrremote.net.Space
@@ -298,6 +299,8 @@ fun LaunchSheet(
     var recent by remember { mutableStateOf<List<RecentFolder>?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // After an unknown outcome, Start stays off: the agent may have started.
+    var unknown by remember { mutableStateOf(false) }
     if (space == null)
         LaunchedEffect(Unit) {
             recent =
@@ -306,7 +309,7 @@ fun LaunchSheet(
                     .getOrNull()
                     .orEmpty()
         }
-    PaneSheet(onDismiss) {
+    PaneSheet(onDismiss, locked = busy) {
         PaneBox(
             if (space == null) "new space" else "new tab · ${space.name}",
             Modifier.padding(horizontal = Pane.space.s, vertical = Pane.space.xs),
@@ -375,23 +378,30 @@ fun LaunchSheet(
                                             folder,
                                             message.ifBlank { null },
                                         )
+                                    var started = false
                                     try {
                                         val res =
                                             if (space == null) api.newSpace(req)
                                             else api.newTab(space.id, req)
-                                        note = Texts.result(res)
-                                        if (res == "started") onStarted()
+                                        started = res == "started"
+                                        unknown = !started
                                     } catch (e: Exception) {
-                                        note = Texts.actionError(e)
+                                        unknown = e !is ApiException
+                                        note = Texts.error(e)
                                     }
+                                    if (unknown) note = Texts.LAUNCH_UNKNOWN
                                     busy = false
+                                    if (started) {
+                                        onStarted()
+                                        onDismiss()
+                                    }
                                 }
                             }
                         }
                     },
                     Modifier.fillMaxWidth(),
                     kind = KeyKind.Go,
-                    enabled = !busy && (space != null || folder != null),
+                    enabled = !busy && !unknown && (space != null || folder != null),
                 )
             }
         }
