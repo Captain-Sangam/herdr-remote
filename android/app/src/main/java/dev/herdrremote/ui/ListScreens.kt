@@ -150,8 +150,10 @@ internal fun SpacesScreen(
     val state by app.repository.state.collectAsStateWithLifecycle()
     var spaces by remember { mutableStateOf<List<Space>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
-    // /v1/spaces is fetched on each visit and when the agent set changes (a rename makes no event).
-    LaunchedEffect(state.agents.keys) {
+    var reload by remember { mutableIntStateOf(0) }
+    // /v1/spaces is fetched on each visit, when the agent set changes (a rename makes no event)
+    // and when a new space starts.
+    LaunchedEffect(state.agents.keys, reload) {
         runCatching { app.api()?.spaces() }
             .onSuccess {
                 if (it != null) {
@@ -163,7 +165,7 @@ internal fun SpacesScreen(
     }
     val loading = spaces.isEmpty() && state.updatedAt == 0L
     var launching by remember { mutableStateOf(false) }
-    if (launching) LaunchSheet(app, space = null, onDismiss = { launching = false })
+    if (launching) LaunchSheet(app, space = null, onDismiss = { launching = false }) { reload++ }
     Column(Modifier.fillMaxSize()) {
         PaneHeader("~/spaces", online = state.connected) { UsageKey(usage) }
         PaneSubline {
