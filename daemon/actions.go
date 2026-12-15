@@ -300,13 +300,17 @@ func parseQuestion(block string) (string, []promptOption) {
 	if run == nil {
 		return "", nil
 	}
+	// A multi-select: every option has a check box, but for the old layout's "Chat about this",
+	// an action below a rule. Any other bracket ("[API] Migrate") is part of the label.
+	multi := !slices.ContainsFunc(run, func(o promptOption) bool {
+		return !strings.HasPrefix(o.Label, "[ ] ") && !strings.HasPrefix(o.Label, "[✔] ") && o.Label != "Chat about this"
+	}) && slices.ContainsFunc(run, func(o promptOption) bool { return o.Label != "Chat about this" })
 	var out []promptOption
-	multi := false
 	for _, o := range run {
 		name := o.Label
-		if j := strings.Index(name, "] "); strings.HasPrefix(name, "[") && j >= 0 {
-			checked := name[:j+1] == "[✔]"
-			multi, name, o.Checked = true, name[j+2:], &checked
+		if box, rest, ok := strings.Cut(name, "] "); multi && ok && (box == "[ " || box == "[✔") {
+			checked := box == "[✔"
+			name, o.Checked = rest, &checked
 		}
 		if o.Detail == name {
 			o.Detail = "" // the screen repeats the label

@@ -981,3 +981,30 @@ func TestMultiSelectFieldNeedsTheCursorOnAnOption(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyBoxGlyphsMakeAMultiSelect(t *testing.T) {
+	boxes := func(block string) (string, bool) {
+		_, opts := parseQuestion(block)
+		var out []string
+		next := false
+		for _, o := range opts {
+			out = append(out, fmt.Sprint(o.Checked != nil))
+			next = next || o.Key == "tab"
+		}
+		return strings.Join(out, ","), next
+	}
+	for _, c := range []struct{ name, block, boxes string }{
+		{"a bracket in a label", "  Ask · Plan\n  ❯ 1. [API] Migrate\n    2. Keep\n  esc to cancel", "false,false"},
+		{"one boxed option among others", "  Ask · Plan\n  ❯ 1. [ ] Optional\n    2. Keep\n  esc to cancel", "false,false"},
+	} {
+		if got, next := boxes(c.block); got != c.boxes || next {
+			t.Errorf("%s: %s next=%v", c.name, got, next)
+		}
+	}
+	// The multi-select fixtures still give boxes and Next.
+	for _, n := range []string{"screen-claude-multi.txt", "screen-claude2-multi.txt", "screen-claude2-multi-two.txt", "screen-claude2-multi-field.txt", "screen-claude2-multi-filled.txt"} {
+		if got, next := boxes(questionBlock(screenFixture(t, n))); !next || !strings.Contains(got, "true") {
+			t.Errorf("%s: %s next=%v", n, got, next)
+		}
+	}
+}
