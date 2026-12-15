@@ -934,3 +934,27 @@ func TestTextFieldInAMultiSelect(t *testing.T) {
 		t.Fatalf("multi: %+v", v)
 	}
 }
+
+func TestTextFieldMarkers(t *testing.T) {
+	f := setupActions(t)
+	q := liveAgent("t1", "claude-code", "blocked", 3)
+	q.Status.Kind = "question"
+	f.d.f.setTerminal(q)
+	plain := screenFixture(t, "screen-claude2-question.txt")
+	field := screenFixture(t, "screen-claude2-question-field.txt")
+	for _, c := range []struct {
+		name, screen string
+		input        bool
+		options      int
+	}{
+		{"field", field, true, 0},
+		{"question text with enter to submit", strings.Replace(plain, "  Which colour?", "  Which colour? Press enter to submit.", 1), false, 4},
+		{"typed text that starts with the label", strings.Replace(field, "4. Type something else", "4. Type something else, but red", 1), false, 0},
+		{"a gap in the numbering", strings.Replace(field, "3. Blue", "5. Blue", 1), false, 0},
+	} {
+		f.d.f.setRead("t1", c.screen)
+		if v := f.prompt(t, "t1"); v.Input != c.input || len(v.Options) != c.options {
+			t.Errorf("%s: input %v, %d options", c.name, v.Input, len(v.Options))
+		}
+	}
+}

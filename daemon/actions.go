@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -293,7 +294,7 @@ func parseQuestion(block string) (string, []promptOption) {
 		if num != strconv.Itoa(len(run)+1) {
 			return "", nil
 		}
-		run = append(run, promptOption{Key: num, Label: label})
+		run = append(run, promptOption{Key: num, Label: label, cursor: strings.Contains(l[:m[2]], "❯")})
 		cur = len(run) - 1
 	}
 	if run == nil {
@@ -318,22 +319,36 @@ func parseQuestion(block string) (string, []promptOption) {
 	return strings.TrimRight(strings.Join(lines[:start], "\n"), " \n"), out
 }
 
-// textField reports an empty "Type something" field that the phone may fill (ADR 0030): in a
-// single choice, the cursor on that option and "enter to submit" in the key hint; in a
-// multi-select, its box ticked and its label not yet replaced by typed text.
-func textField(block string) bool {
-	submit := strings.Contains(block, "enter to submit")
-	for _, l := range strings.Split(block, "\n") {
-		m := optionRe.FindStringSubmatchIndex(l)
-		if m == nil {
-			continue
+// placeholders are the labels of an empty "Type something" option, new and old.
+var placeholders = []string{"Type something else", "Type something", "Type something."}
+
+// textField reports an empty "Type something" field that the phone may fill (ADR 0030), from
+// the options that parseQuestion found (none when the numbering has a gap): in a single choice,
+// the cursor on that option and "enter to submit" in the key hint line; in a multi-select, its
+// box ticked. Its label must be a placeholder, not typed text.
+func textField(block string, opts []promptOption) bool {
+	lines := strings.Split(strings.TrimRight(block, " \n"), "\n")
+	submit := strings.Contains(lines[len(lines)-1], "enter to submit")
+	for _, o := range opts {
+		if submit && o.cursor && slices.Contains(placeholders, o.Label) {
+			return true
 		}
-		label := l[m[4]:m[5]]
-		if submit && strings.Contains(l[:m[2]], "❯") && strings.HasPrefix(label, "Type something") || strings.HasPrefix(label, "[✔] Type something") {
+		if l, ok := strings.CutPrefix(o.Label, "[✔] "); ok && slices.Contains(placeholders, l) {
 			return true
 		}
 	}
 	return false
+}
+
+// afterOptions is the block after its last numbered option line: Submit and the key hint.
+func afterOptions(block string) string {
+	lines := strings.Split(block, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if optionRe.MatchString(lines[i]) {
+			return strings.Join(lines[i+1:], "\n")
+		}
+	}
+	return block
 }
 
 func promptHash(app string, turn int64, msg, block string) string {
@@ -350,6 +365,7 @@ type promptOption struct {
 	Label   string `json:"label"`
 	Detail  string `json:"detail,omitempty"`  // the description under the option
 	Checked *bool  `json:"checked,omitempty"` // a multi-select option's box
+	cursor  bool   // the screen's cursor (❯) is on it
 }
 
 type promptView struct {
@@ -395,9 +411,10 @@ func (a *actions) prompt(ctx context.Context, t string) (*promptView, *Terminal,
 		if v.Kind == "question" {
 			v.Block = questionBlock(rr.Text)
 			v.Question, v.Options = parseQuestion(v.Block)
-			v.Input = textField(v.Block)
-			if strings.Contains(v.Block, "enter to submit") {
-				v.Options = nil // the cursor is in the text field: a digit would type
+			v.Input = textField(v.Block, v.Options)
+			// The cursor is in the text field: a digit would type. A wrapped hint also drops them.
+			if strings.Contains(afterOptions(v.Block), "enter to submit") {
+				v.Options = nil
 			}
 			ok = (len(v.Options) > 0 || v.Input) && (escToCancel(v.Block) || strings.Contains(v.Block, "Submit answers"))
 		} else {
