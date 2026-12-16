@@ -142,7 +142,7 @@ private const val BLINK_MS = 530L
  * The phone's "Remove animations": the animator duration scale is 0. Nothing then blinks or spins.
  */
 @Composable
-private fun animationsOff(): Boolean {
+internal fun animationsOff(): Boolean {
     val cr = LocalContext.current.contentResolver
     return remember(cr) {
         Settings.Global.getFloat(cr, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
