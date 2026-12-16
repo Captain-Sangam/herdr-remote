@@ -88,6 +88,7 @@ import dev.herdrremote.net.PromptOption
 import dev.herdrremote.net.PromptView
 import dev.herdrremote.net.TranscriptItem
 import dev.herdrremote.ui.theme.CodeBlock
+import dev.herdrremote.ui.theme.JetBrainsMono
 import dev.herdrremote.ui.theme.KeyButton
 import dev.herdrremote.ui.theme.KeyKind
 import dev.herdrremote.ui.theme.NoteKind
@@ -329,7 +330,7 @@ fun Approval(
                 Text(
                     "» Answer this on the Mac.",
                     style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-                    color = c.error,
+                    color = c.danger,
                 )
                 return@Column
             }
@@ -474,7 +475,10 @@ fun markdown(text: String, code: Color): AnnotatedString = buildAnnotatedString 
             if (m.groups[1] != null)
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(bold) }
             // "`` `x` ``" shows "`x`": the spaces only keep the inner backticks apart.
-            else withStyle(SpanStyle(color = code)) { append(mono.removeSurrounding(" ")) }
+            else
+                withStyle(SpanStyle(color = code, fontFamily = JetBrainsMono)) {
+                    append(mono.removeSurrounding(" "))
+                }
             at = m.range.last + 1
         }
         append(line, at, line.length)
@@ -589,7 +593,7 @@ fun Transcript(
                     Text(
                         "Terminal text" + (tr.hint?.let { " · $it" } ?: ""),
                         style = Pane.type.caption,
-                        color = c.error,
+                        color = c.warn,
                     )
                 }
             tr.error?.let { item { PaneNote(it, NoteKind.Error) } }
@@ -721,7 +725,7 @@ fun WorkingRow(since: Long, now: () -> Long) {
             "  $frame",
             Modifier.width(labelWidth()),
             style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-            color = c.working,
+            color = c.blue,
         )
         Text(
             if (since > 0) "working · ${((now() - since) / 1000).coerceAtLeast(0)} s"
@@ -764,8 +768,8 @@ fun TranscriptRow(it: TranscriptItem, app: String) {
         SelectionContainer {
             // Tool steps and terminal text stay as written: their marks are part of the output.
             if (it.kind == "text" && it.role != "terminal")
-                Text(markdown(it.text, c.accent), style = Pane.type.label, color = textColor)
-            else Text(it.text, style = Pane.type.label, color = textColor)
+                Text(markdown(it.text, c.blue), style = Pane.type.label, color = textColor)
+            else Text(it.text, style = Pane.type.codeSmall, color = textColor)
         }
     }
 }

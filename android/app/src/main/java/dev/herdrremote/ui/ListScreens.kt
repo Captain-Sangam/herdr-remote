@@ -109,11 +109,16 @@ fun ConnectLog(endpoints: List<String>, error: String? = null) {
     ) {
         Text(
             "$ herdr-remote connect",
-            style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
+            style = Pane.type.codeSmall.copy(fontWeight = FontWeight.Bold),
             color = c.text,
         )
-        endpoints.forEach { Text("› trying $it …", style = Pane.type.label, color = c.muted) }
-        if (error != null) Text("› $error", style = Pane.type.label, color = c.blocked)
+        endpoints.forEach { Text("› trying $it …", style = Pane.type.codeSmall, color = c.muted) }
+        if (error != null)
+            Text(
+                "› $error",
+                style = Pane.type.codeSmall.copy(fontWeight = FontWeight.Bold),
+                color = c.danger,
+            )
         Box(Modifier.size(8.dp, 15.dp).background(c.text))
     }
 }
@@ -467,7 +472,7 @@ fun EmptyAgents() {
     ) {
         Text(
             "┌─ hc agents ─────┐\n│                 │\n│   (0 agents)    │\n│                 │\n└─────────────────┘",
-            style = Pane.type.label,
+            style = Pane.type.codeSmall,
             color = c.muted,
             softWrap = false,
         )

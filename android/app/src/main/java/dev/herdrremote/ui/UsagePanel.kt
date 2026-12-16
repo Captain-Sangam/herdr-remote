@@ -156,8 +156,8 @@ private fun UsageStatus.signal(): Color =
     when (this) {
         UsageStatus.Near,
         UsageStatus.Stale,
-        UsageStatus.Reset -> Pane.colors.error
-        UsageStatus.Reached -> Pane.colors.blocked
+        UsageStatus.Reset -> Pane.colors.warn
+        UsageStatus.Reached -> Pane.colors.danger
         UsageStatus.Missing -> Pane.colors.muted
         UsageStatus.Normal -> Pane.colors.accent
     }
@@ -167,7 +167,7 @@ internal fun UsageKey(usage: SpacesUsage) {
     val status = usage.status
     Row(
         Modifier.sizeIn(minWidth = Pane.space.touch, minHeight = Pane.space.touch)
-            .then(if (usage.open) Modifier.background(Pane.colors.surface2) else Modifier)
+            .then(if (usage.open) Modifier.background(Pane.colors.well) else Modifier)
             .clickable(role = Role.Button, onClick = usage::show)
             .semantics {
                 contentDescription = "Usage limits"
@@ -272,7 +272,7 @@ private fun UsagePanel(usage: SpacesUsage) {
                     "[!] Could not read usage.",
                     Modifier.padding(horizontal = s.s, vertical = s.xs),
                     style = Pane.type.caption,
-                    color = c.error,
+                    color = c.danger,
                 )
             Text(
                 "Claude Code updates only during a session.",
@@ -354,11 +354,11 @@ private fun UsageMeter(window: UsageWindow, asOf: Long, now: Long) {
         if (status != UsageStatus.Reset) {
             val fill =
                 when (status) {
-                    UsageStatus.Stale -> c.working.copy(alpha = 0.45f)
-                    UsageStatus.Normal -> c.working
+                    UsageStatus.Stale -> c.accent.copy(alpha = 0.45f)
+                    UsageStatus.Normal -> c.accent
                     else -> status.signal()
                 }
-            Box(Modifier.fillMaxWidth().height(s.xs).background(c.surface2)) {
+            Box(Modifier.fillMaxWidth().height(s.xs).background(c.line)) {
                 Box(
                     Modifier.fillMaxWidth((window.usedPercent / 100).coerceIn(0.0, 1.0).toFloat())
                         .height(s.xs)

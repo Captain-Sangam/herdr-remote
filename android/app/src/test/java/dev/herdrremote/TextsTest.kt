@@ -15,6 +15,7 @@ import dev.herdrremote.ui.endpointKind
 import dev.herdrremote.ui.fold
 import dev.herdrremote.ui.markdown
 import dev.herdrremote.ui.mergeTail
+import dev.herdrremote.ui.theme.JetBrainsMono
 import dev.herdrremote.ui.theme.NoteKind
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -84,9 +85,9 @@ class TextsTest {
         assertEquals(
             listOf(
                 "Head" to SpanStyle(fontWeight = FontWeight.Bold),
-                "git status" to SpanStyle(color = Color.Red),
+                "git status" to SpanStyle(color = Color.Red, fontFamily = JetBrainsMono),
                 "then" to SpanStyle(fontWeight = FontWeight.Bold),
-                "`x`" to SpanStyle(color = Color.Red),
+                "`x`" to SpanStyle(color = Color.Red, fontFamily = JetBrainsMono),
             ),
             styles,
         )

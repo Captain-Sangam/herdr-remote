@@ -315,7 +315,7 @@ fun PaneHeader(
             Text(
                 if (online) "● online" else "○ offline",
                 style = Pane.type.caption,
-                color = if (online) c.done else c.blocked,
+                color = if (online) c.blue else c.danger,
             )
         actions()
     }
@@ -387,18 +387,18 @@ fun TmuxBar(
     Row(
         Modifier.fillMaxWidth()
             .height(Pane.space.touch)
-            .background(c.surface2)
+            .background(c.well)
             .topRule(c.line)
             .horizontalScroll(rememberScrollState())
     ) {
         Box(
-            Modifier.fillMaxHeight().background(c.done).padding(horizontal = Pane.space.m),
+            Modifier.fillMaxHeight().background(c.accent).padding(horizontal = Pane.space.m),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 "[herdr]",
                 style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-                color = c.bg,
+                color = c.onAccent,
             )
         }
         items.forEachIndexed { i, name ->
@@ -458,21 +458,21 @@ fun KeyButton(
     val c = Pane.colors
     val fg =
         when (kind) {
-            KeyKind.Go -> c.bg
+            KeyKind.Go -> c.onAccent
             KeyKind.Plain -> c.accent
-            KeyKind.Stop -> c.blocked
+            KeyKind.Stop -> c.danger
             KeyKind.Quiet -> c.muted
         }
     val edge =
         when (kind) {
-            KeyKind.Go -> c.done
+            KeyKind.Go -> c.accent
             KeyKind.Quiet -> c.line
             else -> fg
         }
     Row(
         modifier
             .alpha(if (enabled) 1f else 0.45f)
-            .then(if (kind == KeyKind.Go) Modifier.background(c.done) else Modifier)
+            .then(if (kind == KeyKind.Go) Modifier.background(c.accent) else Modifier)
             .border(Pane.space.line, edge)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = Pane.space.touch)
@@ -483,14 +483,14 @@ fun KeyButton(
         if (key != null)
             Box(
                 Modifier.size(20.dp)
-                    .background(if (kind == KeyKind.Go) c.bg else fg)
+                    .background(if (kind == KeyKind.Go) c.onAccent else fg)
                     .clearAndSetSemantics {},
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     key.toString(),
                     style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-                    color = if (kind == KeyKind.Go) c.done else c.bg,
+                    color = if (kind == KeyKind.Go) c.accent else c.bg,
                 )
             }
         val bold = Pane.type.label.copy(fontWeight = FontWeight.Bold)
@@ -592,9 +592,9 @@ fun PaneNote(text: String, kind: NoteKind, modifier: Modifier = Modifier) {
     val c = Pane.colors
     val bar =
         when (kind) {
-            NoteKind.Ok -> c.done
-            NoteKind.Warn -> c.error
-            NoteKind.Error -> c.blocked
+            NoteKind.Ok -> c.blue
+            NoteKind.Warn -> c.warn
+            NoteKind.Error -> c.danger
         }
     Row(
         modifier
@@ -627,10 +627,10 @@ fun PaneBanner(text: String, modifier: Modifier = Modifier) {
         text,
         modifier
             .fillMaxWidth()
-            .background(Pane.colors.error)
+            .background(Pane.colors.banner)
             .padding(horizontal = Pane.space.l, vertical = 6.dp),
         style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-        color = Pane.colors.bg,
+        color = Pane.colors.danger,
     )
 }
 
@@ -650,7 +650,7 @@ fun PaneSwitch(
         Text(
             if (checked) "[ on ]" else "[ off ]",
             style = Pane.type.body.copy(fontWeight = FontWeight.Bold),
-            color = if (checked) Pane.colors.done else Pane.colors.muted,
+            color = if (checked) Pane.colors.accent else Pane.colors.muted,
         )
     }
 }
@@ -708,7 +708,7 @@ fun CodeBlock(text: String, modifier: Modifier = Modifier, maxHeight: Dp = Dp.In
                 top = Pane.space.s,
                 bottom = Pane.space.s,
             ),
-        style = Pane.type.label,
+        style = Pane.type.code,
         color = c.text,
         softWrap = false,
     )

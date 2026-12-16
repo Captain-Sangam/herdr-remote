@@ -159,8 +159,8 @@ fun PairScreen(app: HerdrRemoteApp, onPaired: () -> Unit) {
                             it,
                             Modifier.border(Pane.space.line, c.line)
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = Pane.type.code,
-                            color = c.done,
+                            style = Pane.type.digits,
+                            color = c.text,
                         )
                     }
                 }
