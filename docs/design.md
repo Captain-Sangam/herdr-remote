@@ -181,7 +181,7 @@ flowchart TD
   - Live: the read-only xterm view on the terminal background, with the size and "pinch to zoom" under it.
   - Summary: the outcome, a pending request with a button, the latest exchange, the activity and the original request. A part with no data does not show. The original request shows only when all pages are loaded.
 - **Usage limits:** a fold for each provider with its plan, the meters, the percentage and the time to the reset. The refresh key reads usage again. A visit reads usage too.
-- **Create:** the segments New tab and New space, a space or a recent folder, Claude Code or Codex, and an optional first message. Back is off while a start runs.
+- **Create:** the segments New tab and New space, a space or a recent folder, Claude Code or Codex, and an optional first message. Back is off while a start runs. After an unknown outcome, Start stays off, also after a relock or a recreation. A start that a relock or a recreation cut off shows as an unknown outcome.
 - **Settings:** the pairing data, the alerts switch, Usage limits and Forget this Mac.
 - **Pair and Lock:** the Ink tokens and components. The lock screen shows only the app name and Unlock.
 

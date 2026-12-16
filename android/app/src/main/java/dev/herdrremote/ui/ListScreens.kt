@@ -670,10 +670,21 @@ fun CreateScreen(
     var message by rememberSaveable { mutableStateOf("") }
     var folder by rememberSaveable { mutableStateOf<String?>(null) }
     var recent by remember { mutableStateOf<List<RecentFolder>?>(null) }
-    var note by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    // After an unknown outcome, Start stays off: the agent may have started.
-    var unknown by remember { mutableStateOf(false) }
+    var note by rememberSaveable { mutableStateOf<String?>(null) }
+    var busy by rememberSaveable { mutableStateOf(false) }
+    // After an unknown outcome, Start stays off: the agent may have started. It stays off after a
+    // relock or a recreation too.
+    var unknown by rememberSaveable { mutableStateOf(false) }
+    // A start that a relock or a recreation cut off lost its request, which may have reached the
+    // Mac: it comes back as an unknown outcome. A recomposition does not run this again.
+    val restoredBusy = remember { busy }
+    LaunchedEffect(Unit) {
+        if (restoredBusy) {
+            busy = false
+            unknown = true
+            note = Texts.LAUNCH_UNKNOWN
+        }
+    }
     BackHandler(enabled = busy) {}
     // A notification's agent waits while the start runs.
     SideEffect { model.creating = busy }
