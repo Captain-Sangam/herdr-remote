@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -27,7 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -37,10 +38,9 @@ import dev.herdrremote.R
 import dev.herdrremote.net.Space
 import dev.herdrremote.ui.theme.BottomBar
 import dev.herdrremote.ui.theme.Destination
+import dev.herdrremote.ui.theme.InkButton
 import dev.herdrremote.ui.theme.InkDrawer
 import dev.herdrremote.ui.theme.InkKey
-import dev.herdrremote.ui.theme.KeyButton
-import dev.herdrremote.ui.theme.KeyKind
 import dev.herdrremote.ui.theme.NoteKind
 import dev.herdrremote.ui.theme.Pane
 import dev.herdrremote.ui.theme.PaneNote
@@ -135,7 +135,7 @@ fun LockedScreen(note: String?, onUnlock: () -> Unit) {
                 Box(
                     Modifier.padding(bottom = 10.dp)
                         .size(84.dp)
-                        .clipToBounds()
+                        .clip(RoundedCornerShape(20.dp))
                         .background(colorResource(R.color.ic_launcher_background)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -154,11 +154,11 @@ fun LockedScreen(note: String?, onUnlock: () -> Unit) {
                     Text("Locked", style = Pane.type.label, color = c.muted)
                 }
                 if (note != null) PaneNote(note, NoteKind.Error)
-                KeyButton(
+                InkButton(
                     "Unlock",
                     onUnlock,
                     Modifier.padding(top = 14.dp).widthIn(min = 200.dp),
-                    kind = KeyKind.Go,
+                    primary = true,
                 )
             }
         }
@@ -270,7 +270,10 @@ fun HerdrRemoteUi(app: HerdrRemoteApp, initialAddress: String? = null) {
                                                     paired = false
                                                     stack = startStack(null)
                                                 },
-                                            )
+                                                onUsage = { go(Screen.Usage) },
+                                            ) {
+                                                usageKey()
+                                            }
                                     }
                                 }
                             }

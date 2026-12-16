@@ -2,63 +2,31 @@ package dev.herdrremote.ui.theme
 
 import android.provider.Settings
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
-
-/*
- * The Pane building blocks (docs/design.md, section Components). Screens compose these; the
- * mockups in design/viewer.html show each one in use.
- */
+import dev.herdrremote.R
 
 /** A 1 dp rule under the element, solid or dashed. */
 fun Modifier.bottomRule(color: Color, dashed: Boolean = false) = rule(color, bottom = true, dashed)
@@ -85,186 +53,6 @@ internal fun animationsOff(): Boolean {
     }
 }
 
-/** A braille spinner: the frame changes each 80 ms. */
-@Composable
-fun spinnerFrame(): Char {
-    if (animationsOff()) return SPINNER[0]
-    var frame by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(80)
-            frame++
-        }
-    }
-    return SPINNER[frame % SPINNER.length]
-}
-
-private const val SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
-
-/**
- * The pane: a 1 dp box with its title in the top border, like a tmux pane. Pane titles are
- * lowercase ("4 spaces", "needs you (2)", "permission"). [color] draws the border and the title:
- * the line colour for lists, a status colour for an alert. [behind] is the colour behind the box,
- * so that the title cuts the border.
- */
-@Composable
-fun PaneBox(
-    title: String?,
-    modifier: Modifier = Modifier,
-    color: Color = Pane.colors.line,
-    behind: Color = Pane.colors.bg,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val alert = color != Pane.colors.line
-    Box(modifier.padding(top = 9.dp)) {
-        Column(
-            Modifier.fillMaxWidth()
-                .border(Pane.space.line, color)
-                .padding(top = if (title == null) 4.dp else 10.dp, bottom = 4.dp),
-            content = content,
-        )
-        if (title != null)
-            Text(
-                "┤ $title ├",
-                Modifier.padding(start = 8.dp)
-                    .offset(y = (-9).dp)
-                    .background(behind)
-                    .padding(horizontal = 6.dp),
-                style =
-                    Pane.type.label.copy(
-                        fontWeight = if (alert) FontWeight.Bold else FontWeight.Normal
-                    ),
-                color = if (alert) color else Pane.colors.muted,
-            )
-    }
-}
-
-/**
- * The top line of a screen: a back key, the path ("~/spaces/herdr-remote", last part bold) and the
- * link state when [online] is not null.
- */
-@Composable
-fun PaneHeader(
-    path: String,
-    onBack: (() -> Unit)? = null,
-    online: Boolean? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    val c = Pane.colors
-    Row(
-        Modifier.fillMaxWidth()
-            .background(c.surface)
-            .bottomRule(c.line)
-            .heightIn(min = Pane.space.touch)
-            .padding(end = Pane.space.m),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBack != null)
-            Box(
-                Modifier.size(Pane.space.touch)
-                    .clickable(onClickLabel = "Back", role = Role.Button, onClick = onBack)
-                    .semantics { contentDescription = "Back" },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("←", style = Pane.type.title, color = c.accent)
-            }
-        else Box(Modifier.width(Pane.space.l))
-        val cut = path.lastIndexOf('/') + 1
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = c.muted, fontWeight = FontWeight.Normal)) {
-                    append(path.take(cut))
-                }
-                append(path.drop(cut))
-            },
-            Modifier.weight(1f),
-            style = Pane.type.title,
-            color = c.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (online != null)
-            Text(
-                if (online) "● online" else "○ offline",
-                style = Pane.type.caption,
-                color = if (online) c.blue else c.danger,
-            )
-        actions()
-    }
-}
-
-/** What a [KeyButton] does: Go is the main action, Stop denies or destroys, Quiet is minor. */
-enum class KeyKind {
-    Go,
-    Plain,
-    Stop,
-    Quiet,
-}
-
-/**
- * A square key: 1 dp border, at least 48 dp high, an optional key hint in an inverse chip ("[y]
- * Approve"). Go is filled (Approve, Scan the QR code, Unlock). Plain is a normal action. Stop is
- * Deny or Forget this Mac. Quiet is a minor action (Reload).
- */
-@Composable
-fun KeyButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    key: Char? = null,
-    kind: KeyKind = KeyKind.Plain,
-    enabled: Boolean = true,
-    detail: String? = null,
-    align: Alignment.Horizontal = Alignment.CenterHorizontally,
-) {
-    val c = Pane.colors
-    val fg =
-        when (kind) {
-            KeyKind.Go -> c.onAccent
-            KeyKind.Plain -> c.accent
-            KeyKind.Stop -> c.danger
-            KeyKind.Quiet -> c.muted
-        }
-    val edge =
-        when (kind) {
-            KeyKind.Go -> c.accent
-            KeyKind.Quiet -> c.line
-            else -> fg
-        }
-    Row(
-        modifier
-            .alpha(if (enabled) 1f else 0.45f)
-            .then(if (kind == KeyKind.Go) Modifier.background(c.accent) else Modifier)
-            .border(Pane.space.line, edge)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = Pane.space.touch)
-            .padding(horizontal = Pane.space.l),
-        horizontalArrangement = Arrangement.spacedBy(Pane.space.s, align),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (key != null)
-            Box(
-                Modifier.size(20.dp)
-                    .background(if (kind == KeyKind.Go) c.onAccent else fg)
-                    .clearAndSetSemantics {},
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    key.toString(),
-                    style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-                    color = if (kind == KeyKind.Go) c.accent else c.bg,
-                )
-            }
-        val bold = Pane.type.label.copy(fontWeight = FontWeight.Bold)
-        if (detail == null) Text(label, style = bold, color = fg)
-        else
-            Column(Modifier.padding(vertical = Pane.space.xs)) {
-                Text(label, style = bold, color = fg)
-                Text(detail, style = Pane.type.caption, color = c.muted)
-            }
-    }
-}
-
 /** What a [PaneNote] reports. */
 enum class NoteKind {
     Ok,
@@ -273,88 +61,45 @@ enum class NoteKind {
 }
 
 /**
- * The result of an action, in words ("Done. The agent continues."): a 3 dp bar in the colour of the
- * result on the surface colour. Use the texts in AgentViewModel.Texts.
+ * The result of an action, in words ("Done. The agent continues."), on the well colour with an
+ * icon. An error is bold in the text colour with the error icon; a warning is blue. Use the texts
+ * in AgentViewModel.Texts.
  */
 @Composable
 fun PaneNote(text: String, kind: NoteKind, modifier: Modifier = Modifier) {
     val c = Pane.colors
-    val bar =
-        when (kind) {
-            NoteKind.Ok -> c.blue
-            NoteKind.Warn -> c.warn
-            NoteKind.Error -> c.danger
-        }
     Row(
         modifier
             .fillMaxWidth()
-            .background(c.surface)
-            .drawBehind { drawRect(bar, size = Size(3.dp.toPx(), size.height)) }
-            .padding(start = 13.dp, end = Pane.space.m, top = 6.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(Pane.space.s),
+            .clip(InkShape)
+            .background(c.well)
+            .heightIn(min = 40.dp)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        InkIcon(
             when (kind) {
-                NoteKind.Ok -> "+"
-                NoteKind.Warn -> "!"
-                NoteKind.Error -> "x"
+                NoteKind.Ok -> R.drawable.ic_ink_done
+                NoteKind.Warn -> R.drawable.ic_ink_blocked
+                NoteKind.Error -> R.drawable.ic_ink_error
             },
             Modifier.clearAndSetSemantics {},
-            style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-            color = bar,
+            tint =
+                when (kind) {
+                    NoteKind.Ok -> c.blue
+                    NoteKind.Warn -> c.warn
+                    NoteKind.Error -> c.danger
+                },
+            size = 18.dp,
         )
-        Text(text, style = Pane.type.label, color = c.text)
-    }
-}
-
-/** An on/off switch drawn as "[ on ]" and "[ off ]". */
-@Composable
-fun PaneSwitch(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier
-            .sizeIn(minWidth = Pane.space.touch, minHeight = Pane.space.touch)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
-        contentAlignment = Alignment.Center,
-    ) {
         Text(
-            if (checked) "[ on ]" else "[ off ]",
-            style = Pane.type.body.copy(fontWeight = FontWeight.Bold),
-            color = if (checked) Pane.colors.accent else Pane.colors.muted,
-        )
-    }
-}
-
-/** A text field in a pane, with its label in the top border ("This phone's name"). */
-@Composable
-fun PaneField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    placeholder: String = "",
-    singleLine: Boolean = true,
-    minLines: Int = 1,
-) {
-    PaneBox(title = label, modifier = modifier) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Pane.space.m, vertical = 6.dp),
-            textStyle = Pane.type.body.copy(color = Pane.colors.text),
-            cursorBrush = SolidColor(Pane.colors.accent),
-            singleLine = singleLine,
-            minLines = minLines,
-            decorationBox = { field ->
-                Box {
-                    if (value.isEmpty())
-                        Text(placeholder, style = Pane.type.body, color = Pane.colors.muted)
-                    field()
-                }
-            },
+            text,
+            style =
+                Pane.type.label.copy(
+                    fontWeight = if (kind == NoteKind.Error) FontWeight.Bold else FontWeight.Normal
+                ),
+            color = c.text,
         )
     }
 }

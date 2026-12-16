@@ -2,12 +2,8 @@ package dev.herdrremote.ui
 
 import android.content.ClipDescription
 import android.os.PersistableBundle
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,7 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -102,8 +97,8 @@ import dev.herdrremote.ui.theme.NoteKind
 import dev.herdrremote.ui.theme.Pane
 import dev.herdrremote.ui.theme.PaneNote
 import dev.herdrremote.ui.theme.Segmented
+import dev.herdrremote.ui.theme.Spinner
 import dev.herdrremote.ui.theme.StatePill
-import dev.herdrremote.ui.theme.animationsOff
 import dev.herdrremote.ui.theme.topRule
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -756,21 +751,12 @@ fun WorkingRow(since: Long, now: () -> Long) {
             delay(1000)
         }
     }
-    val still = animationsOff()
-    val turn = rememberInfiniteTransition(label = "working")
-    val angle by
-        turn.animateFloat(
-            0f,
-            if (still) 0f else 360f,
-            infiniteRepeatable(tween(900, easing = LinearEasing)),
-            label = "working angle",
-        )
     Row(
         Modifier.heightIn(min = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        InkIcon(R.drawable.ic_ink_working, Modifier.rotate(angle), tint = c.blue, size = 16.dp)
+        Spinner()
         Text(
             if (since > 0) "Working · ${((t - since) / 1000).coerceAtLeast(0)} s" else "Working",
             style = Pane.type.caption,

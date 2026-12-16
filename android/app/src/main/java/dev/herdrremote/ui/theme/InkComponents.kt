@@ -1,6 +1,11 @@
 package dev.herdrremote.ui.theme
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -1090,4 +1096,37 @@ fun ChoiceRow(
             if (selected) Box(Modifier.size(10.dp).clip(CircleShape).background(c.accent))
         }
     }
+}
+
+/**
+ * The Ink switch: a pill that fills with the accent colour when on. It draws only; the row toggles.
+ */
+@Composable
+fun InkSwitch(checked: Boolean, modifier: Modifier = Modifier) {
+    val c = Pane.colors
+    Box(
+        modifier
+            .size(46.dp, 28.dp)
+            .clip(CircleShape)
+            .background(if (checked) c.accent else c.muted)
+            .padding(3.dp),
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Box(Modifier.size(22.dp).clip(CircleShape).background(c.bg))
+    }
+}
+
+/** The working icon, turning. It stands still when animations are off. */
+@Composable
+fun Spinner(modifier: Modifier = Modifier, size: Dp = 16.dp, tint: Color = Pane.colors.blue) {
+    val still = animationsOff()
+    val turn = rememberInfiniteTransition(label = "spinner")
+    val angle by
+        turn.animateFloat(
+            0f,
+            if (still) 0f else 360f,
+            infiniteRepeatable(tween(900, easing = LinearEasing)),
+            label = "spinner angle",
+        )
+    InkIcon(R.drawable.ic_ink_working, modifier.rotate(angle), tint = tint, size = size)
 }

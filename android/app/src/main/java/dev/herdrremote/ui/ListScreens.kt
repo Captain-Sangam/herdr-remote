@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -62,7 +60,6 @@ import dev.herdrremote.ui.theme.InkKey
 import dev.herdrremote.ui.theme.InkRow
 import dev.herdrremote.ui.theme.NoteKind
 import dev.herdrremote.ui.theme.Pane
-import dev.herdrremote.ui.theme.PaneBox
 import dev.herdrremote.ui.theme.PaneNote
 import dev.herdrremote.ui.theme.SearchField
 import dev.herdrremote.ui.theme.SectionHeading
@@ -623,14 +620,6 @@ fun AllAgentsScreen(
         }
     }
 }
-
-/** A pane of rows, 8 dp in from the screen edges. */
-@Composable
-fun ListPane(
-    title: String,
-    color: Color = Pane.colors.line,
-    content: @Composable ColumnScope.() -> Unit,
-) = PaneBox(title, Modifier.padding(horizontal = Pane.space.s), color = color, content = content)
 
 private val agentKinds =
     listOf(
