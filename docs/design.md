@@ -192,7 +192,7 @@ flowchart TD
   - The command always shows in a `CodeBlock`, also for a view-only prompt. The kind, the turn and the command scroll in a body of at most 260 dp or one third of the screen. The body gets only the height that the title and the keys leave, so the keys stay in reach in a short window.
   - Deny and Approve stay under the body, and the refresh key (Reload) stays in the title, so they are always in reach. A refusal shows above Deny and Approve as an Error note.
 - **Question:** a question opens in `InkSheet` over any segment.
-  - The sheet has the app, the question and a row for each option. A multi-select option is a check box, and Next ends the multi-select.
+  - The sheet has the app, the question and a row for each option. The last paragraph of the question is the heading. The lines before it (the Mac's tab line, the answers so far) show in small muted text. A multi-select option is a check box, and Next ends the multi-select.
   - An empty "Type something" field on the Mac shows a text field.
   - A tap on an option presses its key at once.
   - The close key and a swipe leave an "Answer question" button in the composer's place.

@@ -15,6 +15,7 @@ import dev.herdrremote.ui.endpointKind
 import dev.herdrremote.ui.fold
 import dev.herdrremote.ui.markdown
 import dev.herdrremote.ui.mergeTail
+import dev.herdrremote.ui.questionParts
 import dev.herdrremote.ui.theme.JetBrainsMono
 import dev.herdrremote.ui.theme.NoteKind
 import java.io.IOException
@@ -209,5 +210,26 @@ class TextsTest {
         assertEquals("drawn", req.promptHash)
         assertEquals("2", req.key)
         assertEquals("Teal", decisionRequest(drawn, "id", "text", text = "Teal").text)
+    }
+
+    @Test
+    fun aQuestionsLastParagraphIsItsHeading() {
+        // The Mac's tab line is small; only the question is the heading.
+        assertEquals(
+            "Ask  Colour ✔   Sizes   Submit" to "Which sizes?",
+            questionParts("  Ask  Colour ✔   Sizes   Submit\n\n  Which sizes?\n"),
+        )
+        // The answers so far, before the last question, stay small too.
+        assertEquals(
+            "Tabs\n\nColour → Green\nSizes → Small" to "Ready to submit your answers?",
+            questionParts(
+                "Tabs\n \nColour → Green\n  Sizes → Small\n\nReady to submit your answers?"
+            ),
+        )
+        // One paragraph: all of it is the heading.
+        assertEquals(
+            "" to "Which colour?\n(Red · Green)",
+            questionParts("  Which colour?\n  (Red · Green)"),
+        )
     }
 }

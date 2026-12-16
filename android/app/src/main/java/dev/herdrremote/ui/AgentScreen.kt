@@ -372,9 +372,11 @@ fun Approval(
             }
             val text = if (p.options.isEmpty() && !p.input) p.block else p.question
             // Large text only for a question in the sheet. The card always shows the block as code.
-            if (!card && question && text.isNotEmpty())
-                Text(text, style = Ink.type.head, color = c.text)
-            else if (text.isNotEmpty()) CodeBlock(text)
+            if (!card && question && text.isNotEmpty()) {
+                val (before, heading) = questionParts(text)
+                if (before.isNotEmpty()) Text(before, style = Ink.type.caption, color = c.muted)
+                Text(heading, style = Ink.type.head, color = c.text)
+            } else if (text.isNotEmpty()) CodeBlock(text)
             if (ask || (p.options.isEmpty() && !p.input)) return@Column
             if (p.options.any { it.checked != null })
                 Text("Select all that apply.", style = Ink.type.caption, color = c.muted)
@@ -453,6 +455,20 @@ fun Approval(
                 }
         }
     }
+}
+
+/**
+ * A question's text as the sheet shows it: the paragraphs before the last one (the Mac's tab line,
+ * the answers so far) as small text, and the last paragraph as the heading. Lines lose the indent
+ * of the terminal.
+ */
+fun questionParts(text: String): Pair<String, String> {
+    val paragraphs =
+        text
+            .split(Regex("""\n[ \t]*\n"""))
+            .map { p -> p.lines().joinToString("\n") { it.trim() }.trim('\n') }
+            .filter { it.isNotBlank() }
+    return paragraphs.dropLast(1).joinToString("\n\n") to paragraphs.lastOrNull().orEmpty()
 }
 
 /** A question's option: its label and description. A tap presses the option's key. */
