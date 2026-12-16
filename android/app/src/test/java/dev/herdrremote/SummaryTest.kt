@@ -6,6 +6,7 @@ import dev.herdrremote.net.TranscriptItem
 import dev.herdrremote.ui.Activity
 import dev.herdrremote.ui.Exchange
 import dev.herdrremote.ui.Pending
+import dev.herdrremote.ui.stepLine
 import dev.herdrremote.ui.summarize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -135,5 +136,37 @@ class SummaryTest {
         assertEquals(Exchange("", ask.text, null), s.latest)
         assertEquals(Activity(1, "Bash ./gradlew assembleDebug"), s.activity)
         assertEquals(ask.text, s.original)
+    }
+
+    @Test
+    fun aStepIsItsToolAndOneShortField() {
+        val bash =
+            """Bash {"command":"touch /tmp/card","description":"Create the probe card file"}"""
+        assertEquals("Bash · Create the probe card file", stepLine(bash))
+        assertEquals("Bash · ls -la", stepLine("""Bash {"command":"ls -la"}"""))
+        assertEquals(
+            "Write · /tmp/a \"b\".txt",
+            stepLine("""Write {"file_path":"/tmp/a \"b\".txt","content":"hi"}"""),
+        )
+        assertEquals("Grep · TODO", stepLine("""Grep {"pattern":"TODO","path":"src"}"""))
+        // A cut input still gives its field.
+        assertEquals(
+            "Bash · go test ./...",
+            stepLine("""Bash {"command":"go test ./...","timeout":12"""),
+        )
+        // No such field, or no JSON: the first line.
+        assertEquals(
+            """AskUserQuestion {"questions":[]}""",
+            stepLine("""AskUserQuestion {"questions":[]}"""),
+        )
+        assertEquals("Bash ./gradlew assembleDebug", stepLine("Bash ./gradlew assembleDebug\n…"))
+        val s =
+            summarize(
+                agent,
+                null,
+                listOf(ask, TranscriptItem("assistant", "tool_call", bash)),
+                true,
+            )
+        assertEquals(Activity(1, "Bash · Create the probe card file"), s.activity)
     }
 }

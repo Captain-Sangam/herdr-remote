@@ -28,6 +28,8 @@ import dev.herdrremote.ui.theme.InkGroup
 import dev.herdrremote.ui.theme.InkIcon
 import dev.herdrremote.ui.theme.InkShape
 import dev.herdrremote.ui.theme.SectionHeading
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonPrimitive
 
 /** A decision the agent waits for. [question] is a question; otherwise a permission prompt. */
 data class Pending(val question: Boolean, val detail: String)
@@ -57,6 +59,26 @@ private fun reply(it: TranscriptItem) = it.kind == "text" && it.role == "assista
  */
 private fun user(it: TranscriptItem) =
     it.kind == "text" && it.role == "user" && !it.text.startsWith("[Request interrupted")
+
+/** The fields of a tool call's input that say best what it does, in this order. */
+private val stepFields = listOf("description", "command", "file_path", "pattern")
+
+/**
+ * A tool call as one short line: its name and the first of [stepFields] in its input ("Bash · Run
+ * the tests"). Without one, the call's first line. The daemon may cut a long input, so this reads
+ * the field from the text, not from whole JSON.
+ */
+fun stepLine(text: String): String {
+    val name = text.substringBefore(' ').substringBefore('\n')
+    for (key in stepFields) {
+        val raw =
+            Regex(""""$key"\s*:\s*"((?:[^"\\]|\\.)*)"""").find(text)?.groupValues?.get(1)
+                ?: continue
+        val value = runCatching { Json.parseToJsonElement("\"$raw\"").jsonPrimitive.content }
+        return "$name · ${value.getOrDefault(raw).lineSequence().first()}"
+    }
+    return text.lineSequence().first()
+}
 
 /**
  * Summary from data the app already holds: the agent, its prompt and the loaded transcript [items].
@@ -89,7 +111,7 @@ fun summarize(a: Agent, p: PromptView?, items: List<TranscriptItem>, complete: B
         outcome = answer,
         pending = pending,
         latest = latest,
-        activity = calls.lastOrNull()?.let { Activity(calls.size, it.text.lineSequence().first()) },
+        activity = calls.lastOrNull()?.let { Activity(calls.size, stepLine(it.text)) },
         original =
             if (complete) items.firstOrNull { user(it) && it.from.isEmpty() }?.text else null,
     )
