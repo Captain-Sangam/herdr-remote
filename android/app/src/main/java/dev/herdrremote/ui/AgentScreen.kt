@@ -111,6 +111,7 @@ import kotlinx.coroutines.flow.drop
 /** The segments of the agent screen. */
 private const val TRANSCRIPT = 0
 private const val LIVE = 1
+private const val SUMMARY = 2
 
 @Composable
 fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
@@ -152,7 +153,7 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
             return
         }
 
-        // Live while Transcript shows: the newest page at once, then on the [reloadWait]
+        // Live while Transcript or Summary shows: the newest page at once, then on the [reloadWait]
         // schedule. The loop starts again when work starts or ends, when the segment changes and
         // when the screen starts. It does not run under Live.
         // ponytail: an idle open screen polls the whole last page (about 60 KiB) each 30 s; add an
@@ -170,7 +171,7 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                 }
             }
 
-        Segmented(listOf("Transcript", "Live"), tab, { tab = it })
+        Segmented(listOf("Transcript", "Live", "Summary"), tab, { tab = it })
 
         val n = note
         val kind = n?.let(Texts::kind)
@@ -206,7 +207,17 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
             SensitiveClipboard {
                 Transcript(vm, a.app, working, follow, Modifier.weight(1f))
             }
-        else
+        else if (tab == SUMMARY) {
+            val tr by vm.transcript.collectAsStateWithLifecycle()
+            SensitiveClipboard {
+                SummaryView(
+                    summarize(a, prompt, tr.items, complete = tr.nextCursor.isEmpty()),
+                    a.app,
+                    onPending = { if (question) dismissed = false else tab = TRANSCRIPT },
+                    Modifier.weight(1f),
+                )
+            }
+        } else
             Column(Modifier.weight(1f).fillMaxWidth().background(Pane.terminalBg)) {
                 LiveView(app, address, Modifier.weight(1f).fillMaxWidth())
                 Text(
@@ -224,6 +235,12 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                 )
             }
 
+        // Summary shows its own pending block, and no composer. An open question's sheet still
+        // shows over it.
+        if (tab == SUMMARY) {
+            if (sheet) InkSheet(onDismiss = { dismissed = true }, content = approval)
+            return
+        }
         // While the agent is blocked, the decision takes the composer's place.
         if (a.blocked) {
             if (!question) approval()

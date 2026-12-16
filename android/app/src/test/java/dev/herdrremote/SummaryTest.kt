@@ -1,0 +1,104 @@
+package dev.herdrremote
+
+import dev.herdrremote.net.Agent
+import dev.herdrremote.net.PromptView
+import dev.herdrremote.net.TranscriptItem
+import dev.herdrremote.ui.Activity
+import dev.herdrremote.ui.Exchange
+import dev.herdrremote.ui.Pending
+import dev.herdrremote.ui.summarize
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class SummaryTest {
+    private val agent =
+        Agent(address = "t1", tab = "android", state = "done", title = "Update the pairing screen")
+    private val ask = TranscriptItem("user", "text", "Split the pairing code.")
+    private val reply = TranscriptItem("assistant", "text", "I split the code into two groups.")
+    private val call = TranscriptItem("assistant", "tool_call", "Bash ./gradlew assembleDebug\n…")
+    private val out = TranscriptItem("tool", "tool_result", "BUILD SUCCESSFUL")
+    private val review =
+        TranscriptItem("user", "text", "Check the error layout too.", from = "review · t1zq")
+    private val checked = TranscriptItem("assistant", "text", "The error layout is unchanged.")
+
+    @Test
+    fun noToolSteps() {
+        val s = summarize(agent, null, listOf(ask, reply), complete = true)
+        assertEquals("Update the pairing screen", s.title)
+        assertEquals(reply.text, s.outcome)
+        assertEquals(Exchange("", ask.text, reply.text), s.latest)
+        assertNull(s.activity)
+        assertNull(s.pending)
+        assertEquals(ask.text, s.original)
+    }
+
+    @Test
+    fun theStepsOfTheCurrentTurn() {
+        val s = summarize(agent, null, listOf(ask, call, out, call, reply), complete = true)
+        assertEquals(Activity(2, "Bash ./gradlew assembleDebug"), s.activity)
+    }
+
+    @Test
+    fun noUserItem() {
+        val s = summarize(agent, null, listOf(reply), complete = true)
+        assertNull(s.latest)
+        assertNull(s.original)
+        assertEquals(reply.text, s.outcome)
+    }
+
+    @Test
+    fun pagesLeftHideTheOriginalRequest() {
+        val s = summarize(agent, null, listOf(ask, reply), complete = false)
+        assertNull(s.original)
+        // The rest still shows.
+        assertEquals(Exchange("", ask.text, reply.text), s.latest)
+    }
+
+    @Test
+    fun anAgentMessageFromAnotherSender() {
+        val s = summarize(agent, null, listOf(ask, reply, review, checked), complete = true)
+        // The latest exchange names the sender; the original request is still yours.
+        assertEquals(Exchange("review · t1zq", review.text, checked.text), s.latest)
+        assertEquals(ask.text, s.original)
+        // With only the other sender's message, there is no original request.
+        assertNull(summarize(agent, null, listOf(review, checked), complete = true).original)
+    }
+
+    @Test
+    fun aBlockedQuestion() {
+        val a = agent.copy(state = "blocked", kind = "question", msg = "answer: Which layout?")
+        val p = PromptView(kind = "question", question = "How should I group the code?", turn = 4)
+        assertEquals(
+            Pending(true, "How should I group the code?"),
+            summarize(a, p, listOf(ask), true).pending,
+        )
+        // Before the prompt loads, the status names the question.
+        assertEquals(
+            Pending(true, "answer: Which layout?"),
+            summarize(a, null, listOf(ask), true).pending,
+        )
+    }
+
+    @Test
+    fun aPermissionPrompt() {
+        val a =
+            agent.copy(state = "blocked", kind = "permission", msg = "approve Bash: go test ./...")
+        val p = PromptView(kind = "permission", block = "go test ./...", actionable = true)
+        assertEquals(
+            Pending(false, "approve Bash: go test ./..."),
+            summarize(a, p, listOf(ask, call), true).pending,
+        )
+    }
+
+    @Test
+    fun aTranscriptWithOnlyTerminalText() {
+        val term = TranscriptItem("terminal", "text", "$ ls\nREADME.md")
+        val s = summarize(agent, null, listOf(term), complete = true)
+        assertNull(s.outcome)
+        assertNull(s.latest)
+        assertNull(s.activity)
+        assertNull(s.original)
+        assertNull(s.pending)
+    }
+}

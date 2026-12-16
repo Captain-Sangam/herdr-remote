@@ -1,0 +1,201 @@
+package dev.herdrremote.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.herdrremote.R
+import dev.herdrremote.net.Agent
+import dev.herdrremote.net.PromptView
+import dev.herdrremote.net.TranscriptItem
+import dev.herdrremote.ui.theme.InkButton
+import dev.herdrremote.ui.theme.InkDivider
+import dev.herdrremote.ui.theme.InkGroup
+import dev.herdrremote.ui.theme.InkIcon
+import dev.herdrremote.ui.theme.InkShape
+import dev.herdrremote.ui.theme.Pane
+import dev.herdrremote.ui.theme.SectionHeading
+
+/** A decision the agent waits for. [question] is a question; otherwise a permission prompt. */
+data class Pending(val question: Boolean, val detail: String)
+
+/** The last message to the agent ([from] is empty for you) and the agent's reply to it. */
+data class Exchange(val from: String, val text: String, val reply: String?)
+
+/** The tool steps of the current turn: how many, and the last call. */
+data class Activity(val steps: Int, val last: String)
+
+/** What the Summary segment shows. A part with no data is null, and does not show. */
+data class Summary(
+    val title: String,
+    val outcome: String?,
+    val pending: Pending?,
+    val latest: Exchange?,
+    val activity: Activity?,
+    val original: String?,
+)
+
+private fun reply(it: TranscriptItem) =
+    it.kind == "text" && it.role != "user" && it.role != "terminal"
+
+private fun user(it: TranscriptItem) = it.kind == "text" && it.role == "user"
+
+/**
+ * Summary from data the app already holds: the agent, its prompt and the loaded transcript [items].
+ * The original request is the first message from you (an empty `from`), and only when [complete]:
+ * every page is loaded, so nothing older exists.
+ */
+fun summarize(a: Agent, p: PromptView?, items: List<TranscriptItem>, complete: Boolean): Summary {
+    val pending =
+        if (!a.blocked) null
+        else {
+            val question = (p?.kind ?: a.kind) == "question"
+            Pending(
+                question,
+                listOfNotNull(if (question) p?.question else null, a.msg, p?.msg)
+                    .firstOrNull { it.isNotBlank() }
+                    .orEmpty(),
+            )
+        }
+    val u = items.indexOfLast(::user)
+    val latest =
+        items.getOrNull(u)?.let { m ->
+            Exchange(m.from, m.text, items.drop(u + 1).firstOrNull(::reply)?.text)
+        }
+    val calls = items.drop(u + 1).filter { it.kind == "tool_call" }
+    return Summary(
+        title = a.title.ifEmpty { a.label },
+        outcome = items.lastOrNull(::reply)?.text,
+        pending = pending,
+        latest = latest,
+        activity = calls.lastOrNull()?.let { Activity(calls.size, it.text.lineSequence().first()) },
+        original =
+            if (complete) items.firstOrNull { user(it) && it.from.isEmpty() }?.text else null,
+    )
+}
+
+/**
+ * The Summary segment. The pending button only opens the decision: the question sheet, or the card
+ * under Transcript. It never sends one.
+ */
+@Composable
+fun SummaryView(s: Summary, app: String, onPending: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Pane.colors
+    Column(
+        modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Pane.space.pad)
+            .padding(top = 14.dp, bottom = 18.dp)
+    ) {
+        Text(s.title, style = Pane.type.head, color = c.text)
+        if (s.outcome != null)
+            SelectionContainer {
+                Text(
+                    markdown(s.outcome, c.blue),
+                    Modifier.padding(top = 8.dp),
+                    style = Pane.type.body,
+                    color = c.text,
+                    maxLines = 12,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        s.pending?.let { p ->
+            Column(
+                Modifier.padding(top = 16.dp)
+                    .fillMaxWidth()
+                    .clip(InkShape)
+                    .background(c.well)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Text(
+                    if (p.question) "Your answer is needed" else "Needs approval",
+                    style = Pane.type.body.copy(fontWeight = FontWeight.SemiBold),
+                    color = c.text,
+                )
+                if (p.detail.isNotEmpty())
+                    Text(
+                        p.detail,
+                        style = Pane.type.caption,
+                        color = c.muted,
+                        maxLines = 6,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                InkButton(
+                    if (p.question) "Answer question" else "Review request",
+                    onPending,
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    primary = true,
+                    trailingIcon = R.drawable.ic_ink_arrow,
+                )
+            }
+        }
+        s.latest?.let { e ->
+            SectionHeading("Latest exchange", modifier = Modifier.padding(top = 6.dp))
+            InkGroup {
+                RecapRow(R.drawable.ic_ink_insert, e.from.ifEmpty { "You" }, e.text)
+                if (e.reply != null) {
+                    InkDivider(inset = 32.dp)
+                    RecapRow(R.drawable.ic_ink_agents, appName(app).ifEmpty { "Agent" }, e.reply)
+                }
+            }
+        }
+        s.activity?.let {
+            SectionHeading("Activity", modifier = Modifier.padding(top = 6.dp))
+            InkGroup {
+                RecapRow(
+                    R.drawable.ic_ink_command,
+                    "${it.steps} ${if (it.steps == 1) "step" else "steps"}",
+                    it.last,
+                )
+            }
+        }
+        s.original?.let {
+            SectionHeading("Original request", modifier = Modifier.padding(top = 6.dp))
+            SelectionContainer { Text(it, style = Pane.type.body, color = c.muted) }
+        }
+        if (listOf(s.outcome, s.pending, s.latest, s.activity, s.original).all { it == null })
+            EmptyNote("No summary yet. The transcript has no messages.")
+    }
+}
+
+@Composable
+private fun RecapRow(icon: Int, label: String, value: String) {
+    val c = Pane.colors
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        InkIcon(icon, Modifier.padding(top = 2.dp), tint = c.blue)
+        Column {
+            Text(
+                label,
+                style = Pane.type.body.copy(fontWeight = FontWeight.SemiBold),
+                color = c.text,
+            )
+            Text(
+                value,
+                Modifier.padding(top = 3.dp),
+                style = Pane.type.caption,
+                color = c.muted,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
