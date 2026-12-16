@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,27 +20,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -53,10 +45,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -67,15 +57,6 @@ import kotlinx.coroutines.delay
  * The Pane building blocks (docs/design.md, section Components). Screens compose these; the
  * mockups in design/viewer.html show each one in use.
  */
-
-private val TAG =
-    mapOf(
-        "idle" to "IDLE",
-        "working" to "WORK",
-        "done" to "DONE",
-        "blocked" to "BLOCKED",
-        "error" to "ERROR",
-    )
 
 /** A 1 dp rule under the element, solid or dashed. */
 fun Modifier.bottomRule(color: Color, dashed: Boolean = false) = rule(color, bottom = true, dashed)
@@ -90,41 +71,6 @@ private fun Modifier.rule(color: Color, bottom: Boolean, dashed: Boolean) = draw
         if (dashed) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())) else null
     drawLine(color, Offset(0f, y), Offset(size.width, y), w, pathEffect = dash)
 }
-
-/** Inverse-video status tag: BLOCKED in the background colour on the status colour. */
-@Composable
-fun StatusTag(state: String, modifier: Modifier = Modifier) {
-    Text(
-        TAG[state] ?: "IDLE",
-        modifier
-            .alpha(statusAlpha(state))
-            .background(Pane.colors.status(state))
-            .padding(horizontal = 6.dp),
-        style = Pane.type.caption.copy(fontWeight = FontWeight.Bold),
-        color = Pane.colors.bg,
-        maxLines = 1,
-    )
-}
-
-/**
- * A working status blinks like a terminal cursor: 530 ms bright, 530 ms dim. The wall clock keeps
- * every blink on the screen in step.
- */
-@Composable
-fun statusAlpha(state: String): Float {
-    if (state != "working" || animationsOff()) return 1f
-    var on by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val t = System.currentTimeMillis()
-            on = t / BLINK_MS % 2 == 0L
-            delay(BLINK_MS - t % BLINK_MS)
-        }
-    }
-    return if (on) 1f else 0.35f
-}
-
-private const val BLINK_MS = 530L
 
 /**
  * The phone's "Remove animations": the animator duration scale is 0. Nothing then blinks or spins.
@@ -245,56 +191,6 @@ fun PaneHeader(
     }
 }
 
-/** The line under the header: counts or the agent's state, with a dashed rule. */
-@Composable
-fun PaneSubline(content: @Composable RowScope.() -> Unit) {
-    CompositionLocalProvider(LocalContentColor provides Pane.colors.muted) {
-        ProvideTextStyle(Pane.type.label) {
-            Row(
-                Modifier.fillMaxWidth()
-                    .bottomRule(Pane.colors.line, dashed = true)
-                    .padding(horizontal = Pane.space.l, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(Pane.space.s),
-                verticalAlignment = Alignment.CenterVertically,
-                content = content,
-            )
-        }
-    }
-}
-
-/** Tabs as terminal labels: the selected tab is inverse on the accent colour. */
-@Composable
-fun PaneTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    val c = Pane.colors
-    Row(
-        Modifier.fillMaxWidth()
-            .background(c.surface)
-            .bottomRule(c.line)
-            .height(Pane.space.touch)
-            .padding(horizontal = Pane.space.s)
-    ) {
-        tabs.forEachIndexed { i, tab ->
-            val on = i == selected
-            Box(
-                Modifier.fillMaxHeight()
-                    .then(if (on) Modifier.background(c.accent) else Modifier)
-                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) })
-                    .padding(horizontal = Pane.space.l),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    tab.lowercase(),
-                    style =
-                        Pane.type.label.copy(
-                            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal
-                        ),
-                    color = if (on) c.onAccent else c.muted,
-                )
-            }
-        }
-    }
-}
-
 /** What a [KeyButton] does: Go is the main action, Stop denies or destroys, Quiet is minor. */
 enum class KeyKind {
     Go,
@@ -364,79 +260,6 @@ fun KeyButton(
                 Text(label, style = bold, color = fg)
                 Text(detail, style = Pane.type.caption, color = c.muted)
             }
-    }
-}
-
-/**
- * The message composer: a "›" prompt, a monospace field, the character count and the send key.
- * While the agent is blocked it is off and the placeholder says why ("Answer the prompt first").
- */
-@Composable
-fun PromptField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    onSend: () -> Unit,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    maxLength: Int = 4000,
-    onSkills: (() -> Unit)? = null,
-) {
-    val c = Pane.colors
-    var field by remember { mutableStateOf(TextFieldValue(value)) }
-    val focus = remember { FocusRequester() }
-    // A value set from outside (a skill, the clear after a send) puts the cursor at its end.
-    if (field.text != value) field = TextFieldValue(value, TextRange(value.length))
-    Row(
-        modifier
-            .fillMaxWidth()
-            .background(c.surface)
-            .topRule(c.line)
-            .padding(horizontal = Pane.space.s, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            "›",
-            style = Pane.type.body.copy(fontWeight = FontWeight.Bold),
-            color = if (enabled) c.accent else c.muted,
-        )
-        BasicTextField(
-            value = field,
-            onValueChange = {
-                val t = it.text.take(maxLength)
-                field = if (t == it.text) it else TextFieldValue(t, TextRange(t.length))
-                onValueChange(t)
-            },
-            modifier = Modifier.weight(1f).focusRequester(focus),
-            enabled = enabled,
-            textStyle = Pane.type.body.copy(color = c.text),
-            cursorBrush = SolidColor(c.accent),
-            maxLines = 4,
-            decorationBox = { field ->
-                Box(
-                    Modifier.heightIn(min = Pane.space.touch),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    if (value.isEmpty()) Text(placeholder, style = Pane.type.body, color = c.muted)
-                    field()
-                }
-            },
-        )
-        if (value.isNotEmpty())
-            Text("${value.length}/$maxLength", style = Pane.type.caption, color = c.muted)
-        if (onSkills != null)
-            KeyButton(
-                "/",
-                {
-                    onSkills()
-                    focus.requestFocus() // and the keyboard opens, to filter the list
-                },
-                Modifier.semantics { contentDescription = "Skills" },
-                kind = KeyKind.Quiet,
-                enabled = enabled,
-            )
-        KeyButton("⏎ send", onSend, enabled = enabled && value.isNotBlank())
     }
 }
 

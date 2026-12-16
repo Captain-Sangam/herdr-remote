@@ -2,10 +2,15 @@ package dev.herdrremote.ui
 
 import android.content.ClipDescription
 import android.os.PersistableBundle
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollScope
@@ -29,6 +34,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
@@ -44,15 +50,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -66,9 +76,10 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -76,18 +87,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.herdrremote.HerdrRemoteApp
+import dev.herdrremote.R
 import dev.herdrremote.net.Agent
 import dev.herdrremote.net.PromptOption
 import dev.herdrremote.net.PromptView
 import dev.herdrremote.net.TranscriptItem
 import dev.herdrremote.ui.theme.CodeBlock
+import dev.herdrremote.ui.theme.Composer
+import dev.herdrremote.ui.theme.InkButton
+import dev.herdrremote.ui.theme.InkDivider
+import dev.herdrremote.ui.theme.InkHeader
+import dev.herdrremote.ui.theme.InkIcon
+import dev.herdrremote.ui.theme.InkKey
+import dev.herdrremote.ui.theme.InkShape
 import dev.herdrremote.ui.theme.JetBrainsMono
 import dev.herdrremote.ui.theme.KeyButton
 import dev.herdrremote.ui.theme.KeyKind
@@ -95,16 +113,17 @@ import dev.herdrremote.ui.theme.NoteKind
 import dev.herdrremote.ui.theme.Pane
 import dev.herdrremote.ui.theme.PaneBox
 import dev.herdrremote.ui.theme.PaneField
-import dev.herdrremote.ui.theme.PaneHeader
 import dev.herdrremote.ui.theme.PaneNote
-import dev.herdrremote.ui.theme.PaneSubline
-import dev.herdrremote.ui.theme.PaneTabs
-import dev.herdrremote.ui.theme.PromptField
-import dev.herdrremote.ui.theme.StatusTag
-import dev.herdrremote.ui.theme.spinnerFrame
+import dev.herdrremote.ui.theme.Segmented
+import dev.herdrremote.ui.theme.StatePill
+import dev.herdrremote.ui.theme.animationsOff
 import dev.herdrremote.ui.theme.topRule
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
+
+/** The segments of the agent screen. */
+private const val TRANSCRIPT = 0
+private const val LIVE = 1
 
 @Composable
 fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
@@ -116,48 +135,64 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
     val skills by vm.skills.collectAsStateWithLifecycle()
     val model = vm.transcript.collectAsStateWithLifecycle().value.model
     val state by app.repository.state.collectAsStateWithLifecycle()
-    var tab by remember { mutableIntStateOf(0) }
-    var draft by remember { mutableStateOf("") }
+    var tab by rememberSaveable { mutableIntStateOf(TRANSCRIPT) }
+    var draft by rememberSaveable { mutableStateOf("") }
     val follow = remember { mutableStateOf(true) }
 
     Column(Modifier.fillMaxSize()) {
         val a = agent
-        PaneHeader(
-            listOf("~", a?.space.orEmpty(), a?.label ?: address)
-                .filter { it.isNotEmpty() }
-                .joinToString("/"),
+        InkHeader(
+            a?.label ?: address,
             onBack = onBack,
-        )
-        if (a != null)
-            PaneSubline {
-                StatusTag(a.state)
-                Text(
-                    listOf(a.app, model, a.space, a.kind.orEmpty())
-                        .filter { it.isNotEmpty() }
-                        .joinToString(" · "),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            subtitle =
+                a?.let {
+                    listOf(it.space, appName(it.app), model, it.kind.orEmpty())
+                        .filter { s -> s.isNotEmpty() }
+                        .joinToString(" · ")
+                        .ifEmpty { null }
+                },
+        ) {
+            if (a != null) StatePill(a.state, Modifier.padding(start = 6.dp, end = 10.dp))
+        }
         StaleBanner(app, state, compact = true)
         if (a == null) {
             Text(
                 "This agent is gone.",
-                Modifier.padding(Pane.space.l),
+                Modifier.padding(Pane.space.pad),
                 style = Pane.type.body,
                 color = Pane.colors.muted,
             )
             return
         }
 
+        // Live while Transcript shows: the newest page at once, then on the [reloadWait]
+        // schedule. The loop starts again when work starts or ends, when the segment changes and
+        // when the screen starts. It does not run under Live.
+        // ponytail: an idle open screen polls the whole last page (about 60 KiB) each 30 s; add an
+        // "after" cursor if that costs too much.
+        val working = a.state == "working"
+        val owner = LocalLifecycleOwner.current
+        if (tab != LIVE)
+            LaunchedEffect(address, working, tab) {
+                owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    var n = 0
+                    while (true) {
+                        vm.refresh()
+                        delay(reloadWait(working, ++n))
+                    }
+                }
+            }
+
+        Segmented(listOf("Transcript", "Live"), tab, { tab = it })
+
         val n = note
         val kind = n?.let(Texts::kind)
-        // A question opens in a sheet; a dismissed sheet leaves a bar that opens it again.
-        // Permission prompts stay inline.
+        // A question opens in a sheet over any segment; a dismissed sheet leaves a bar that opens
+        // it again. A permission prompt shows as a card in the composer's place.
         val question = a.blocked && (prompt?.kind ?: a.kind) == "question"
         var dismissed by remember(a.blocked, a.turn) { mutableStateOf(false) }
-        // An open sheet shows every note at its top, since it covers the screen. Inline, a refusal
-        // shows in the approval pane, above the keys; every other note under it.
+        // An open sheet shows every note at its top, since it covers the screen. In the card, a
+        // refusal shows above the keys; every other note shows over the transcript.
         val sheet = question && !dismissed
         val refusal =
             if (!sheet && a.blocked && prompt?.actionable == true && kind == NoteKind.Error) n
@@ -176,61 +211,65 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                     onReload = { vm.refreshPrompt() },
                 )
             }
-        if (a.blocked && !question) approval()
-        if (question && dismissed)
-            KeyButton(
-                "? Question waiting · open",
-                { dismissed = false },
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = Pane.space.s, vertical = Pane.space.xs),
-                kind = KeyKind.Plain,
-                align = Alignment.Start,
-            )
-        else if (question) PaneSheet(onDismiss = { dismissed = true }, content = approval)
         if (n != null && kind != null && refusal == null && !sheet)
-            PaneNote(n, kind, Modifier.padding(Pane.space.s))
+            PaneNote(n, kind, Modifier.padding(horizontal = Pane.space.pad, vertical = 4.dp))
 
-        PaneTabs(listOf("transcript", "live"), tab) { tab = it }
-        if (tab == 0)
+        if (tab == TRANSCRIPT)
             SensitiveClipboard {
-                Transcript(vm, a.app, a.state == "working", follow, Modifier.weight(1f))
+                Transcript(vm, a.app, working, follow, Modifier.weight(1f))
             }
         else
             Column(Modifier.weight(1f).fillMaxWidth().background(Pane.terminalBg)) {
                 LiveView(app, address, Modifier.weight(1f).fillMaxWidth())
                 Text(
                     listOfNotNull(
-                            "Live",
+                            "Read-only",
                             if (a.cols > 0 && a.rows > 0) "${a.cols} × ${a.rows}" else null,
                             "pinch to zoom",
                         )
                         .joinToString(" · "),
                     Modifier.fillMaxWidth()
                         .topRule(Pane.terminalFg.copy(alpha = 0.1f))
-                        .padding(horizontal = Pane.space.l, vertical = Pane.space.s),
+                        .padding(horizontal = Pane.space.pad, vertical = Pane.space.s),
                     style = Pane.type.caption,
                     color = Pane.terminalFg.copy(alpha = 0.75f),
                 )
             }
 
-        // A draft that starts with "/" lists the agent's skills that match, like Claude Code.
-        val query = draft.takeIf { it.startsWith("/") && ' ' !in it }?.drop(1)
-        if (query != null && !a.blocked) {
-            LaunchedEffect(Unit) { vm.loadSkills() }
-            SkillList(skills, query) { draft = "/$it " }
+        // While the agent is blocked, the decision takes the composer's place.
+        if (a.blocked) {
+            if (!question) approval()
+            else if (dismissed)
+                InkButton(
+                    "Answer question",
+                    { dismissed = false },
+                    Modifier.fillMaxWidth()
+                        .padding(horizontal = Pane.space.pad, vertical = Pane.space.s),
+                    primary = true,
+                    trailingIcon = R.drawable.ic_ink_arrow,
+                )
+            else PaneSheet(onDismiss = { dismissed = true }, content = approval)
+            return
         }
-        PromptField(
+
+        // A draft that starts with "/" lists the agent's skills that match, like Claude Code.
+        val claude = appName(a.app) == "Claude Code"
+        val query = draft.takeIf { claude && it.startsWith("/") && ' ' !in it }?.drop(1)
+        if (query != null) {
+            LaunchedEffect(Unit) { vm.loadSkills() }
+            SkillList(skills, query, onPick = { draft = "/$it " }, onClose = { draft = "" })
+        }
+        Composer(
             value = draft,
             onValueChange = { draft = it },
-            onSkills = { if (draft.isEmpty()) draft = "/" },
+            onSkills = if (claude) ({ if (draft.isEmpty()) draft = "/" }) else null,
             onSend = {
                 if (!busy) {
                     follow.value = true
                     vm.send(draft) { draft = "" }
                 }
             },
-            placeholder = if (a.blocked) "Answer the prompt first" else "Message the agent",
-            enabled = !a.blocked,
+            placeholder = "Message ${a.label}",
         )
     }
 }
@@ -497,20 +536,6 @@ fun Transcript(
     val tr by vm.transcript.collectAsStateWithLifecycle()
     val c = Pane.colors
     val list = rememberLazyListState()
-    // Live while the screen is in view: the newest page at once, then on the [reloadWait]
-    // schedule. The loop starts again when work starts or ends and when the screen starts.
-    // ponytail: an idle open screen polls the whole last page (about 60 KiB) each 30 s; add an
-    // "after" cursor if that costs too much.
-    val owner = LocalLifecycleOwner.current
-    LaunchedEffect(working) {
-        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            var n = 0
-            while (true) {
-                vm.refresh()
-                delay(reloadWait(working, ++n))
-            }
-        }
-    }
     val entries = remember(tr.items) { fold(tr.items) }
     // The open folds, by their first item.
     val open = remember { mutableStateListOf<TranscriptItem>() }
@@ -565,8 +590,8 @@ fun Transcript(
         LazyColumn(
             Modifier.fillMaxSize().scrollBar(list, c.muted) { bar },
             state = list,
-            contentPadding = PaddingValues(horizontal = Pane.space.m, vertical = Pane.space.s),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = PaddingValues(horizontal = Pane.space.pad, vertical = Pane.space.s),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
             flingBehavior = rememberMessageFling(list),
         ) {
             if (tr.nextCursor.isNotEmpty())
@@ -584,7 +609,7 @@ fun Transcript(
                         Text(
                             if (tr.loading) "Loading…" else "Load earlier",
                             style = Pane.type.label,
-                            color = c.muted,
+                            color = c.blue,
                         )
                     }
                 }
@@ -617,10 +642,13 @@ fun Transcript(
             item { Spacer(Modifier.height(1.dp)) }
         }
         if (!follow.value)
-            KeyButton(
-                "Bottom ↓",
+            InkButton(
+                "Bottom",
                 { follow.value = true },
-                Modifier.align(Alignment.BottomEnd).padding(Pane.space.m).background(c.bg),
+                Modifier.align(Alignment.BottomEnd)
+                    .padding(Pane.space.m)
+                    .background(c.surface, InkShape),
+                trailingIcon = R.drawable.ic_ink_down,
             )
     }
 }
@@ -680,7 +708,7 @@ fun Modifier.scrollBar(list: LazyListState, color: Color, alpha: () -> Float) = 
     )
 }
 
-/** A turn's folded steps: "▸ 5 steps · Bash git status". A tap opens or closes them. */
+/** A turn's folded steps: "5 steps · Bash git status". A tap opens or closes them. */
 @Composable
 fun StepsRow(steps: List<TranscriptItem>, open: Boolean, onToggle: () -> Unit) {
     val c = Pane.colors
@@ -691,19 +719,19 @@ fun StepsRow(steps: List<TranscriptItem>, open: Boolean, onToggle: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = Pane.space.touch)
-            .clickable(role = Role.Button, onClick = onToggle),
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            if (open) "  ▾" else "  ▸",
-            Modifier.width(labelWidth()),
-            style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-            color = c.muted,
+        InkIcon(
+            if (open) R.drawable.ic_ink_down else R.drawable.ic_ink_right,
+            tint = c.muted,
+            size = 16.dp,
         )
         Text(
             "$n ${if (n == 1) "step" else "steps"} · $last",
-            style = Pane.type.label,
+            style = Pane.type.caption,
             color = c.muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -712,93 +740,158 @@ fun StepsRow(steps: List<TranscriptItem>, open: Boolean, onToggle: () -> Unit) {
 }
 
 /**
- * The end of the transcript while the agent works: a spinner and the time since the last item. The
- * transcript gets a message only when it is complete, so this shows that the agent has not stopped.
+ * The end of the transcript while the agent works: the working icon and the time since the last
+ * item. The transcript gets a message only when it is complete, so this shows that the agent has
+ * not stopped.
  */
 @Composable
 fun WorkingRow(since: Long, now: () -> Long) {
     val c = Pane.colors
-    // The spinner recomposes the row each frame, so the seconds count too.
-    val frame = spinnerFrame()
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            "  $frame",
-            Modifier.width(labelWidth()),
-            style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-            color = c.blue,
+    var t by remember { mutableLongStateOf(now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            t = now()
+            delay(1000)
+        }
+    }
+    val still = animationsOff()
+    val turn = rememberInfiniteTransition(label = "working")
+    val angle by
+        turn.animateFloat(
+            0f,
+            if (still) 0f else 360f,
+            infiniteRepeatable(tween(900, easing = LinearEasing)),
+            label = "working angle",
         )
+    Row(
+        Modifier.heightIn(min = 32.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        InkIcon(R.drawable.ic_ink_working, Modifier.rotate(angle), tint = c.blue, size = 16.dp)
         Text(
-            if (since > 0) "working · ${((now() - since) / 1000).coerceAtLeast(0)} s"
-            else "working",
-            style = Pane.type.label,
+            if (since > 0) "Working · ${((t - since) / 1000).coerceAtLeast(0)} s" else "Working",
+            style = Pane.type.caption,
             color = c.muted,
         )
     }
 }
 
-/** Nine cells at the label size; sp, so it grows with the font scale. */
-@Composable private fun labelWidth() = with(LocalDensity.current) { 66.sp.toDp() }
-
 /**
- * One transcript item: "you ›" (or the sender of an agent message), "claude ›", "tool $" or "⎿" in
- * a left column, then the text.
+ * One transcript item. A message from you (or the sender of an agent message) is a tinted card; the
+ * agent's reply has its name over it. Tool steps and terminal text show as written, in mono.
  */
 @Composable
 fun TranscriptRow(it: TranscriptItem, app: String) {
     val c = Pane.colors
-    val (label, labelColor, textColor) =
-        when (if (it.kind == "text") it.role else it.kind) {
-            "terminal" -> Triple(null, c.text, c.text)
-            "user" -> Triple("${it.from.ifEmpty { "you" }} ›", c.accent, c.text)
-            "tool_call" -> Triple("tool $", c.working, c.working)
-            "tool_result" -> Triple("  ⎿", c.muted, c.muted)
-            else -> Triple("${app.ifEmpty { it.role }} ›", c.text, c.text)
-        }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (label != null)
-            Text(
-                label,
-                Modifier.width(labelWidth()),
-                style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-                color = labelColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        // A long press selects the text, for Copy.
-        SelectionContainer {
-            // Tool steps and terminal text stay as written: their marks are part of the output.
-            if (it.kind == "text" && it.role != "terminal")
-                Text(markdown(it.text, c.blue), style = Pane.type.label, color = textColor)
-            else Text(it.text, style = Pane.type.codeSmall, color = textColor)
+    val role = if (it.kind == "text") it.role else it.kind
+    // A long press selects the text, for Copy.
+    when (role) {
+        "terminal" ->
+            SelectionContainer {
+                Text(it.text, style = Pane.type.codeSmall, color = c.text)
+            }
+        "tool_call",
+        "tool_result" ->
+            SelectionContainer {
+                Text(
+                    it.text,
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(c.well)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = Pane.type.codeSmall,
+                    color = if (role == "tool_call") c.text else c.muted,
+                )
+            }
+        else -> {
+            val user = role == "user"
+            Column(
+                if (user)
+                    Modifier.padding(start = 25.dp)
+                        .fillMaxWidth()
+                        .clip(InkShape)
+                        .background(c.tint)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                else Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    if (user) it.from.ifEmpty { "You" } else appName(app).ifEmpty { it.role },
+                    Modifier.padding(bottom = 4.dp),
+                    style = Pane.type.caption.copy(fontWeight = FontWeight.SemiBold),
+                    color = c.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                SelectionContainer {
+                    Text(markdown(it.text, c.blue), style = Pane.type.body, color = c.text)
+                }
+            }
         }
     }
 }
 
-/** The agent's skills that match the [query] after the "/". A tap puts "/name " in the draft. */
+/**
+ * The agent's skills that match the [query] after the "/". A tap puts "/name " in the draft; the
+ * close key clears the "/".
+ */
 @Composable
-fun SkillList(skills: List<String>?, query: String, onPick: (String) -> Unit) {
+fun SkillList(skills: List<String>?, query: String, onPick: (String) -> Unit, onClose: () -> Unit) {
     val c = Pane.colors
     val shown = skills.orEmpty().filter { it.contains(query, ignoreCase = true) }
-    PaneBox("skills", Modifier.padding(horizontal = Pane.space.s, vertical = Pane.space.xs)) {
+    Column(
+        Modifier.padding(horizontal = Pane.space.pad)
+            .fillMaxWidth()
+            .clip(InkShape)
+            .background(c.surface)
+            .border(Pane.space.line, c.line, InkShape)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Skills",
+                style = Pane.type.label.copy(fontWeight = FontWeight.SemiBold),
+                color = c.text,
+            )
+            Text(
+                if (query.isEmpty()) "Type to filter" else "Matching names",
+                Modifier.weight(1f).padding(start = 10.dp),
+                style = Pane.type.caption,
+                color = c.muted,
+            )
+            InkKey(R.drawable.ic_ink_close, "Close skills", onClose, tint = c.muted)
+        }
+        InkDivider()
         Column(
             Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp / 3).dp)
                 .verticalScroll(rememberScrollState())
         ) {
             if (shown.isEmpty())
                 Text(
-                    if (skills == null) "Loading…" else "No skills match.",
-                    Modifier.padding(Pane.space.m),
-                    style = Pane.type.label,
+                    if (skills == null) "Loading…" else "No skills match. Try a shorter name.",
+                    Modifier.padding(14.dp),
+                    style = Pane.type.caption,
                     color = c.muted,
                 )
-            for (name in shown) Box(
-                Modifier.fillMaxWidth()
-                    .heightIn(min = Pane.space.touch)
-                    .clickable(role = Role.Button) { onPick(name) }
-                    .padding(horizontal = Pane.space.m),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text("/$name", style = Pane.type.label, color = c.accent)
+            shown.forEachIndexed { i, name ->
+                if (i > 0) InkDivider()
+                Row(
+                    Modifier.fillMaxWidth()
+                        .heightIn(min = 50.dp)
+                        .clickable(role = Role.Button) { onPick(name) }
+                        .padding(horizontal = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "/$name",
+                        Modifier.weight(1f),
+                        style = Pane.type.label,
+                        color = c.blue,
+                    )
+                    InkIcon(R.drawable.ic_ink_insert, tint = c.muted, size = 17.dp)
+                }
             }
         }
     }
