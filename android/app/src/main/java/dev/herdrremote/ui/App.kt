@@ -61,12 +61,9 @@ class AppModel : ViewModel() {
 
     /**
      * The agent of a notification that the app has not opened yet. It opens after the unlock, and
-     * after a start that runs in Create.
+     * once the user leaves Create.
      */
     var pending by mutableStateOf<String?>(null)
-
-    /** Create runs a start: leaving Create now would cancel it. */
-    var creating by mutableStateOf(false)
 
     /** The screens the user opened, with the one that shows last. */
     var stack by mutableStateOf(startStack(null))
@@ -133,10 +130,11 @@ fun push(stack: List<Screen>, s: Screen): List<Screen> =
 
 /**
  * The stack for a notification's agent: the agent with Home under it. Null while there is none, or
- * while Create runs a start, which a new stack would cancel.
+ * while Create is the top screen. A new stack would cancel a start that runs, and would leave
+ * Create without Back, which keeps its draft for the next Create.
  */
-fun openPending(pending: String?, creating: Boolean): List<Screen>? =
-    if (pending == null || creating) null else startStack(pending)
+fun openPending(pending: String?, stack: List<Screen>): List<Screen>? =
+    if (pending == null || stack.lastOrNull() is Screen.Create) null else startStack(pending)
 
 /** Back: the screen the user came from. Null at Home, where Back leaves the app. */
 fun pop(stack: List<Screen>): List<Screen>? = if (stack.size <= 1) null else stack.dropLast(1)
@@ -233,8 +231,8 @@ fun HerdrRemoteUi(app: HerdrRemoteApp, holder: SaveableStateHolder) {
                     )
                 } else {
                     // A notification's agent, once, after the unlock (this branch shows only then).
-                    LaunchedEffect(model.pending, model.creating) {
-                        openPending(model.pending, model.creating)?.let {
+                    LaunchedEffect(model.pending, model.stack) {
+                        openPending(model.pending, model.stack)?.let {
                             model.stack = it
                             model.pending = null
                         }

@@ -61,14 +61,18 @@ class NavTest {
     }
 
     @Test
-    fun aNotificationWaitsForAStartThatRuns() {
-        assertNull(openPending(null, creating = false))
+    fun aNotificationWaitsWhileCreateShows() {
+        val space = listOf(Screen.Home, Screen.SpaceDetail(web))
+        assertNull(openPending(null, space))
+        assertEquals(listOf(Screen.Home, Screen.AgentDetail("t2")), openPending("t2", space))
+        // Create, idle or with a start that runs, is left only through Back, which drops its
+        // draft: the agent opens after that.
+        val create = space + Screen.Create(web)
+        assertNull(openPending("t2", create))
         assertEquals(
             listOf(Screen.Home, Screen.AgentDetail("t2")),
-            openPending("t2", creating = false),
+            openPending("t2", pop(create)!!),
         )
-        // Leaving Create would cancel its request: the agent opens when the start ends.
-        assertNull(openPending("t2", creating = true))
     }
 
     @Test

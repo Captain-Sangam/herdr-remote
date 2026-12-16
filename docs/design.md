@@ -151,7 +151,7 @@ The app has two ways to move: the bottom bar and the drawer.
 - **Drawer:** the menu key on Home opens it. It holds the four roots, Usage limits, New tab and New space.
 - **Back:** a stack in `App.kt` (`push`, `pop`, `startStack`). Back returns to the previous screen. From a root, Back returns to Home. At Home, Back leaves the app.
 - **Reset:** pairing and Forget this Mac reset the stack to Home.
-- **Notification:** a notification opens the agent with Home under it, also when the app already runs. The agent opens after the unlock. While Create runs a start, the agent opens when the start ends.
+- **Notification:** a notification opens the agent with Home under it, also when the app already runs. The agent opens after the unlock. While Create shows, the agent opens after the user leaves Create with Back.
 - **Saved state:** each screen on the stack keeps its draft, scroll, search and folds. The stack and this state outlive a relock and a recreation of the activity (a rotation, a mode or font scale change). Pairing and Forget clear them.
 
 This diagram shows the screens that each screen opens.
