@@ -52,7 +52,7 @@ herdr-remote is an Android app that controls the Herdr.app sessions on one Mac.
 **In scope:**
 
 - QR pairing with a confirmation on the Mac.
-- The Spaces, Space and All agents views.
+- The Home, Spaces, Space and Agents screens.
 - The agent transcript for Claude Code and Codex, and terminal text for other agents.
 - A live, read-only view of the agent terminal.
 - Approve or deny for a permission prompt from Claude Code or Codex (commands and file edits).
@@ -65,9 +65,9 @@ herdr-remote is an Android app that controls the Herdr.app sessions on one Mac.
 **Out of scope:**
 
 - Keyboard input into a terminal.
-- Answers to login prompts, to Codex questions, and free-text answers to questions.
+- Answers to login prompts and to Codex questions.
 - Interrupts.
-- Start or stop of agents, spaces or tabs.
+- Stop of agents, spaces or tabs, and a start of any program other than Claude Code or Codex (FR-17).
 - Agents on remote machines that Herdr reaches over SSH.
 - An App Store or TestFlight release of the iOS app.
 - A relay server or a push service.
@@ -126,10 +126,12 @@ flowchart TD
 
 ### 6.3 Other flows
 
-- **Browse:** Spaces, then a space, then an agent. The All agents view shows blocked agents first.
-- **Watch:** on the agent screen, the Live tab shows the terminal in color, like a screen share. The user can zoom with two fingers.
-- **Read:** the Transcript tab shows the prompts and the answers. Each run of tool calls between two texts folds into one row that opens with a tap. The user scrolls up to load older pages; a fling stops at a message start. While the agent works, new items appear and the list follows them until the user scrolls up. The header shows the model.
+- **Browse:** Home lists the agents that need approval, then all spaces. Spaces, then a space, then an agent. The Agents screen groups the agents by state, with Needs approval first.
+- **Watch:** on the agent screen, the Live segment shows the terminal in color, like a screen share. The user can zoom with two fingers.
+- **Read:** the Transcript segment shows the prompts and the answers. Each run of tool calls between two texts folds into one row that opens with a tap. The user scrolls up to load older pages. A fling stops at a message start. While the agent works, new items appear and the list follows them until the user scrolls up. The header shows the model.
 - **Message:** the user types a message and taps Send. It arrives at the agent as a new prompt.
+- **Summary:** the Summary segment shows the outcome of the current turn, a pending request, the latest exchange and the activity.
+- **Start:** the user opens Create with New tab or New space, picks Claude Code or Codex and can add a first message (FR-17).
 - **Revoke:** on the Mac, the user opens the overlay and clicks **Revoke** next to the phone.
 
 ## 7. Functional requirements
@@ -141,7 +143,7 @@ flowchart TD
 | FR-3  | A pairing window lasts 120 s. One QR code pairs at most one phone.                                                                                                                                                                                                                                                                                                            |
 | FR-4  | The overlay lists the paired phones and can revoke each one. A revoke takes effect within 2 s, also for open streams.                                                                                                                                                                                                                                                         |
 | FR-5  | The app lists the Herdr spaces by name, with their agents and the status of each agent.                                                                                                                                                                                                                                                                                       |
-| FR-6  | The app has an All agents view, with blocked agents first.                                                                                                                                                                                                                                                                                                                    |
+| FR-6  | The app has an Agents screen, with blocked agents first.                                                                                                                                                                                                                                                                                                                      |
 | FR-7  | Status changes on the Mac show on the phone within 2 s.                                                                                                                                                                                                                                                                                                                       |
 | FR-8  | The app shows the transcript of a Claude Code agent, and of a Codex agent that runs with `--no-daemon`. For other agents it shows the terminal text, with a label. For a Codex in daemon mode, it also shows a hint to start Codex with `--no-daemon`. The app never guesses which transcript belongs to an agent.                                                            |
 | FR-9  | The app shows a live, colored, read-only view of the terminal of an agent.                                                                                                                                                                                                                                                                                                    |
@@ -152,7 +154,7 @@ flowchart TD
 | FR-14 | Background watching is optional. When it is on, the phone shows one notification for each blocked episode and one when an agent finishes. A blocked alert shows the prompt and has Approve and Deny. Watching starts again after a reboot, and after an app update at the latest when the app opens.                                                                          |
 | FR-15 | The phone connects over the LAN or over Tailscale, with the same pairing.                                                                                                                                                                                                                                                                                                     |
 | FR-17 | The user can start Claude Code or Codex from the phone: in a new tab of a local space, or in a new space for a folder from Herdr's recent list, with an optional first message. The first message cannot start with "-". A retry never makes a second tab.                                                                                                                    |
-| FR-16 | On Android, the Spaces header opens a panel with Claude Code and Codex usage, and a manual Refresh key. The windows are named like the Claude Code `/usage` screen ("Current session", "Current week"), and each shows the time left to its reset ("Resets in 2 h 14 min").                                                                                                   |
+| FR-16 | On Android, the usage key on a root screen, the drawer and Settings open the Usage limits screen. It shows Claude Code and Codex usage, with a manual Refresh key. The windows are named like the Claude Code `/usage` screen ("Current session", "Current week"), and each shows the time left to its reset ("Resets in 2 h 14 min").                                        |
 
 ## 8. Security and privacy requirements
 

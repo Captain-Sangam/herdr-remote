@@ -193,7 +193,7 @@ The product is done when these 13 criteria pass on the emulator and on a real ph
 
 ### Status on 2026-11-10
 
-The phone is a Samsung S26 (SM-S942B), Android 17, 3-button navigation, dark mode, font scale 0.9. It runs the latest APK, paired as `SM-S942B`, with "Notify me" on.
+The phone is a Samsung S26 (SM-S942B), Android 17, 3-button navigation, dark mode, font scale 0.9. It runs the latest APK, paired as `SM-S942B`, with "Notify me" on. This status is from the Pane design. The alerts switch is "Agent alerts" in Ink.
 
 | Check                                                                                                                                             | Result |
 | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
@@ -212,6 +212,23 @@ The phone is a Samsung S26 (SM-S942B), Android 17, 3-button navigation, dark mod
 | Wi-Fi off: the app connects over Tailscale.                                                                                                       | Pass   |
 | After a Mac reboot, the LaunchAgent runs, and `audit.log` holds no secrets or content. See [operations](operations.md#checks-after-a-mac-reboot). | Open   |
 | The screens in light mode, by eye. Screenshots now work for this check.                                                                           | Open   |
+
+### Status on 2026-12-16
+
+The Ink build at `1f1d76f`, on the same phone over `adb`, with probe agents (council task `ink-redesign`).
+
+| Check                                                                                                                                   | Result      |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| Home, the drawer, Spaces with a search, space detail, and Agents with folds and a star. Back from space detail, Spaces and Agents.      | Pass        |
+| Usage limits: open, Refresh, the folds.                                                                                                 | Pass        |
+| Create: the drop-downs, and New tab with Claude Code.                                                                                   | Pass        |
+| Approve and Deny on the decision card, with their notes. A question with one choice and with check boxes.                               | Pass        |
+| Transcript, Live, Summary and the skill list with the keyboard open.                                                                    | Pass        |
+| A notification while the app runs: from Settings, from another agent screen, and from Create.                                           | Pass        |
+| A recreation (a dark mode change) keeps the screen and the draft.                                                                       | Pass        |
+| The working icon turns on Spaces, Agents and the agent screen.                                                                          | Pass        |
+| Home, Spaces, Agents, the decision card, Summary, Usage limits, Create and Settings, in light and dark mode, at font scale 0.9 and 1.3. | Pass        |
+| The "Hub not connected" banner, the alerts on the lock screen, the lock after 5 minutes away, TalkBack.                                 | Not checked |
 
 ### Ink screen checks
 
