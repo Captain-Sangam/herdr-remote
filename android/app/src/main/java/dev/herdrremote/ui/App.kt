@@ -38,13 +38,13 @@ import dev.herdrremote.R
 import dev.herdrremote.net.Space
 import dev.herdrremote.ui.theme.BottomBar
 import dev.herdrremote.ui.theme.Destination
+import dev.herdrremote.ui.theme.Ink
 import dev.herdrremote.ui.theme.InkButton
 import dev.herdrremote.ui.theme.InkDrawer
 import dev.herdrremote.ui.theme.InkKey
+import dev.herdrremote.ui.theme.InkNote
+import dev.herdrremote.ui.theme.InkTheme
 import dev.herdrremote.ui.theme.NoteKind
-import dev.herdrremote.ui.theme.Pane
-import dev.herdrremote.ui.theme.PaneNote
-import dev.herdrremote.ui.theme.PaneTheme
 import kotlinx.coroutines.launch
 
 sealed class Screen {
@@ -115,19 +115,19 @@ private val DRAWER_TARGETS =
     ROOTS + listOf(Screen.Usage, Screen.Create(), Screen.Create(newSpace = true))
 
 /** The Ink design system: ui/theme and docs/design.md. */
-@Composable fun HerdrRemoteTheme(content: @Composable () -> Unit) = PaneTheme(content = content)
+@Composable fun HerdrRemoteTheme(content: @Composable () -> Unit) = InkTheme(content = content)
 
 /** No agent data here (SR-11): only the app's name and the Unlock key. */
 @Composable
 fun LockedScreen(note: String?, onUnlock: () -> Unit) {
     HerdrRemoteTheme {
-        val c = Pane.colors
+        val c = Ink.colors
         Surface(Modifier.fillMaxSize()) {
             // Top-aligned: the system fingerprint sheet covers the lower half.
             Column(
                 Modifier.fillMaxSize()
                     .safeDrawingPadding()
-                    .padding(top = 88.dp, start = Pane.space.xl, end = Pane.space.xl),
+                    .padding(top = 88.dp, start = Ink.space.xl, end = Ink.space.xl),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -145,15 +145,15 @@ fun LockedScreen(note: String?, onUnlock: () -> Unit) {
                         Modifier.requiredSize(126.dp),
                     )
                 }
-                Text("Herdr Remote", style = Pane.type.head, color = c.text)
+                Text("Herdr Remote", style = Ink.type.head, color = c.text)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(painterResource(R.drawable.ic_lock), null, Modifier.size(16.dp), c.muted)
-                    Text("Locked", style = Pane.type.label, color = c.muted)
+                    Text("Locked", style = Ink.type.label, color = c.muted)
                 }
-                if (note != null) PaneNote(note, NoteKind.Error)
+                if (note != null) InkNote(note, NoteKind.Error)
                 InkButton(
                     "Unlock",
                     onUnlock,
@@ -203,7 +203,7 @@ fun HerdrRemoteUi(app: HerdrRemoteApp, initialAddress: String? = null) {
                                 R.drawable.ic_ink_add,
                                 if (newSpace) "New space" else "New tab",
                                 { go(Screen.Create(newSpace = newSpace)) },
-                                tint = Pane.colors.accent,
+                                tint = Ink.colors.accent,
                             )
                         }
                     InkDrawer(

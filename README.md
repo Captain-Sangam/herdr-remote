@@ -21,7 +21,7 @@ herdr-remote is an independent project. It is not made by, or affiliated with, t
   </tr>
 </table>
 
-These are screens from the Pane design, rendered from [`design/viewer.html`](design/viewer.html). Real screenshots of the app are allowed ([ADR 0024](docs/adr/0024-allow-screenshots.md)).
+These are screens from the Pane design, rendered from [`design/viewer.html`](design/viewer.html). The Android app now uses the Ink design ([design](docs/design.md)). Real screenshots of the app are allowed ([ADR 0024](docs/adr/0024-allow-screenshots.md)).
 
 ## Prerequisites
 

@@ -15,7 +15,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 import dev.herdrremote.HerdrRemoteApp
 import dev.herdrremote.net.HerdrApi
-import dev.herdrremote.ui.theme.Pane
+import dev.herdrremote.ui.theme.Ink
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
@@ -189,7 +189,7 @@ fun LiveView(app: HerdrRemoteApp, address: String, modifier: Modifier = Modifier
         factory = { context ->
             WebView(context).apply {
                 // The terminal colour before live.html paints, not white.
-                setBackgroundColor(Pane.terminalBg.toArgb())
+                setBackgroundColor(Ink.terminalBg.toArgb())
                 settings.javaScriptEnabled = true
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false

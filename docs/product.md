@@ -6,7 +6,7 @@
 - **Architecture:** [`architecture.md`](architecture.md). The decisions are in [`adr/`](README.md#decisions-adr).
 - **Technical design (history):** [`history/technical-design.md`](history/technical-design.md).
 - **Design debate (history):** [`history/debate.md`](history/debate.md).
-- **Design system:** [`design.md`](design.md) (Pane).
+- **Design system:** [`design.md`](design.md) (Ink on Android, Pane on iOS).
 
 ## 1. Summary
 

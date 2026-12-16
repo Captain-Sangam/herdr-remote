@@ -50,6 +50,7 @@ import dev.herdrremote.ui.theme.ConnectionBanner
 import dev.herdrremote.ui.theme.FoldHeading
 import dev.herdrremote.ui.theme.FolderSlot
 import dev.herdrremote.ui.theme.Hub
+import dev.herdrremote.ui.theme.Ink
 import dev.herdrremote.ui.theme.InkButton
 import dev.herdrremote.ui.theme.InkDivider
 import dev.herdrremote.ui.theme.InkField
@@ -57,10 +58,9 @@ import dev.herdrremote.ui.theme.InkGroup
 import dev.herdrremote.ui.theme.InkHeader
 import dev.herdrremote.ui.theme.InkIcon
 import dev.herdrremote.ui.theme.InkKey
+import dev.herdrremote.ui.theme.InkNote
 import dev.herdrremote.ui.theme.InkRow
 import dev.herdrremote.ui.theme.NoteKind
-import dev.herdrremote.ui.theme.Pane
-import dev.herdrremote.ui.theme.PaneNote
 import dev.herdrremote.ui.theme.SearchField
 import dev.herdrremote.ui.theme.SectionHeading
 import dev.herdrremote.ui.theme.Segmented
@@ -235,8 +235,8 @@ fun StaleBanner(app: HerdrRemoteApp, state: AgentsState, compact: Boolean = fals
         connecting = false,
         modifier =
             Modifier.padding(
-                start = if (compact) Pane.space.pad else 0.dp,
-                end = if (compact) Pane.space.pad else 0.dp,
+                start = if (compact) Ink.space.pad else 0.dp,
+                end = if (compact) Ink.space.pad else 0.dp,
                 bottom = if (compact) 6.dp else 16.dp,
                 top = 4.dp,
             ),
@@ -251,7 +251,7 @@ fun StaleBanner(app: HerdrRemoteApp, state: AgentsState, compact: Boolean = fals
 fun Connecting(app: HerdrRemoteApp, error: String? = null) {
     ConnectionBanner(
         connecting = true,
-        modifier = Modifier.padding(horizontal = Pane.space.pad, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = Ink.space.pad, vertical = 4.dp),
         log = app.store.endpoints.map { "${endpointKind(it)} · $it" },
         error = error,
     )
@@ -260,21 +260,21 @@ fun Connecting(app: HerdrRemoteApp, error: String? = null) {
 /** A centred empty state: a blue icon and muted words. */
 @Composable
 fun EmptyNote(text: String, icon: Int? = null) {
-    val c = Pane.colors
+    val c = Ink.colors
     Column(
         Modifier.fillMaxWidth().padding(vertical = 30.dp, horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (icon != null) InkIcon(icon, tint = c.blue, size = 32.dp)
-        Text(text, style = Pane.type.body, color = c.muted, textAlign = TextAlign.Center)
+        Text(text, style = Ink.type.body, color = c.muted, textAlign = TextAlign.Center)
     }
 }
 
 /** "4 agents · 1 waiting", the state in its own colour and weight. */
 @Composable
 fun spaceMeta(agents: List<Agent>): AnnotatedString {
-    val c = Pane.colors
+    val c = Ink.colors
     return buildAnnotatedString {
         append(agentCount(agents.size))
         spaceState(agents)?.let { (s, words) ->
@@ -326,7 +326,7 @@ internal fun HomeScreen(
         Column(
             Modifier.weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Pane.space.pad)
+                .padding(horizontal = Ink.space.pad)
                 .padding(bottom = 18.dp)
         ) {
             StaleBanner(app, state)
@@ -346,7 +346,7 @@ internal fun HomeScreen(
                         )
                     }
                 if (load.error != null && load.spaces.isEmpty())
-                    PaneNote(
+                    InkNote(
                         "Could not load spaces: ${load.error}",
                         NoteKind.Error,
                         Modifier.padding(top = 12.dp),
@@ -373,7 +373,7 @@ internal fun SpacesScreen(
     onAgent: (String) -> Unit,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     val state by app.repository.state.collectAsStateWithLifecycle()
     val load = rememberSpaces(app)
     val loading = !load.loaded && state.updatedAt == 0L
@@ -393,7 +393,7 @@ internal fun SpacesScreen(
         Column(
             Modifier.weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Pane.space.pad)
+                .padding(horizontal = Ink.space.pad)
                 .padding(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -405,7 +405,7 @@ internal fun SpacesScreen(
                 Modifier.padding(bottom = 8.dp),
             )
             if (load.error != null && load.spaces.isEmpty())
-                PaneNote("Could not load spaces: ${load.error}", NoteKind.Error)
+                InkNote("Could not load spaces: ${load.error}", NoteKind.Error)
             if (tree.isEmpty())
                 EmptyNote(
                     if (query.isBlank()) "No spaces yet." else "No matches. Try a different name."
@@ -427,10 +427,10 @@ internal fun SpacesScreen(
                             ) {
                                 FolderSlot(fill = c.blue, edge = c.blue, size = 23.dp)
                                 Column(Modifier.weight(1f)) {
-                                    Text(sp.name, style = Pane.type.title, color = c.text)
+                                    Text(sp.name, style = Ink.type.title, color = c.text)
                                     Text(
                                         spaceMeta(sp.agents),
-                                        style = Pane.type.caption,
+                                        style = Ink.type.caption,
                                         color = c.muted,
                                     )
                                 }
@@ -501,13 +501,13 @@ fun SpaceScreen(
                     R.drawable.ic_ink_add,
                     "New tab",
                     { onNewTab(current) },
-                    tint = Pane.colors.accent,
+                    tint = Ink.colors.accent,
                 )
         }
         Column(
             Modifier.weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Pane.space.pad)
+                .padding(horizontal = Ink.space.pad)
                 .padding(bottom = 18.dp)
         ) {
             StaleBanner(app, state)
@@ -543,7 +543,7 @@ fun AllAgentsScreen(
     onAgent: (String) -> Unit,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     val state by app.repository.state.collectAsStateWithLifecycle()
     val loading = state.agents.isEmpty() && state.updatedAt == 0L
     var query by rememberSaveable { mutableStateOf("") }
@@ -558,7 +558,7 @@ fun AllAgentsScreen(
         Column(
             Modifier.weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Pane.space.pad)
+                .padding(horizontal = Ink.space.pad)
                 .padding(bottom = 18.dp)
         ) {
             StaleBanner(app, state)
@@ -641,7 +641,7 @@ fun CreateScreen(
     onBack: () -> Unit,
     onStarted: () -> Unit,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     val scope = rememberCoroutineScope()
     var newSpace by rememberSaveable { mutableStateOf(initialNewSpace) }
     var space by remember { mutableStateOf(initialSpace) }
@@ -681,7 +681,7 @@ fun CreateScreen(
         Column(
             Modifier.weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Pane.space.pad)
+                .padding(horizontal = Ink.space.pad)
                 .padding(top = 12.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -690,11 +690,11 @@ fun CreateScreen(
                 if (newSpace) {
                     val list = recent
                     when {
-                        list == null -> Text("Loading…", style = Pane.type.label, color = c.muted)
+                        list == null -> Text("Loading…", style = Ink.type.label, color = c.muted)
                         list.isEmpty() ->
                             Text(
                                 "Herdr has no recent folders.",
-                                style = Pane.type.body,
+                                style = Ink.type.body,
                                 color = c.muted,
                             )
                         else ->
@@ -712,12 +712,12 @@ fun CreateScreen(
                     val spaces = load.spaces.filter(::canLaunch)
                     when {
                         !load.loaded && load.error == null ->
-                            Text("Loading…", style = Pane.type.label, color = c.muted)
+                            Text("Loading…", style = Ink.type.label, color = c.muted)
                         spaces.isEmpty() ->
                             Text(
                                 load.error?.let { "Could not load spaces: $it" }
                                     ?: "No spaces yet.",
-                                style = Pane.type.body,
+                                style = Ink.type.body,
                                 color = c.muted,
                             )
                         else ->
@@ -734,7 +734,7 @@ fun CreateScreen(
                 Text(
                     if (newSpace) "The new space uses the folder name."
                     else "The new tab uses the folder for this space.",
-                    style = Pane.type.caption,
+                    style = Ink.type.caption,
                     color = c.muted,
                 )
             }
@@ -754,7 +754,7 @@ fun CreateScreen(
                 hint = "(optional)",
                 enabled = !busy,
             )
-            note?.let { PaneNote(it, Texts.kind(it)) }
+            note?.let { InkNote(it, Texts.kind(it)) }
             InkButton(
                 if (busy) "Starting…" else if (newSpace) "Create space" else "Create tab",
                 {
@@ -803,6 +803,6 @@ fun CreateScreen(
 private fun FieldLabel(text: String) =
     Text(
         text,
-        style = Pane.type.label.copy(fontWeight = FontWeight.SemiBold),
-        color = Pane.colors.text,
+        style = Ink.type.label.copy(fontWeight = FontWeight.SemiBold),
+        color = Ink.colors.text,
     )

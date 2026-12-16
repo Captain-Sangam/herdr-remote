@@ -41,12 +41,12 @@ import dev.herdrremote.HerdrRemoteApp
 import dev.herdrremote.R
 import dev.herdrremote.net.UsageResponse
 import dev.herdrremote.net.UsageWindow
+import dev.herdrremote.ui.theme.Ink
 import dev.herdrremote.ui.theme.InkDivider
 import dev.herdrremote.ui.theme.InkGroup
 import dev.herdrremote.ui.theme.InkHeader
 import dev.herdrremote.ui.theme.InkIcon
 import dev.herdrremote.ui.theme.InkKey
-import dev.herdrremote.ui.theme.Pane
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.Instant
@@ -147,10 +147,10 @@ private fun UsageStatus.signal(): Color =
     when (this) {
         UsageStatus.Near,
         UsageStatus.Stale,
-        UsageStatus.Reset -> Pane.colors.warn
-        UsageStatus.Reached -> Pane.colors.danger
-        UsageStatus.Missing -> Pane.colors.muted
-        UsageStatus.Normal -> Pane.colors.text
+        UsageStatus.Reset -> Ink.colors.warn
+        UsageStatus.Reached -> Ink.colors.danger
+        UsageStatus.Missing -> Ink.colors.muted
+        UsageStatus.Normal -> Ink.colors.text
     }
 
 private fun UsageStatus.icon(): Int =
@@ -166,7 +166,7 @@ private fun UsageStatus.icon(): Int =
 internal fun UsageKey(usage: SpacesUsage, onClick: () -> Unit) {
     val status = usage.status
     Box(
-        Modifier.size(Pane.space.touch)
+        Modifier.size(Ink.space.touch)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
@@ -175,7 +175,7 @@ internal fun UsageKey(usage: SpacesUsage, onClick: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        InkIcon(R.drawable.ic_ink_gauge, tint = Pane.colors.text, size = 22.dp)
+        InkIcon(R.drawable.ic_ink_gauge, tint = Ink.colors.text, size = 22.dp)
         if (status != UsageStatus.Normal)
             Box(
                 Modifier.align(Alignment.TopEnd)
@@ -197,7 +197,7 @@ internal fun UsageScreen(usage: SpacesUsage, onBack: () -> Unit) {
         usage.show()
         onDispose { usage.dismiss() }
     }
-    val c = Pane.colors
+    val c = Ink.colors
     val response = usage.response
     val latest = response.usageSources().filterNotNull().maxOfOrNull { it.asOf }
     var closed by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -223,7 +223,7 @@ internal fun UsageScreen(usage: SpacesUsage, onBack: () -> Unit) {
         Column(
             Modifier.weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Pane.space.pad)
+                .padding(horizontal = Ink.space.pad)
                 .padding(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -247,12 +247,12 @@ internal fun UsageScreen(usage: SpacesUsage, onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             InkIcon(R.drawable.ic_ink_command, tint = c.blue)
-                            Text(name, style = Pane.type.title, color = c.text)
+                            Text(name, style = Ink.type.title, color = c.text)
                             val plan = source?.plan?.takeIf { it.isNotBlank() }
                             Text(
                                 plan?.replaceFirstChar { it.titlecase(Locale.ROOT) }.orEmpty(),
                                 Modifier.weight(1f),
-                                style = Pane.type.caption,
+                                style = Ink.type.caption,
                                 color = c.muted,
                             )
                             InkIcon(
@@ -276,7 +276,7 @@ internal fun UsageScreen(usage: SpacesUsage, onBack: () -> Unit) {
                                                 UsageFlag(UsageStatus.Stale)
                                             Text(
                                                 readAge(source.asOf, usage.now),
-                                                style = Pane.type.caption,
+                                                style = Ink.type.caption,
                                                 color = c.muted,
                                             )
                                         }
@@ -291,7 +291,7 @@ internal fun UsageScreen(usage: SpacesUsage, onBack: () -> Unit) {
             Text(
                 "Claude Code updates limits only during a session.",
                 Modifier.padding(top = 4.dp),
-                style = Pane.type.caption,
+                style = Ink.type.caption,
                 color = c.muted,
             )
         }
@@ -300,7 +300,7 @@ internal fun UsageScreen(usage: SpacesUsage, onBack: () -> Unit) {
 
 @Composable
 private fun UsageMeter(window: UsageWindow, asOf: Long, now: Long) {
-    val c = Pane.colors
+    val c = Ink.colors
     val status = usageWindowStatus(window, asOf, now)
     val high = status == UsageStatus.Near || status == UsageStatus.Reached
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -312,17 +312,17 @@ private fun UsageMeter(window: UsageWindow, asOf: Long, now: Long) {
             Text(
                 usageWindowName(window.name),
                 Modifier.weight(1f),
-                style = Pane.type.body,
+                style = Ink.type.body,
                 color = c.text,
             )
             if (status == UsageStatus.Reset) {
-                Text("Reset", style = Pane.type.body, color = c.muted)
+                Text("Reset", style = Ink.type.body, color = c.muted)
             } else {
                 val percent = formatPercent(window.usedPercent)
                 val previous = if (status == UsageStatus.Stale) "Last read " else ""
                 Text(
                     "$previous${percent}% used",
-                    style = Pane.type.body.copy(fontWeight = FontWeight.SemiBold),
+                    style = Ink.type.body.copy(fontWeight = FontWeight.SemiBold),
                     color =
                         when {
                             status == UsageStatus.Stale -> c.muted
@@ -357,7 +357,7 @@ private fun UsageMeter(window: UsageWindow, asOf: Long, now: Long) {
             UsageFlag(status)
         Text(
             usageResetLine(status, window.resetsAt, now),
-            style = Pane.type.caption,
+            style = Ink.type.caption,
             color = c.muted,
         )
     }
@@ -374,11 +374,11 @@ private fun UsageFlag(status: UsageStatus, text: String = status.label) {
         Text(
             text,
             style =
-                Pane.type.caption.copy(
+                Ink.type.caption.copy(
                     fontWeight =
                         if (status == UsageStatus.Reached) FontWeight.Bold else FontWeight.Medium
                 ),
-            color = if (status == UsageStatus.Missing) Pane.colors.muted else Pane.colors.text,
+            color = if (status == UsageStatus.Missing) Ink.colors.muted else Ink.colors.text,
         )
     }
 }

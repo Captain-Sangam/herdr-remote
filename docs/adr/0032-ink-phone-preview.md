@@ -21,4 +21,9 @@ Use [19 Ink](../../design/ink.html) as the reference for the phone redesign.
 ## Consequences
 
 The preview runs in a browser with sample data. It simulates hub connections and terminal commands.
-The current apps still use [Pane](../design.md). The launch rules in [ADR 0031](0031-tabs-and-spaces-from-the-phone.md) still apply.
+
+The Android app uses Ink since 2026-12-16 ([design](../design.md)). The iOS app still uses Pane.
+
+- The app builds Ink from data that it already loads. The daemon and the API did not change.
+- The app has no Terminal option and no shell screen, because the launch rules in [ADR 0031](0031-tabs-and-spaces-from-the-phone.md) still apply.
+- The known differences from the prototype are in [design](../design.md#12-known-differences-from-the-prototype).

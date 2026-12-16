@@ -1,5 +1,6 @@
 package dev.herdrremote.ui.theme
 
+import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -9,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,12 +56,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -117,7 +123,7 @@ fun stateName(state: String): String =
 /** A state as Ink draws it: its icon and its word, in the colour and weight of the state. */
 @Composable
 fun StatePill(state: String, modifier: Modifier = Modifier, small: Boolean = false) {
-    val c = Pane.colors
+    val c = Ink.colors
     Row(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -126,7 +132,7 @@ fun StatePill(state: String, modifier: Modifier = Modifier, small: Boolean = fal
         InkIcon(stateIcon(state), tint = c.statusIcon(state), size = if (small) 14.dp else 15.dp)
         Text(
             stateName(state),
-            style = Pane.type.caption.copy(fontWeight = statusWeight(state)),
+            style = Ink.type.caption.copy(fontWeight = statusWeight(state)),
             color = c.status(state),
             maxLines = 1,
         )
@@ -146,7 +152,7 @@ fun InkKey(
 ) {
     Box(
         modifier
-            .size(Pane.space.touch)
+            .size(Ink.space.touch)
             .clip(CircleShape)
             .alpha(if (enabled) 1f else 0.45f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -181,7 +187,7 @@ fun InkHeader(
     backEnabled: Boolean = true,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     val detail = onBack != null
     Row(
         Modifier.fillMaxWidth()
@@ -201,7 +207,7 @@ fun InkHeader(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 title,
-                style = if (detail) Pane.type.head else Pane.type.display,
+                style = if (detail) Ink.type.head else Ink.type.display,
                 color = c.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -209,7 +215,7 @@ fun InkHeader(
             if (subtitle != null)
                 Text(
                     subtitle,
-                    style = Pane.type.caption,
+                    style = Ink.type.caption,
                     color = c.muted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -223,7 +229,7 @@ fun InkHeader(
 /** "Hub connected" with a blue dot; "Hub · Offline" with a ring; "Hub · Connecting". */
 @Composable
 fun HubLine(hub: Hub) {
-    val c = Pane.colors
+    val c = Ink.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -242,7 +248,7 @@ fun HubLine(hub: Hub) {
                 Hub.Offline -> "Hub · Offline"
                 Hub.Connecting -> "Hub · Connecting"
             },
-            style = Pane.type.caption,
+            style = Ink.type.caption,
             color = c.muted,
         )
     }
@@ -256,13 +262,13 @@ fun SectionHeading(
     modifier: Modifier = Modifier,
     accent: Boolean = false,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     Row(
         modifier.fillMaxWidth().heightIn(min = 32.dp).padding(top = 12.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = Pane.type.title, color = if (accent) c.blue else c.text)
+        Text(title, style = Ink.type.title, color = if (accent) c.blue else c.text)
         if (count != null)
             Text(
                 "$count",
@@ -272,7 +278,7 @@ fun SectionHeading(
                         .padding(horizontal = 7.dp, vertical = 1.dp)
                 else Modifier,
                 style =
-                    Pane.type.caption.copy(
+                    Ink.type.caption.copy(
                         fontWeight =
                             if (accent && count > 0) FontWeight.SemiBold else FontWeight.Medium
                     ),
@@ -285,16 +291,16 @@ fun SectionHeading(
 @Composable
 fun InkGroup(
     modifier: Modifier = Modifier,
-    padding: Dp = Pane.space.pad,
+    padding: Dp = Ink.space.pad,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     Column(
         modifier
             .fillMaxWidth()
             .clip(InkShape)
             .background(c.surface)
-            .then(if (c.isDark) Modifier else Modifier.border(Pane.space.line, c.line, InkShape))
+            .then(if (c.isDark) Modifier else Modifier.border(Ink.space.line, c.line, InkShape))
             .padding(horizontal = padding),
         content = content,
     )
@@ -307,8 +313,8 @@ fun InkDivider(modifier: Modifier = Modifier, inset: Dp = 0.dp) =
         modifier
             .fillMaxWidth()
             .padding(start = inset)
-            .height(Pane.space.line)
-            .background(Pane.colors.line)
+            .height(Ink.space.line)
+            .background(Ink.colors.line)
     )
 
 /** The chevron at the end of a row that opens a screen. */
@@ -317,7 +323,7 @@ fun Chevron() =
     InkIcon(
         R.drawable.ic_ink_right,
         Modifier.alpha(0.75f).clearAndSetSemantics {},
-        tint = Pane.colors.muted,
+        tint = Ink.colors.muted,
         size = 18.dp,
     )
 
@@ -338,7 +344,7 @@ fun InkRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = { Chevron() },
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     Row(
         modifier
             .fillMaxWidth()
@@ -357,7 +363,7 @@ fun InkRow(
                 Text(
                     title,
                     Modifier.weight(1f, fill = false),
-                    style = Pane.type.title.copy(fontWeight = titleWeight),
+                    style = Ink.type.title.copy(fontWeight = titleWeight),
                     color = c.text,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -366,7 +372,7 @@ fun InkRow(
                     Text(
                         suffix,
                         Modifier.padding(bottom = 1.dp),
-                        style = Pane.type.caption,
+                        style = Ink.type.caption,
                         color = c.muted,
                         maxLines = 1,
                     )
@@ -375,7 +381,7 @@ fun InkRow(
                 Text(
                     if (meta is AnnotatedString) meta else AnnotatedString(meta.toString()),
                     Modifier.padding(top = 3.dp),
-                    style = Pane.type.caption,
+                    style = Ink.type.caption,
                     color = c.muted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -384,7 +390,7 @@ fun InkRow(
                 Text(
                     sub,
                     Modifier.padding(top = 3.dp),
-                    style = Pane.type.caption,
+                    style = Ink.type.caption,
                     color = c.muted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -397,7 +403,7 @@ fun InkRow(
 /** A 40 dp slot at the start of a row. A request slot is blue on pale. */
 @Composable
 fun Slot(@DrawableRes icon: Int, request: Boolean = false) {
-    val c = Pane.colors
+    val c = Ink.colors
     Box(
         Modifier.size(40.dp)
             .then(
@@ -412,7 +418,7 @@ fun Slot(@DrawableRes icon: Int, request: Boolean = false) {
 
 /** A folder slot: tinted inside, drawn in the accent colour. */
 @Composable
-fun FolderSlot(fill: Color = Pane.colors.tint, edge: Color = Pane.colors.accent, size: Dp = 24.dp) {
+fun FolderSlot(fill: Color = Ink.colors.tint, edge: Color = Ink.colors.accent, size: Dp = 24.dp) {
     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
         InkIcon(R.drawable.ic_ink_folder_fill, tint = fill, size = size)
         InkIcon(R.drawable.ic_ink_folder, tint = edge, size = size)
@@ -428,11 +434,11 @@ fun Segmented(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = Pane.space.pad, vertical = 4.dp)
+            .padding(horizontal = Ink.space.pad, vertical = 4.dp)
             .clip(InkShape)
             .background(c.well)
             .padding(4.dp),
@@ -442,8 +448,8 @@ fun Segmented(
             val on = i == selected
             Box(
                 Modifier.weight(1f)
-                    .heightIn(min = Pane.space.touch)
-                    .clip(RoundedCornerShape(Pane.space.radius - 3.dp))
+                    .heightIn(min = Ink.space.touch)
+                    .clip(RoundedCornerShape(Ink.space.radius - 3.dp))
                     .then(
                         if (on)
                             Modifier.background(c.surface)
@@ -451,9 +457,9 @@ fun Segmented(
                                     if (c.isDark) Modifier
                                     else
                                         Modifier.border(
-                                            Pane.space.line,
+                                            Ink.space.line,
                                             c.line,
-                                            RoundedCornerShape(Pane.space.radius - 3.dp),
+                                            RoundedCornerShape(Ink.space.radius - 3.dp),
                                         )
                                 )
                         else Modifier
@@ -469,7 +475,7 @@ fun Segmented(
                 Text(
                     label,
                     style =
-                        Pane.type.label.copy(
+                        Ink.type.label.copy(
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium
                         ),
                     color = if (on) c.accent else c.muted,
@@ -491,7 +497,7 @@ fun BottomBar(
     onSelect: (Int) -> Unit,
     badges: Map<Int, Int> = emptyMap(),
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     Column(Modifier.fillMaxWidth().background(c.bg)) {
         InkDivider()
         Row(Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = 6.dp, bottom = 2.dp)) {
@@ -523,7 +529,7 @@ fun BottomBar(
                                     .background(c.blue)
                                     .padding(horizontal = 4.dp)
                                     .clearAndSetSemantics {},
-                                style = Pane.type.caption.copy(fontWeight = FontWeight.Bold),
+                                style = Ink.type.caption.copy(fontWeight = FontWeight.Bold),
                                 color = c.bg,
                                 textAlign = TextAlign.Center,
                             )
@@ -531,7 +537,7 @@ fun BottomBar(
                     Text(
                         d.label,
                         style =
-                            Pane.type.caption.copy(
+                            Ink.type.caption.copy(
                                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium
                             ),
                         color = color,
@@ -556,7 +562,7 @@ fun InkDrawer(
     onClose: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     ModalNavigationDrawer(
         drawerState = state,
         gesturesEnabled = state.isOpen,
@@ -580,14 +586,14 @@ fun InkDrawer(
                         Text(
                             "Herdr Remote",
                             Modifier.weight(1f),
-                            style = Pane.type.head,
+                            style = Ink.type.head,
                             color = c.text,
                         )
                         InkKey(R.drawable.ic_ink_close, "Close menu", onClose, tint = c.text)
                     }
                     items.forEachIndexed { i, d ->
                         NavigationDrawerItem(
-                            label = { Text(d.label, style = Pane.type.body) },
+                            label = { Text(d.label, style = Ink.type.body) },
                             icon = { InkIcon(d.icon) },
                             selected = i == current,
                             onClick = { onPick(i) },
@@ -623,19 +629,19 @@ fun InkButton(
     @DrawableRes trailingIcon: Int? = null,
     bold: Boolean = false,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     val fg = if (primary) c.onAccent else c.text
     Row(
         modifier
-            .heightIn(min = Pane.space.touch)
+            .heightIn(min = Ink.space.touch)
             .alpha(if (enabled) 1f else 0.45f)
             .clip(InkShape)
             .then(
                 if (primary) Modifier.background(c.accent)
-                else Modifier.border(Pane.space.line, c.line, InkShape)
+                else Modifier.border(Ink.space.line, c.line, InkShape)
             )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = Pane.space.pad, vertical = 6.dp),
+            .padding(horizontal = Ink.space.pad, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -643,7 +649,7 @@ fun InkButton(
         Text(
             label,
             style =
-                Pane.type.label.copy(
+                Ink.type.label.copy(
                     fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold
                 ),
             color = fg,
@@ -661,14 +667,14 @@ fun SearchField(
     placeholder: String,
     modifier: Modifier = Modifier,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = Pane.space.touch)
+            .heightIn(min = Ink.space.touch)
             .clip(InkShape)
             .background(c.surface)
-            .border(Pane.space.line, c.line, InkShape)
+            .border(Ink.space.line, c.line, InkShape)
             .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -678,7 +684,7 @@ fun SearchField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.weight(1f).semantics { contentDescription = placeholder },
-            textStyle = Pane.type.body.copy(color = c.text),
+            textStyle = Ink.type.body.copy(color = c.text),
             cursorBrush = SolidColor(c.accent),
             singleLine = true,
             decorationBox = { field ->
@@ -686,7 +692,7 @@ fun SearchField(
                     if (value.isEmpty())
                         Text(
                             placeholder,
-                            style = Pane.type.body,
+                            style = Ink.type.body,
                             color = c.muted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -709,14 +715,14 @@ fun FoldHeading(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
-    iconTint: Color = Pane.colors.text,
-    color: Color = Pane.colors.text,
+    iconTint: Color = Ink.colors.text,
+    color: Color = Ink.colors.text,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = Pane.space.touch)
+            .heightIn(min = Ink.space.touch)
             .clickable(role = Role.Button, onClick = onToggle)
             .bottomRule(c.line)
             .semantics(mergeDescendants = true) {
@@ -726,9 +732,9 @@ fun FoldHeading(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) InkIcon(icon, tint = iconTint, size = 18.dp)
-        Text(label, style = Pane.type.label.copy(fontWeight = FontWeight.SemiBold), color = color)
+        Text(label, style = Ink.type.label.copy(fontWeight = FontWeight.SemiBold), color = color)
         Spacer(Modifier.weight(1f))
-        Text("$count", style = Pane.type.caption, color = c.muted)
+        Text("$count", style = Ink.type.caption, color = c.muted)
         InkIcon(
             if (open) R.drawable.ic_ink_up else R.drawable.ic_ink_down,
             tint = c.muted,
@@ -753,7 +759,7 @@ fun InkSheet(onDismiss: () -> Unit, locked: Boolean = false, content: @Composabl
                 confirmValueChange = { it != SheetValue.Hidden || !lock },
             ),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        containerColor = Pane.colors.surface,
+        containerColor = Ink.colors.surface,
         scrimColor = Color(0x610D1522),
         tonalElevation = 0.dp,
         dragHandle = null,
@@ -782,7 +788,7 @@ fun Composer(
     maxLength: Int = 4000,
     onSkills: (() -> Unit)? = null,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     var field by remember { mutableStateOf(TextFieldValue(value)) }
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
@@ -792,16 +798,16 @@ fun Composer(
     Row(
         modifier
             .fillMaxWidth()
-            .padding(start = Pane.space.pad, end = Pane.space.pad, top = 10.dp, bottom = 4.dp)
+            .padding(start = Ink.space.pad, end = Ink.space.pad, top = 10.dp, bottom = 4.dp)
             .clip(InkShape)
             .background(c.well)
-            .then(if (focused) Modifier.border(Pane.space.line, c.blue, InkShape) else Modifier)
-            .padding(start = if (slash) 0.dp else Pane.space.pad),
+            .then(if (focused) Modifier.border(Ink.space.line, c.blue, InkShape) else Modifier)
+            .padding(start = if (slash) 0.dp else Ink.space.pad),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (slash)
             Box(
-                Modifier.size(Pane.space.touch)
+                Modifier.size(Ink.space.touch)
                     .clickable(
                         enabled = enabled,
                         role = Role.Button,
@@ -818,7 +824,7 @@ fun Composer(
                     Modifier.size(21.dp)
                         .border(1.5.dp, c.blue, RoundedCornerShape(6.dp))
                         .clearAndSetSemantics {},
-                    style = Pane.type.label.copy(fontWeight = FontWeight.SemiBold),
+                    style = Ink.type.label.copy(fontWeight = FontWeight.SemiBold),
                     color = c.blue,
                     textAlign = TextAlign.Center,
                 )
@@ -836,7 +842,7 @@ fun Composer(
                     .onFocusChanged { focused = it.isFocused }
                     .semantics { contentDescription = placeholder },
             enabled = enabled,
-            textStyle = Pane.type.body.copy(color = c.text),
+            textStyle = Ink.type.body.copy(color = c.text),
             cursorBrush = SolidColor(c.accent),
             maxLines = 5,
             decorationBox = { inner ->
@@ -844,16 +850,16 @@ fun Composer(
                     Modifier.heightIn(min = 50.dp).padding(vertical = 13.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    if (value.isEmpty()) Text(placeholder, style = Pane.type.body, color = c.muted)
+                    if (value.isEmpty()) Text(placeholder, style = Ink.type.body, color = c.muted)
                     inner()
                 }
             },
         )
         if (value.length > maxLength * 9 / 10)
-            Text("${value.length}/$maxLength", style = Pane.type.caption, color = c.muted)
+            Text("${value.length}/$maxLength", style = Ink.type.caption, color = c.muted)
         val can = enabled && value.isNotBlank()
         Box(
-            Modifier.size(Pane.space.touch)
+            Modifier.size(Ink.space.touch)
                 .clickable(enabled = can, role = Role.Button, onClick = onSend)
                 .semantics { contentDescription = "Send message" },
             contentAlignment = Alignment.Center,
@@ -889,24 +895,24 @@ fun ConnectionBanner(
     onRetry: (() -> Unit)? = null,
     compact: Boolean = false,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     val card =
         modifier
             .fillMaxWidth()
             .clip(InkShape)
             .background(c.surface)
-            .border(Pane.space.line, c.line, InkShape)
+            .border(Ink.space.line, c.line, InkShape)
             .semantics(mergeDescendants = false) { liveRegion = LiveRegionMode.Polite }
     if (connecting) {
         Column(
-            card.padding(horizontal = Pane.space.pad, vertical = 12.dp),
+            card.padding(horizontal = Ink.space.pad, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Connecting to your hub", style = Pane.type.title, color = c.text)
+            Text("Connecting to your hub", style = Ink.type.title, color = c.text)
             Column(Modifier.fillMaxWidth()) {
-                Text("$ herdr-remote connect", style = Pane.type.codeSmall, color = c.text)
-                log.forEach { Text(it, style = Pane.type.codeSmall, color = c.text) }
+                Text("$ herdr-remote connect", style = Ink.type.codeSmall, color = c.text)
+                log.forEach { Text(it, style = Ink.type.codeSmall, color = c.text) }
                 if (error != null)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -915,7 +921,7 @@ fun ConnectionBanner(
                         InkIcon(R.drawable.ic_ink_error, tint = c.danger, size = 14.dp)
                         Text(
                             error,
-                            style = Pane.type.codeSmall.copy(fontWeight = FontWeight.Bold),
+                            style = Ink.type.codeSmall.copy(fontWeight = FontWeight.Bold),
                             color = c.danger,
                         )
                     }
@@ -939,34 +945,34 @@ fun ConnectionBanner(
             Column(Modifier.weight(1f)) {
                 Text(
                     "Hub not connected",
-                    style = Pane.type.label.copy(fontWeight = FontWeight.SemiBold),
+                    style = Ink.type.label.copy(fontWeight = FontWeight.SemiBold),
                     color = c.text,
                 )
-                if (age != null) Text(age, style = Pane.type.caption, color = c.muted)
+                if (age != null) Text(age, style = Ink.type.caption, color = c.muted)
             }
             retry()
         }
         return
     }
-    Column(card.padding(Pane.space.pad)) {
+    Column(card.padding(Ink.space.pad)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             InkIcon(R.drawable.ic_ink_server, tint = c.blue, size = 22.dp)
-            Text("Hub not connected", style = Pane.type.title, color = c.text)
+            Text("Hub not connected", style = Ink.type.title, color = c.text)
         }
         Text(
             "Check that your hub is running and reachable over Wi-Fi or Tailscale.",
             Modifier.padding(top = 10.dp, bottom = 14.dp),
-            style = Pane.type.label.copy(fontWeight = FontWeight.Normal),
+            style = Ink.type.label.copy(fontWeight = FontWeight.Normal),
             color = c.text,
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(age.orEmpty(), Modifier.weight(1f), style = Pane.type.caption, color = c.muted)
+            Text(age.orEmpty(), Modifier.weight(1f), style = Ink.type.caption, color = c.muted)
             retry()
         }
     }
@@ -988,7 +994,7 @@ private fun Cursor() {
             .width(7.dp)
             .height(14.dp)
             .alpha(if (on) 1f else 0.2f)
-            .background(Pane.colors.blue)
+            .background(Ink.colors.blue)
     )
 }
 
@@ -1005,36 +1011,36 @@ fun InkField(
     hint: String? = null,
     enabled: Boolean = true,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (label != null)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
                     label,
-                    style = Pane.type.label.copy(fontWeight = FontWeight.SemiBold),
+                    style = Ink.type.label.copy(fontWeight = FontWeight.SemiBold),
                     color = c.text,
                 )
-                if (hint != null) Text(hint, style = Pane.type.label, color = c.muted)
+                if (hint != null) Text(hint, style = Ink.type.label, color = c.muted)
             }
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             modifier =
                 Modifier.fillMaxWidth()
-                    .heightIn(min = Pane.space.touch)
+                    .heightIn(min = Ink.space.touch)
                     .clip(InkShape)
                     .background(c.surface)
-                    .border(Pane.space.line, c.muted.copy(alpha = 0.45f), InkShape)
+                    .border(Ink.space.line, c.muted.copy(alpha = 0.45f), InkShape)
                     .padding(horizontal = 12.dp, vertical = 12.dp)
                     .semantics { if (label != null) contentDescription = label },
             enabled = enabled,
-            textStyle = Pane.type.body.copy(color = c.text),
+            textStyle = Ink.type.body.copy(color = c.text),
             cursorBrush = SolidColor(c.accent),
             singleLine = singleLine,
             minLines = minLines,
             decorationBox = { field ->
                 Box {
-                    if (value.isEmpty()) Text(placeholder, style = Pane.type.body, color = c.muted)
+                    if (value.isEmpty()) Text(placeholder, style = Ink.type.body, color = c.muted)
                     field()
                 }
             },
@@ -1053,7 +1059,7 @@ fun ChoiceRow(
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     Row(
         modifier
             .fillMaxWidth()
@@ -1073,7 +1079,7 @@ fun ChoiceRow(
             Text(
                 label,
                 style =
-                    Pane.type.body.copy(
+                    Ink.type.body.copy(
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                     ),
                 color = c.text,
@@ -1081,7 +1087,7 @@ fun ChoiceRow(
             if (detail != null)
                 Text(
                     detail,
-                    style = Pane.type.caption,
+                    style = Ink.type.caption,
                     color = c.muted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1103,7 +1109,7 @@ fun ChoiceRow(
  */
 @Composable
 fun InkSwitch(checked: Boolean, modifier: Modifier = Modifier) {
-    val c = Pane.colors
+    val c = Ink.colors
     Box(
         modifier
             .size(46.dp, 28.dp)
@@ -1118,7 +1124,7 @@ fun InkSwitch(checked: Boolean, modifier: Modifier = Modifier) {
 
 /** The working icon, turning. It stands still when animations are off. */
 @Composable
-fun Spinner(modifier: Modifier = Modifier, size: Dp = 16.dp, tint: Color = Pane.colors.blue) {
+fun Spinner(modifier: Modifier = Modifier, size: Dp = 16.dp, tint: Color = Ink.colors.blue) {
     val still = animationsOff()
     val turn = rememberInfiniteTransition(label = "spinner")
     val angle by
@@ -1129,4 +1135,103 @@ fun Spinner(modifier: Modifier = Modifier, size: Dp = 16.dp, tint: Color = Pane.
             label = "spinner angle",
         )
     InkIcon(R.drawable.ic_ink_working, modifier.rotate(angle), tint = tint, size = size)
+}
+
+/** A 1 dp rule under the element, solid or dashed. */
+fun Modifier.bottomRule(color: Color, dashed: Boolean = false) = rule(color, bottom = true, dashed)
+
+/** A 1 dp rule over the element. */
+fun Modifier.topRule(color: Color) = rule(color, bottom = false, dashed = false)
+
+private fun Modifier.rule(color: Color, bottom: Boolean, dashed: Boolean) = drawBehind {
+    val w = 1.dp.toPx()
+    val y = if (bottom) size.height - w / 2 else w / 2
+    val dash =
+        if (dashed) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())) else null
+    drawLine(color, Offset(0f, y), Offset(size.width, y), w, pathEffect = dash)
+}
+
+/**
+ * The phone's "Remove animations": the animator duration scale is 0. Nothing then blinks or spins.
+ */
+@Composable
+internal fun animationsOff(): Boolean {
+    val cr = LocalContext.current.contentResolver
+    return remember(cr) {
+        Settings.Global.getFloat(cr, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+}
+
+/** What a [InkNote] reports. */
+enum class NoteKind {
+    Ok,
+    Warn,
+    Error,
+}
+
+/**
+ * The result of an action, in words ("Done. The agent continues."), on the well colour with an
+ * icon. An error is bold in the text colour with the error icon; a warning is blue. Use the texts
+ * in AgentViewModel.Texts.
+ */
+@Composable
+fun InkNote(text: String, kind: NoteKind, modifier: Modifier = Modifier) {
+    val c = Ink.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(InkShape)
+            .background(c.well)
+            .heightIn(min = 40.dp)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        InkIcon(
+            when (kind) {
+                NoteKind.Ok -> R.drawable.ic_ink_done
+                NoteKind.Warn -> R.drawable.ic_ink_blocked
+                NoteKind.Error -> R.drawable.ic_ink_error
+            },
+            Modifier.clearAndSetSemantics {},
+            tint =
+                when (kind) {
+                    NoteKind.Ok -> c.blue
+                    NoteKind.Warn -> c.warn
+                    NoteKind.Error -> c.danger
+                },
+            size = 18.dp,
+        )
+        Text(
+            text,
+            style =
+                Ink.type.label.copy(
+                    fontWeight = if (kind == NoteKind.Error) FontWeight.Bold else FontWeight.Normal
+                ),
+            color = c.text,
+        )
+    }
+}
+
+/**
+ * A command, a diff or prompt text, exactly as the agent shows it: mono, no wrapping, scrolls both
+ * ways, at most [maxHeight] high so that the keys under it stay in reach.
+ */
+@Composable
+fun CodeBlock(text: String, modifier: Modifier = Modifier, maxHeight: Dp = Dp.Infinity) {
+    val c = Ink.colors
+    Text(
+        text,
+        modifier
+            .fillMaxWidth()
+            .heightIn(max = maxHeight)
+            .clip(RoundedCornerShape(8.dp))
+            .background(c.well)
+            .verticalScroll(rememberScrollState())
+            .horizontalScroll(rememberScrollState())
+            .padding(12.dp),
+        style = Ink.type.code,
+        color = c.text,
+        softWrap = false,
+    )
 }

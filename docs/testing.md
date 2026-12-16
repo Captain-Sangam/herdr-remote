@@ -51,14 +51,19 @@ The tests use a fake `hc` binary that records each request, and a fake `ioreg`. 
 
 ## JVM tests
 
-| Test           | What it proves                                                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PairingTest`  | The pairing link parse, refusals for a bad version, an expired link and missing fields, the code vectors, UUIDv7.                          |
-| `PinTest`      | The pin in the trust manager and in the hostname verifier. The gate after 5 minutes.                                                       |
-| `GateTest`     | The app lock at start, after 5 minutes away, and its one process-lifecycle observer.                                                       |
-| `ReducerTest`  | Snapshot, change, `agent_removed` and missed. Blocked first. One notification for each episode. Finish alerts, quiet refreshes and clears. |
-| `SentMarkTest` | A refused connection was never sent. A request with no reply may have arrived.                                                             |
-| `TextsTest`    | The text of each result and reason, the note after a refresh, the note kinds, Wi-Fi or Tailscale endpoints, the transcript merge.          |
+| Test             | What it proves                                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PairingTest`    | The pairing link parse, refusals for a bad version, an expired link and missing fields, the code vectors, UUIDv7.                               |
+| `PinTest`        | The pin in the trust manager and in the hostname verifier. The gate after 5 minutes.                                                            |
+| `GateTest`       | The app lock at start, after 5 minutes away, and its one process-lifecycle observer.                                                            |
+| `ReducerTest`    | Snapshot, change, `agent_removed` and missed. Blocked first. One notification for each episode. Finish alerts, quiet refreshes and clears.      |
+| `SentMarkTest`   | A refused connection was never sent. A request with no reply may have arrived.                                                                  |
+| `TextsTest`      | The text of each result and reason, the note after a refresh, the note kinds, Wi-Fi or Tailscale endpoints, the transcript merge.               |
+| `ListsTest`      | The Agents status groups, favourites first, unknown states with Idle, the search, the Spaces tree, the words for a space's state, the data age. |
+| `NavTest`        | The back stack: push, Back, a root that starts again from Home, the reset, and a notification with Home under the agent.                        |
+| `TableTest`      | Markdown tables: a table with text around it, no delimiter row, a pipe in inline code, an indented line, a shell pipeline, a fence.             |
+| `SummaryTest`    | Summary: no tool steps, no user item, pages left, a message from another sender, a question, a permission prompt, only terminal text.           |
+| `UsageStateTest` | The usage window states, the header state and the reset line.                                                                                   |
 
 ## Emulator tests
 
@@ -206,6 +211,28 @@ The phone is a Samsung S26 (SM-S942B), Android 17, 3-button navigation, dark mod
 | Wi-Fi off: the app connects over Tailscale.                                                                                                       | Pass   |
 | After a Mac reboot, the LaunchAgent runs, and `audit.log` holds no secrets or content. See [operations](operations.md#checks-after-a-mac-reboot). | Open   |
 | The screens in light mode, by eye. Screenshots now work for this check.                                                                           | Open   |
+
+### Ink screen checks
+
+Check the Ink screens ([design](design.md)) on the phone after each change to the look. Take a screenshot of each screen in light and dark mode, at font scale 0.9 and 1.3.
+
+- **Lists:** Home, Spaces (with a search), space detail, Agents (with a fold open and a star).
+- **Agent:** Transcript (with a table and open tool steps), Live, Summary, the composer, the skill list.
+- **Decisions:** the decision card for a command and for a file edit, a question sheet with one choice, with check boxes, and with a text field.
+- **Other:** Usage limits, Create (New tab and New space), Settings, the drawer, the lock screen.
+
+Make the approval, question and working states with probe agents in a scratch folder (see [Probe agents](#probe-agents)). Remove the probes after use.
+
+- Save the night mode and the font scale first, and restore them after the check.
+- Keep the screenshots out of the repository, because they show real transcripts.
+- Do not lock, reboot or power off the phone. Do not stop the daemon. Do not tap Forget this Mac. Do not approve real work.
+
+Screenshots cannot show these. Check them by hand:
+
+- the message fling, follow and the scroll bar
+- the alerts
+- the "Hub not connected" banner and Retry: the daemon must stop
+- the lock after 5 minutes away
 
 ### How the phone was tested
 

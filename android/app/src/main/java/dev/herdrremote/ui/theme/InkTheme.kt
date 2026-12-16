@@ -30,12 +30,12 @@ import dev.herdrremote.R
  * The herdr-remote design system: the 19 Ink look (docs/design.md, design/ink.html). Grouped rows
  * with rounded corners, a black, white and blue palette that follows the system mode, the system
  * sans for text and JetBrains Mono for code. Every screen reads its colours, type and spacing from
- * here (Pane.colors, Pane.type, Pane.space). Do not hard-code a colour or a text size in a screen.
+ * here (Ink.colors, Ink.type, Ink.space). Do not hard-code a colour or a text size in a screen.
  */
 
 /** The colour tokens. The names match design/ink.html. */
 @Immutable
-data class PaneColors(
+data class InkColors(
     /** The screen background. */
     val bg: Color,
     /** Cards and groups. */
@@ -99,8 +99,8 @@ fun statusWeight(state: String): FontWeight =
         else -> FontWeight.Medium
     }
 
-val PaneLight =
-    PaneColors(
+val InkLight =
+    InkColors(
         bg = Color(0xFFFFFFFF),
         surface = Color(0xFFFFFFFF),
         well = Color(0xFFF3F4F6),
@@ -118,8 +118,8 @@ val PaneLight =
         isDark = false,
     )
 
-val PaneDark =
-    PaneColors(
+val InkDark =
+    InkColors(
         bg = Color(0xFF000000),
         surface = Color(0xFF121315),
         well = Color(0xFF1D1F23),
@@ -148,7 +148,7 @@ val JetBrainsMono =
  * The type scale: the system sans for text, JetBrains Mono for code. Sizes from design/ink.html.
  */
 @Immutable
-data class PaneType(
+data class InkType(
     /** 32/38: the title of a root screen ("Home"). */
     val display: TextStyle,
     /** 19/24: the title of a detail screen, a sheet's question. */
@@ -188,8 +188,8 @@ private fun mono(size: Int, line: Int, bold: Boolean = false) =
         fontFeatureSettings = "calt 0, liga 0",
     )
 
-val PaneTypeScale =
-    PaneType(
+val InkTypeScale =
+    InkType(
         display = sans(32, 38, FontWeight.SemiBold, -0.035f),
         head = sans(19, 24, FontWeight.SemiBold, -0.02f),
         title = sans(16, 22, FontWeight.SemiBold, -0.015f),
@@ -202,7 +202,7 @@ val PaneTypeScale =
     )
 
 /** Spacing in dp. */
-object PaneSpace {
+object InkSpace {
     val xs = 4.dp
     val s = 8.dp
     val m = 10.dp
@@ -219,8 +219,8 @@ object PaneSpace {
 }
 
 /** Ink's one corner radius, 15 dp, everywhere. */
-val InkShape = RoundedCornerShape(PaneSpace.radius)
-val PaneShapes =
+val InkShape = RoundedCornerShape(InkSpace.radius)
+val InkShapes =
     Shapes(
         extraSmall = InkShape,
         small = InkShape,
@@ -229,15 +229,15 @@ val PaneShapes =
         extraLarge = InkShape,
     )
 
-private val LocalPaneColors = staticCompositionLocalOf { PaneDark }
+private val LocalInkColors = staticCompositionLocalOf { InkDark }
 
-/** Read the tokens in a screen: Pane.colors.blue, Pane.type.body, Pane.space.pad. */
-object Pane {
-    val colors: PaneColors
-        @Composable get() = LocalPaneColors.current
+/** Read the tokens in a screen: Ink.colors.blue, Ink.type.body, Ink.space.pad. */
+object Ink {
+    val colors: InkColors
+        @Composable get() = LocalInkColors.current
 
-    val type = PaneTypeScale
-    val space = PaneSpace
+    val type = InkTypeScale
+    val space = InkSpace
 
     /** The live view's terminal colours, the same in both modes (assets/xterm/live.html). */
     val terminalBg = Color(0xFF080E18)
@@ -248,7 +248,7 @@ object Pane {
  * Material 3 roles for the tokens, so that stock components (sheet, drawer, check box) also look
  * like Ink.
  */
-private fun PaneColors.toMaterial() =
+private fun InkColors.toMaterial() =
     (if (isDark) darkColorScheme() else lightColorScheme()).copy(
         primary = accent,
         onPrimary = onAccent,
@@ -287,7 +287,7 @@ private fun PaneColors.toMaterial() =
         surfaceContainerHighest = well,
     )
 
-private fun PaneType.toMaterial(): Typography {
+private fun InkType.toMaterial(): Typography {
     val button = label.copy(fontWeight = FontWeight.SemiBold)
     return Typography(
         displayLarge = digits,
@@ -310,8 +310,8 @@ private fun PaneType.toMaterial(): Typography {
 
 /** The app theme. It follows the system light or dark mode. */
 @Composable
-fun PaneTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val colors = if (dark) PaneDark else PaneLight
+fun InkTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val colors = if (dark) InkDark else InkLight
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -324,12 +324,12 @@ fun PaneTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> 
         }
     }
     val scheme = remember(colors) { colors.toMaterial() }
-    val typography = remember { PaneTypeScale.toMaterial() }
-    CompositionLocalProvider(LocalPaneColors provides colors) {
+    val typography = remember { InkTypeScale.toMaterial() }
+    CompositionLocalProvider(LocalInkColors provides colors) {
         MaterialTheme(
             colorScheme = scheme,
             typography = typography,
-            shapes = PaneShapes,
+            shapes = InkShapes,
             content = content,
         )
     }

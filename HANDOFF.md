@@ -33,7 +33,7 @@ Read this first in a new session. It gives the state on 2026-11-12 and what is l
 | Docs           | `docs/` (index `docs/README.md`), `AGENTS.md`, `README.md`. Images in `docs/assets/`                                                                                |
 | Daemon code    | `daemon/` (Go)                                                                                                                                                      |
 | Android app    | `android/` (Kotlin, Compose). The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`                                                                     |
-| Pane theme     | `android/app/src/main/java/dev/herdrremote/ui/theme/` (`PaneTheme.kt`, `PaneComponents.kt`)                                                                         |
+| Ink theme      | `android/app/src/main/java/dev/herdrremote/ui/theme/` (`InkTheme.kt`, `InkComponents.kt`)                                                                           |
 | Mod source     | `mod/herdr-remote/`                                                                                                                                                 |
 | Install        | `scripts/install.sh`: builds the daemon to `~/.local/bin/herdr-remoted`, writes the LaunchAgent, copies the mod                                                     |
 | Formatting     | `scripts/format.sh` (`--check`, `--list`, or paths), `.githooks/pre-commit`, `.github/workflows/ci.yaml`                                                            |

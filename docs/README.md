@@ -18,7 +18,7 @@ This folder holds the documentation of herdr-remote. Start with the product and 
 | [Herdr and agent interfaces](interfaces.md) | Check the hc, Herdr, Claude Code and Codex facts that the code depends on.      |
 | [Operations](operations.md)                 | Use the admin CLI, read the audit log, revoke a phone, fix a problem.           |
 | [Testing](testing.md)                       | Run the tests, use the emulator and the probe agents, check a real phone.       |
-| [Design](design.md)                         | Use the Pane design system: tokens, type, components and screen rules.          |
+| [Design](design.md)                         | Use the Ink design system: tokens, type, components and screen rules.           |
 
 ## Decisions (ADR)
 
@@ -79,7 +79,8 @@ The council record of the planning, the build and the reviews is in `.agents/tas
 
 ## Other places
 
-- [`design/`](../design/viewer.html): the Pane mockups. `viewer.html` shows one screen at a time. `options.html` shows all screens, the tokens and the components.
+- [`design/ink.html`](../design/ink.html): the 19 Ink prototype, the reference for the Android app.
+- [`design/`](../design/viewer.html): the Pane mockups, for the iOS app. `viewer.html` shows one screen at a time. `options.html` shows all screens, the tokens and the components.
 - [`assets/`](assets/): the logo and the screens in the root README.
 - [`../HANDOFF.md`](../HANDOFF.md): the state of the work for the next session.
 - [`../AGENTS.md`](../AGENTS.md): the short guide for coding agents.

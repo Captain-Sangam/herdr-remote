@@ -1,221 +1,235 @@
-# herdr-remote design system: Pane
+# herdr-remote design system: Ink
 
-For the phone redesign, open [19 Ink](../design/ink.html) in a browser. It opens on Home and uses the system appearance.
-The prototype uses sample data and runs offline. [ADR 0032](adr/0032-ink-phone-preview.md) records the choice.
+The Android app uses Ink, the 19 Ink design. [ADR 0032](adr/0032-ink-phone-preview.md) records the choice.
 
-To open a specific state, append `?screen=connecting` or `?screen=approval` to the file URL.
-Use `?mode=both` to compare light and dark modes. Combine the options with `?screen=usage&mode=both`.
-
-The rest of this page describes Pane in the current apps.
-
-- **Status:** Chosen on 9 November 2026.
+- **Status:** In the Android app since 16 December 2026.
 - **Owner:** Ajay.
-- **Code:** `android/app/src/main/java/dev/herdrremote/ui/theme/`: `PaneTheme.kt` (tokens) and `PaneComponents.kt` (components).
-- **iOS code:** `ios/App/Pane.swift` (tokens) and `ios/App/PaneComponents.swift` (components), with the same names. Launch a debug build with `-panePreview` to see every component on one screen.
-- **Mockups:** [`design/viewer.html`](../design/viewer.html) shows one screen at a time. [`design/options.html`](../design/options.html) shows all screens, the tokens and the components. Both use [`design/mockups.js`](../design/mockups.js) and [`design/mockups.css`](../design/mockups.css).
+- **Prototype:** [`design/ink.html`](../design/ink.html). It opens on Home, uses sample data and runs offline in a browser.
+  - Append `?screen=connecting` or `?screen=approval` to the file URL to open one state.
+  - Append `?mode=both` to compare light and dark mode. Combine the options: `?screen=usage&mode=both`.
+- **Code:** `android/app/src/main/java/dev/herdrremote/ui/theme/`: `InkTheme.kt` (tokens) and `InkComponents.kt` (components).
+- **Icons:** `android/app/src/main/res/drawable/ic_ink_*.xml`, made from the SVG paths in the prototype.
+- **iOS:** the iOS app still uses Pane: `ios/App/Pane.swift` and `ios/App/PaneComponents.swift`. The Pane spec is `docs/design.md` at commit `750ce5f`.
 
 ## 1. Summary
 
-Pane makes the app look like the terminal that it controls.
-
-- All text is monospace: JetBrains Mono.
-- Content sits in square panes with 1 dp lines and a title in the top border, like tmux.
-- Status uses ANSI colours, and always a glyph or a tag too.
-- Dark is the main mode. Light mode follows the system setting.
+- Content sits in grouped rows with 15 dp corners, on a white or black screen.
+- The palette is black, white and blue. It follows the system light or dark mode.
+- A state shows with an icon, a word and its weight, not with red or amber.
+- Text uses the system sans. Code uses JetBrains Mono.
 
 ## 2. Rules
 
-1. Read every colour, text style and size from `Pane.colors`, `Pane.type` and `Pane.space`. Do not hard-code a value in a screen.
-2. Use a Pane component first. Use a Material 3 component only when Pane has none. `PaneTheme` maps the tokens onto Material 3. So a Material component still matches.
-3. Use square corners and 1 dp lines. Do not use rounded corners, shadows, elevation, gradients or blur.
-4. Show a status with its colour and a glyph or a tag. Never use colour alone.
-5. Make every tap target 48 dp or more, also in a dense list.
-6. Keep content between the status bar and the navigation bar. The app root applies `safeDrawingPadding()`. Do not draw content under the system bars.
-7. Write pane titles, tabs and navigation items in lowercase: "4 spaces", "transcript". Write content, buttons and messages in sentence case: "Forget this Mac".
-8. Show commands, diffs and prompt text exactly as the agent shows them. Use `CodeBlock`. The type scale turns ligatures off for this reason.
-9. Show no commands or prompts on the lock screen ([SR-11](product.md#8-security-and-privacy-requirements)). The lock screen can show the agent name. An alert on an unlocked phone shows the prompt too ([ADR 0019](adr/0019-alert-preview-and-actions.md)).
-10. Use the result and error texts in `AgentViewModel.Texts`. Write new texts in the same plain style.
+1. Read every colour, text style and size from `Ink.colors`, `Ink.type` and `Ink.space`. Do not hard-code a value in a screen.
+2. Use an Ink component first. Use a Material 3 component only when Ink has none. `InkTheme` maps the tokens onto Material 3, so a Material component still matches.
+3. Show a state with its icon and its word (`StatePill`). Never use colour alone.
+4. Make every tap target 48 dp or more.
+5. Keep content between the status bar and the navigation bar. The app root applies `safeDrawingPadding()`.
+6. Write titles, buttons and messages in sentence case: "Forget this Mac", "Usage limits".
+7. Show commands, diffs and terminal text exactly as the agent shows them, in mono. Use `CodeBlock`. The mono styles turn ligatures off.
+8. Show no commands or prompts on the lock screen ([SR-11](product.md#8-security-and-privacy-requirements)). The lock screen shows only the app name and Unlock.
+9. Use the result and error texts in `AgentViewModel.Texts`. Write new texts in the same plain style.
 
 ## 3. Colour tokens
 
-| Token      | Light     | Dark      | Use                                                                   |
-| ---------- | --------- | --------- | --------------------------------------------------------------------- |
-| `bg`       | `#EEF1F6` | `#191C26` | Screen background. Also the text on a status tag and on the Go key.   |
-| `surface`  | `#FFFFFF` | `#1F2330` | Header, tab bar, composer, code block, note.                          |
-| `surface2` | `#E2E7EF` | `#272C3B` | Tmux bar.                                                             |
-| `line`     | `#B7C0D1` | `#3B4258` | Every border and rule.                                                |
-| `text`     | `#222836` | `#D8DEE9` | Main text.                                                            |
-| `muted`    | `#5B667D` | `#7D879E` | Meta lines, pane titles, placeholders, inactive tabs.                 |
-| `accent`   | `#2E7D8C` | `#88C0D0` | Back key, selected tab, cursor, Plain keys.                           |
-| `onAccent` | `#FFFFFF` | `#191C26` | Text on the accent colour.                                            |
-| `idle`     | `#7A8499` | `#6C7891` | Idle agents.                                                          |
-| `working`  | `#3A6EA5` | `#81A1C1` | Working agents. The border of a view-only prompt.                     |
-| `done`     | `#4F7F2E` | `#A3BE8C` | Done agents. The Go key, the `[herdr]` block, "online", Ok notes.     |
-| `blocked`  | `#B23A48` | `#BF616A` | Blocked agents. The approval pane, Stop keys, "offline", Error notes. |
-| `error`    | `#B4561E` | `#D08770` | Agents in error. The offline banner, Warn notes, "Answer on the Mac". |
+| Token      | Light     | Dark      | Use                                                                |
+| ---------- | --------- | --------- | ------------------------------------------------------------------ |
+| `bg`       | `#FFFFFF` | `#000000` | Screen background, bottom bar.                                     |
+| `surface`  | `#FFFFFF` | `#121315` | Groups, cards, the sheet, the selected segment.                    |
+| `well`     | `#F3F4F6` | `#1D1F23` | Segmented control, composer, code blocks, notes, table headers.    |
+| `tint`     | `#E9EDF3` | `#292C33` | Your messages, the selected drawer item, the folder fill.          |
+| `line`     | `#DFE2E7` | `#2E3137` | Rules between rows, borders, the usage track.                      |
+| `text`     | `#08090B` | `#FFFFFF` | Main text.                                                         |
+| `muted`    | `#5B606A` | `#B0B5C0` | Meta lines, placeholders, chevrons, inactive items.                |
+| `accent`   | `#090A0C` | `#FFFFFF` | Primary buttons, the send key, switches, the usage fill.           |
+| `onAccent` | `#FFFFFF` | `#000000` | Text on the accent colour.                                         |
+| `blue`     | `#064FCB` | `#78B2FF` | Waiting agents, requests, links, the current bar item, the cursor. |
+| `pale`     | `#E5EFFF` | `#102D57` | The background of a request slot and the request count.            |
+
+In light mode, `bg` and `surface` are both white. So a group, a card and a field draw a 1 dp `line` border in light mode.
+
+### Roles
+
+Ink has no red and no amber. These role tokens point other uses at the palette:
+
+| Token    | Value  | Use                                                                               |
+| -------- | ------ | --------------------------------------------------------------------------------- |
+| `danger` | `text` | Error notes, Forget this Mac, a failed connect. Always bold, with the error icon. |
+| `warn`   | `blue` | Warning notes, high usage (90% or more), a stale reading.                         |
+| `banner` | `well` | The background of the stale banner.                                               |
 
 ### Status
 
-| State     | Glyph | Tag       | Token     |
-| --------- | ----- | --------- | --------- |
-| `blocked` | `[!]` | `BLOCKED` | `blocked` |
-| `error`   | `[x]` | `ERROR`   | `error`   |
-| `done`    | `[+]` | `DONE`    | `done`    |
-| `working` | `[>]` | `WORK`    | `working` |
-| `idle`    | `[ ]` | `IDLE`    | `idle`    |
+| State     | Word    | Icon      | Label colour and weight | Icon colour |
+| --------- | ------- | --------- | ----------------------- | ----------- |
+| `blocked` | Waiting | clock     | `blue`, semibold        | `blue`      |
+| `error`   | Error   | triangle  | `text`, bold            | `text`      |
+| `working` | Working | open ring | `text`, medium          | `blue`      |
+| `done`    | Done    | check     | `muted`, medium         | `blue`      |
+| `idle`    | Idle    | ring      | `muted`, medium         | `muted`     |
 
-- Lists sort by this order: blocked, error, done, working, idle.
-- `Pane.colors.status(state)` gives the colour. An unknown state is idle.
+- `Ink.colors.status(state)` gives the label colour, `statusIcon(state)` the icon colour, and `statusWeight(state)` the weight. An unknown state is idle.
+- Urgency (Home, space detail) sorts by this order: blocked, error, done, working, idle.
+- The Agents screen groups by this order: Needs approval, Errors, Working, Done, Idle. An unknown state goes in Idle, last.
 
 ### Terminal palette
 
-The live view uses this palette in both modes. The values are in `assets/xterm/live.html`. Kotlin has the background and the foreground as `Pane.terminalBg` and `Pane.terminalFg`.
+The live view uses this palette in both modes. The values are in `assets/xterm/live.html`. Kotlin has the background and the text as `Ink.terminalBg` and `Ink.terminalFg`.
 
 | Role       | Colour    |
 | ---------- | --------- |
-| Background | `#14161E` |
-| Foreground | `#D8DEE9` |
-| Black      | `#3B4252` |
-| Red        | `#BF616A` |
-| Green      | `#A3BE8C` |
-| Yellow     | `#EBCB8B` |
-| Blue       | `#81A1C1` |
-| Magenta    | `#B48EAD` |
-| Cyan       | `#88C0D0` |
-| White      | `#E5E9F0` |
+| Background | `#080E18` |
+| Text       | `#E0E6ED` |
+| Cursor     | `#E0E6ED` |
+
+The ANSI colours did not change from Pane. They work on both backgrounds.
 
 ## 4. Type
 
-- **Family:** JetBrains Mono 2.304, Regular and Bold, in `res/font/`.
-- **License:** SIL Open Font License 1.1, in `assets/licenses/JetBrainsMono-OFL.txt`. The APK contains it.
+- **Text:** the system sans (`FontFamily.Default`).
+- **Code:** JetBrains Mono 2.304, Regular and Bold, in `res/font/`. The license (SIL Open Font License 1.1) is in `assets/licenses/JetBrainsMono-OFL.txt`, and the APK contains it.
+- **Live view:** xterm keeps its own monospace font. It does not load JetBrains Mono.
 
-| Style     | Kotlin              | Size / line (sp) | Weight  | Use                                        |
-| --------- | ------------------- | ---------------- | ------- | ------------------------------------------ |
-| `code`    | `Pane.type.code`    | 44 / 52          | Bold    | Pairing code.                              |
-| `display` | `Pane.type.display` | 18 / 26          | Bold    | Title of a full-screen flow.               |
-| `head`    | `Pane.type.head`    | 16 / 24          | Bold    | Empty-state title.                         |
-| `title`   | `Pane.type.title`   | 14 / 20          | Bold    | Header path. Row names use it at 13 sp.    |
-| `body`    | `Pane.type.body`    | 13 / 20          | Regular | Body text, field input.                    |
-| `label`   | `Pane.type.label`   | 12 / 18          | Regular | Keys, tabs, pane titles, transcript, code. |
-| `caption` | `Pane.type.caption` | 11 / 16          | Regular | Meta lines, status tags, hints.            |
+| Style       | Kotlin               | Size / line (sp) | Weight   | Use                                           |
+| ----------- | -------------------- | ---------------- | -------- | --------------------------------------------- |
+| `display`   | `Ink.type.display`   | 32 / 38          | Semibold | Title of a root screen ("Home").              |
+| `head`      | `Ink.type.head`      | 19 / 24          | Semibold | Title of a detail screen, a question.         |
+| `title`     | `Ink.type.title`     | 16 / 22          | Semibold | Row names, section headings.                  |
+| `body`      | `Ink.type.body`      | 15 / 22          | Regular  | Body text, messages, field input.             |
+| `label`     | `Ink.type.label`     | 14 / 20          | Medium   | Buttons, segments, short labels.              |
+| `caption`   | `Ink.type.caption`   | 13 / 18          | Regular  | Meta lines, state words, hints.               |
+| `code`      | `Ink.type.code`      | 13 / 20          | Regular  | Commands, diffs. Mono.                        |
+| `codeSmall` | `Ink.type.codeSmall` | 12 / 18          | Regular  | Tool steps, terminal text, connect log. Mono. |
+| `digits`    | `Ink.type.digits`    | 44 / 52          | Bold     | The pairing code. Mono.                       |
 
 ## 5. Spacing and shape
 
-| Token              | Value | Use                                   |
-| ------------------ | ----- | ------------------------------------- |
-| `Pane.space.xs`    | 4 dp  | Row padding, top and bottom.          |
-| `Pane.space.s`     | 8 dp  | Gaps between items, pane side margin. |
-| `Pane.space.m`     | 10 dp | Row padding, left and right.          |
-| `Pane.space.l`     | 12 dp | Header and code block padding.        |
-| `Pane.space.xl`    | 16 dp | Space around a full-screen flow.      |
-| `Pane.space.touch` | 48 dp | Minimum tap target.                   |
-| `Pane.space.line`  | 1 dp  | Every border and rule.                |
+| Token                  | Value               | Use                                     |
+| ---------------------- | ------------------- | --------------------------------------- |
+| `Ink.space.pad`        | 16 dp               | Screen side margin, group inner margin. |
+| `Ink.space.radius`     | 15 dp               | Corners of groups, buttons and fields.  |
+| `Ink.space.touch`      | 48 dp               | Minimum tap target.                     |
+| `Ink.space.line`       | 1 dp                | Every border and rule.                  |
+| `Ink.space.xs` to `xl` | 4, 8, 10, 12, 16 dp | Gaps and padding.                       |
 
-- All corners are 0 dp. `PaneShapes` gives Material 3 square shapes.
+- `InkShape` is the 15 dp shape. `InkShapes` gives it to Material 3.
 - Nothing has elevation or a shadow.
 
 ## 6. Components
 
-| Component                   | Use                                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------------------- |
-| `PaneHeader`                | Top line of a screen: back key, path (`~/spaces/herdr-remote`), link state.                       |
-| `PaneSubline`               | Line under the header: counts or the agent state, dashed rule.                                    |
-| `PaneBox`                   | A pane: 1 dp box, title in the top border. A status colour makes it an alert.                     |
-| `StatusRow`                 | List row: glyph, name, meta line, detail line, status tag. Blocked rows have a red tint.          |
-| `StatusGlyph`               | `[!]` lead of a row.                                                                              |
-| `StatusTag`                 | `BLOCKED` inverse tag.                                                                            |
-| `StatusMeter`               | One bar for each agent of a space.                                                                |
-| `PaneTabs`                  | `transcript` and `live` tabs. The selected tab is inverse on the accent colour.                   |
-| `TmuxBar`                   | Bottom navigation: `[herdr] spaces* agents(2!) settings`. No window numbers: they read as counts. |
-| `KeyButton`, `KeyKind`      | Square key with an optional key hint. Go, Plain, Stop or Quiet.                                   |
-| `PromptField`               | Message composer: `›` prompt, field, character count, send key.                                   |
-| `PaneNote`, `NoteKind`      | Result of an action: Ok, Warn or Error bar.                                                       |
-| `PaneBanner`                | Full-width warning strip, for example "Not connected to the Mac".                                 |
-| `PaneSwitch`                | `[ on ]` and `[ off ]` switch.                                                                    |
-| `PaneField`                 | Text field in a pane, label in the top border.                                                    |
-| `CodeBlock`                 | Command, diff or prompt text. No wrap, scrolls both ways, optional maximum height.                |
-| `bottomRule()`, `topRule()` | 1 dp rule under or over an element.                                                               |
+| Component                                 | Use                                                                                             |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `InkHeader`, `Hub`                        | Top of a screen: back or menu key, title, subtitle or the hub line, trailing keys.              |
+| `InkKey`                                  | Round 48 dp key with one icon and a label for screen readers.                                   |
+| `InkIcon`                                 | One `ic_ink_*` icon, tinted.                                                                    |
+| `StatePill`                               | A state's icon and word, in its colour and weight.                                              |
+| `SectionHeading`                          | Section title with a count. A request heading is blue with a pale count.                        |
+| `InkGroup`, `InkDivider`                  | Rounded group of rows, and the rule between two rows.                                           |
+| `InkRow`, `Slot`, `FolderSlot`, `Chevron` | Row: leading slot, name, meta and sub line, trailing chevron or state.                          |
+| `Segmented`                               | Segmented control: Transcript, Live and Summary, or New tab and New space.                      |
+| `BottomBar`, `Destination`                | The four roots, with a badge for the blocked count.                                             |
+| `InkDrawer`                               | Material 3 modal drawer. It opens only from the menu key.                                       |
+| `InkButton`                               | Primary (filled) or secondary (outlined) button, 48 dp high, with an optional icon.             |
+| `InkField`                                | Text field with its label above.                                                                |
+| `ChoiceRow`                               | A row with a radio mark: a space, a folder, an agent.                                           |
+| `SearchField`                             | Search box with a clear key.                                                                    |
+| `FoldHeading`                             | Fold heading: icon, label, count, chevron.                                                      |
+| `InkSheet`                                | Bottom sheet with rounded top corners. It can lock while a request runs.                        |
+| `Composer`                                | The "/" key (Claude Code only), the message field and the send key.                             |
+| `ConnectionBanner`                        | Connecting (endpoint log) or "Hub not connected" with the age and Retry.                        |
+| `InkSwitch`                               | The on and off pill. The row around it toggles.                                                 |
+| `Spinner`                                 | The working icon, turning.                                                                      |
+| `InkNote`, `NoteKind`                     | Result of an action on the well colour: Ok (blue check), Warn (blue), Error (bold, error icon). |
+| `CodeBlock`                               | Command, diff or prompt text in mono. No wrap, scrolls both ways, optional maximum height.      |
+| `bottomRule()`, `topRule()`               | 1 dp rule under or over an element.                                                             |
 
-## 7. Screen anatomy
+## 7. Navigation
 
-A screen has these parts, from top to bottom:
+The app has two ways to move: the bottom bar and the drawer.
 
-1. `PaneHeader` with the path and, on list screens, the link state.
-2. `PaneSubline` with the counts, or with the status tag, app and space of an agent.
-3. `PaneBanner`, only while the phone is not connected.
-4. The content: `PaneBox` panes with `StatusRow` rows, or `PaneTabs` with the transcript or the live view.
-5. `TmuxBar` on the top-level screens (spaces, agents, settings), or `PromptField` on the agent screen.
+- **Bottom bar:** Home, Spaces, Agents and Settings, the four roots. It shows on the roots only. Agents has a badge with the blocked count.
+- **Drawer:** the menu key on Home opens it. It holds the four roots, Usage limits, New tab and New space.
+- **Back:** a stack in `App.kt` (`push`, `pop`, `startStack`). Back returns to the previous screen. From a root, Back returns to Home. At Home, Back leaves the app.
+- **Reset:** pairing and Forget this Mac reset the stack to Home.
+- **Notification:** a notification opens the agent with Home under it.
+- **Saved state:** each screen on the stack keeps its scroll, search and folds.
 
-The paths are `~/spaces`, `~/spaces/<space>`, `~/agents`, `~/<space>/<tab>` and `~/settings`.
+This diagram shows the screens that each screen opens.
 
-### Patterns
+```mermaid
+flowchart TD
+  H[Home] --> A[Agent]
+  H --> SD[Space detail]
+  S[Spaces] --> SD
+  S --> A
+  G[Agents] --> A
+  SD --> A
+  SD --> C[Create]
+  H --> C
+  H --> U[Usage limits]
+  T[Settings] --> U
+```
 
-- **Approval:**
-  - Use `PaneBox("permission", color = blocked)`.
-  - Inside it, show the prompt title in bold blocked text with a "! " prefix, then the kind line ("Command · turn 41").
-  - Show the command or diff in a `CodeBlock`, at most one third of the screen high.
-  - Show the keys under it: Approve (`y`, Go), Deny (`n`, Stop), Reload (`r`, Quiet).
-  - Show a refusal as a `PaneNote` of kind Error, above the keys.
-- **Question:** use `PaneBox("question", color = working)` and a "? " prefix. Show the question text (not the options) in a `CodeBlock`, then one full-width Plain key for each option, with the option's number as the key hint and its description on a second line. Show Next (`⇥`) after a multi-select, then Reload. A landed answer shows no note: the next screen of the question is the feedback.
-  - Show the question pane in a Material 3 `ModalBottomSheet` that fits its content and scrolls: square, flat, on `bg`, with no drag handle. A dismissed sheet leaves a full-width "? Question waiting · open" key that opens it again ([ADR 0030](adr/0030-native-question-input.md)).
-  - A multi-select option is a check box row with the Mac's state. A tap presses its key.
-  - An empty "Type something" field shows a `PaneField` ("your answer") and a full-width Go key, "⏎ Send".
-- **New tab or space:** a full-width "+ New tab" or "+ New space" key under the list opens the same sheet, with a `PaneBox` ("new tab · <space>" or "new space"): the recent folders as `● ` or `○ ` rows (new space only), the agent as two keys, a `PaneField` for the optional first message, and a full-width Go key, "Start".
-- **View-only prompt:** use the question pane, with the line "» Answer this on the Mac." in the error colour. Show no keys.
-- **Skills:** when the draft starts with "/" and has no space, show `PaneBox("skills")` above the message box. List `/name` for each skill that matches, at most one third of the screen high. A tap puts `/name ` in the draft. The Quiet "/" key beside Send starts the list.
-- **Transcript text:** show every message. Fold each run of tool steps into one "▸ 3 steps · Bash git status" row. In a message, show `# heading` and `**bold**` bold and `` `code` `` in the accent colour, without their marks ([ADR 0026](adr/0026-show-agent-text.md)).
-- **Copy:** a long press on a transcript message selects its text. Each copy is marked sensitive, so Android hides its preview.
-- **Result of an action:** show a `PaneNote` under the header. Use Ok for applied, Warn for sent but not confirmed, uncertain or outcome unknown, and Error for a refusal.
-- **Not connected:** show a `PaneBanner` with the age of the data. Show "○ offline" in the header. Dim the old content to 45%.
-- **Usage limits:** on Android, the gauge beside "● online" on `~/spaces` opens a narrow pane from the right. Tap outside it, press Back, or tap `[x]` to close it. See the [Side meter mockup](../design/usage.html).
-  - Name the windows like the Claude Code `/usage` screen: "Current session" for `5h`, "Current week" for `7d`. Show a bar, the percentage used, and the time left to the reset ("Resets in 2 h 14 min") in each source pane. Show the Codex plan if available. The "Mac read" line gives the reading time and age. If the sources have different times, show the older time in its source pane.
-  - Use `[!]` and the warning colour at 90% or more. Use `[x]` and the blocked colour at 100% or more. After 30 min, mark the reading as stale and dim its values. When a reset time passes, show "Reset" and "Scheduled reset passed". Show "No data" for a missing source.
-  - Read usage when Spaces opens, when the pane opens, and when the user taps the Quiet `[r]` Refresh key. The key shows "Loading…" while the phone waits. The readings stay in memory.
-- **Loading:** show a short terminal log, not a spinner. Show `$ herdr-remote connect`, one line for each endpoint that the phone tries, and a block cursor.
-- **Working:** a working status (the glyph, the tag and the meter bar) blinks like a terminal cursor, 530 ms bright and 530 ms dim, in step on the whole screen. Nothing blinks or spins when "Remove animations" is on. While an agent works, end its transcript with a braille spinner in the working colour and "working · 14 s", the seconds since the last item. The transcript gets a message only when it is complete, so the row shows that the agent has not stopped.
-- **Empty:** show a small box drawing, the title in `head` and one line that says what to do.
-- **Pairing code:** use `Pane.type.code` in the done colour. Show two groups of three digits, each group in a 1 dp box.
-- **Key hints:** the chips (`y`, `n`, `r`) are visual only today.
+## 8. Screens
 
-## 8. App icon
+- **Home:** "Needs approval" lists the blocked agents, each with a blue request slot, the space and the prompt. "All spaces" lists each space with its agent count and its most urgent state. The header has the menu key, the usage key and New tab.
+- **Spaces:** a search box and a tree. Each space card opens to its agents and their states. A tap on the space opens space detail. A search shows the matching agents in every space.
+- **Space detail:** the agents by urgency, with the app, the task and the state. New tab shows, except for the `closed` and `other` groups.
+- **Agents:** a search box and the status groups as folds. Done and Idle start closed. A star marks a favourite. Favourites sort first in their group, and `Store` keeps them until Forget.
+- **Agent:** the header has the name, "space · app · model · kind" and the state pill. The segments are Transcript, Live and Summary.
+  - Transcript: your messages show in a tinted card, and the agent's replies under its name. Tool steps fold into one "3 steps · Bash git status" row. The working row ends the list. Tables in a reply scroll sideways.
+  - Live: the read-only xterm view on the terminal background, with the size and "pinch to zoom" under it.
+  - Summary: the outcome, a pending request with a button, the latest exchange, the activity and the original request. A part with no data does not show. The original request shows only when all pages are loaded.
+- **Usage limits:** a fold for each provider with its plan, the meters, the percentage and the time to the reset. The refresh key reads usage again. A visit reads usage too.
+- **Create:** the segments New tab and New space, a space or a recent folder, Claude Code or Codex, and an optional first message. Back is off while a start runs.
+- **Settings:** the pairing data, the alerts switch, Usage limits and Forget this Mac.
+- **Pair and Lock:** the Ink tokens and components. The lock screen shows only the app name and Unlock.
 
-- **Idea:** a split terminal pane. The red pane is an agent that waits.
-- **Launcher:** `res/mipmap-anydpi/ic_launcher.xml`, an adaptive icon with `ic_launcher_foreground`, the background colour `ic_launcher_background` (`#191C26`) and a themed layer `ic_launcher_monochrome`.
-- **Notifications:** `res/drawable/ic_stat_herdr.xml`, the same shapes in white.
-- **UI icons:** `res/drawable/ic_lock`, `ic_mac`, `ic_tail`, `ic_key` and `ic_bell`. They are the stroke icons from `design/mockups.js` with square ends. The screen tints them.
+## 9. Patterns
 
-## 9. Add a screen
+- **Decision card:** a permission prompt shows as a card in the composer's place, under Transcript and Live.
+  - The card has the request icon, the prompt text, the kind and the turn.
+  - The command shows in a `CodeBlock`, at most 205 dp or one third of the screen high.
+  - Deny, Approve and the refresh key (Reload) end the card. A refusal shows in the card as an Error note.
+- **Question:** a question opens in `InkSheet` over any segment.
+  - The sheet has the app, the question and a row for each option. A multi-select option is a check box, and Next ends the multi-select.
+  - An empty "Type something" field on the Mac shows a text field.
+  - A tap on an option presses its key at once.
+  - The close key and a swipe leave an "Answer question" button in the composer's place.
+- **View-only prompt:** "Answer this on the Mac." in bold with the error icon. No keys show.
+- **Decisions:** every decision sends the turn and hash of the prompt on the screen. Summary and its pending button never send a decision.
+- **Composer:** it shows under Transcript and Live while the agent is not blocked, also for an agent in error. It clears after a send returns a result. The "/" key and the skill list show for Claude Code only.
+- **Result of an action:** an `InkNote` under the segments. Ok is applied or sent. Warn is sent but not confirmed, uncertain or an unknown outcome. Error is a refusal.
+- **Connecting:** before the first data, the `ConnectionBanner` shows `$ herdr-remote connect`, one line for each endpoint ("Wi-Fi · 192.0.2.14") and a blue block cursor. It has no Cancel, because the repository keeps trying.
+- **Not connected:** after the first data, the banner says "Hub not connected" with the age of the data and Retry. Retry only wakes the reconnect loop: it starts no second stream and clears nothing. The old data stays at 45% and stays clickable. The agent screen shows a one-line banner.
+- **Usage warnings:** the usage key shows a dot in the warning colour. At 90% or more, the percentage and the fill are blue. At 100%, "Limit reached" is bold with the error icon. After 30 min, the reading is stale and its values dim.
+- **Motion:** the connect cursor blinks and the working icon turns. Nothing moves when "Remove animations" is on.
+- **Copy:** a long press on a message selects its text. Each copy is marked sensitive, so Android hides its preview.
 
-1. Draw the screen in `design/mockups.js` if it has a new pattern. Check it in `design/viewer.html` in light and dark mode.
-2. Start the screen with `PaneHeader` and its path.
+## 10. Icons and app icon
+
+- **UI icons:** `ic_ink_*.xml`, 24 dp stroke icons with round ends. The screen tints them. `ic_ink_star_on` and `ic_ink_folder_fill` are the filled forms.
+- **Lock icon:** `ic_lock`, on the lock screen.
+- **App icon:** a split terminal pane. It did not change with Ink.
+  - Launcher: `res/mipmap-anydpi/ic_launcher.xml`, with `ic_launcher_foreground`, the background colour `ic_launcher_background` (`#191C26`) and the themed layer `ic_launcher_monochrome`.
+  - Notifications: `res/drawable/ic_stat_herdr.xml`, the same shapes in white.
+
+## 11. Add a screen
+
+1. Find the screen or its pattern in `design/ink.html`. Check it in light and dark mode.
+2. Start the screen with `InkHeader`.
 3. Build the content from the components in section 6.
-4. Check the screen in light and dark mode, at font scale 1.3, with 3-button navigation.
+4. Check the screen in light and dark mode, at font scale 0.9 and 1.3.
 5. Check that no tap target is smaller than 48 dp.
 
-## 10. Current state
+## 12. Known differences from the prototype
 
-- All screens use the Pane components and match `design/viewer.html`:
-  - lock
-  - pair (start, code, failed)
-  - spaces (loading, not connected), space, all agents (empty)
-  - agent (approval, refusal, view-only question, result notes, transcript, live)
-  - settings.
-- `TmuxBar` is the navigation between spaces, agents and settings. It scrolls sideways when it does not fit, for example at font scale 1.3.
-- Status colours come only from `Pane.colors.status()`, through `StatusRow`, `StatusGlyph`, `StatusTag` and `StatusMeter`. `statusColor()` is gone.
-- The live view has the terminal background `#14161E` behind it and in the WebView before the page paints.
-- `Texts.kind()` gives the `NoteKind` of a result or error text.
-
-Known differences from the mockups:
-
-- The API has no agent age. Meta lines show "space · app · kind" and not "app · 1 min".
-- The API has no tool name. The "needs you" rows show the prompt text and not "Bash · herdr-remote".
-- The loading log lists the stored endpoints. The phone does not report a result for each endpoint, so no line shows "timeout".
-- The header shows the link state on the list screens only (section 7). The mockup also shows it on the agent screen.
-- The mockups show window numbers in the tmux bar (`0:spaces*`). The app has none, because "0:spaces" read as "0 spaces" (`907cdfc`).
-- At font scale 1.3, a pane title sits about 3 dp below the border line. The cause: `PaneBox` offsets the title in dp, but the title grows in sp.
-
-Checks:
-
-- The JVM tests pass, and `Texts.kind()` and `endpointKind()` have tests.
-- The pair screen was checked on the emulator with `uiautomator dump` at font scale 1.0 and 1.3, in dark mode. Keys and fields are 48 dp high.
-- The other screens need a paired phone. Check them on the phone in light and dark mode, at font scale 1.3, with 3-button navigation. `adb exec-out screencap -p` takes a screenshot.
+- **No Terminal or shell:** the phone starts only Claude Code and Codex ([ADR 0031](adr/0031-tabs-and-spaces-from-the-phone.md)). Create has no Terminal option, and the tree has no shell rows.
+- **No Cancel:** the connecting state has no Cancel, because the repository reconnects by itself.
+- **Composer while blocked:** the prototype ends the log with the decision card and hides the composer for an agent in error. The app puts the card in the composer's place, also under Live, and keeps the composer for an agent in error.
+- **Live view font:** xterm keeps its own monospace font.
+- **Pickers:** Create shows the spaces and the folders as rows with a radio mark, not as a drop-down.
+- **Question options:** a tap on an option answers at once, as on the Mac. The prototype selects first and then submits.
+- **Request titles:** the API has no short title for a request. The card shows the prompt text.
+- **Table cells:** a table cell is one line. A long cell makes its column wide, and the table scrolls sideways.
+- **Hub animation:** the connecting banner has no animated hub drawing.

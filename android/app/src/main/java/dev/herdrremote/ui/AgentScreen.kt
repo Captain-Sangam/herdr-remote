@@ -85,17 +85,17 @@ import dev.herdrremote.net.TranscriptItem
 import dev.herdrremote.ui.theme.Chevron
 import dev.herdrremote.ui.theme.CodeBlock
 import dev.herdrremote.ui.theme.Composer
+import dev.herdrremote.ui.theme.Ink
 import dev.herdrremote.ui.theme.InkButton
 import dev.herdrremote.ui.theme.InkDivider
 import dev.herdrremote.ui.theme.InkField
 import dev.herdrremote.ui.theme.InkHeader
 import dev.herdrremote.ui.theme.InkIcon
 import dev.herdrremote.ui.theme.InkKey
+import dev.herdrremote.ui.theme.InkNote
 import dev.herdrremote.ui.theme.InkShape
 import dev.herdrremote.ui.theme.InkSheet
 import dev.herdrremote.ui.theme.NoteKind
-import dev.herdrremote.ui.theme.Pane
-import dev.herdrremote.ui.theme.PaneNote
 import dev.herdrremote.ui.theme.Segmented
 import dev.herdrremote.ui.theme.Spinner
 import dev.herdrremote.ui.theme.StatePill
@@ -141,9 +141,9 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
         if (a == null) {
             Text(
                 "This agent is gone.",
-                Modifier.padding(Pane.space.pad),
-                style = Pane.type.body,
-                color = Pane.colors.muted,
+                Modifier.padding(Ink.space.pad),
+                style = Ink.type.body,
+                color = Ink.colors.muted,
             )
             return
         }
@@ -196,7 +196,7 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                 )
             }
         if (n != null && kind != null && refusal == null && !sheet)
-            PaneNote(n, kind, Modifier.padding(horizontal = Pane.space.pad, vertical = 4.dp))
+            InkNote(n, kind, Modifier.padding(horizontal = Ink.space.pad, vertical = 4.dp))
 
         if (tab == TRANSCRIPT)
             SensitiveClipboard {
@@ -213,7 +213,7 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                 )
             }
         } else
-            Column(Modifier.weight(1f).fillMaxWidth().background(Pane.terminalBg)) {
+            Column(Modifier.weight(1f).fillMaxWidth().background(Ink.terminalBg)) {
                 LiveView(app, address, Modifier.weight(1f).fillMaxWidth())
                 Text(
                     listOfNotNull(
@@ -223,10 +223,10 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                         )
                         .joinToString(" · "),
                     Modifier.fillMaxWidth()
-                        .topRule(Pane.terminalFg.copy(alpha = 0.1f))
-                        .padding(horizontal = Pane.space.pad, vertical = Pane.space.s),
-                    style = Pane.type.caption,
-                    color = Pane.terminalFg.copy(alpha = 0.75f),
+                        .topRule(Ink.terminalFg.copy(alpha = 0.1f))
+                        .padding(horizontal = Ink.space.pad, vertical = Ink.space.s),
+                    style = Ink.type.caption,
+                    color = Ink.terminalFg.copy(alpha = 0.75f),
                 )
             }
 
@@ -244,7 +244,7 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                     "Answer question",
                     { dismissed = false },
                     Modifier.fillMaxWidth()
-                        .padding(horizontal = Pane.space.pad, vertical = Pane.space.s),
+                        .padding(horizontal = Ink.space.pad, vertical = Ink.space.s),
                     primary = true,
                     trailingIcon = R.drawable.ic_ink_arrow,
                 )
@@ -294,17 +294,17 @@ fun Approval(
     onText: (PromptView, String) -> Unit,
     onReload: () -> Unit,
 ) {
-    val c = Pane.colors
+    val c = Ink.colors
     val ask = p != null && !p.actionable
     val question = if (p != null) !p.approvable else a.kind == "question"
     val card = onClose == null
     Column(
         if (card)
-            Modifier.padding(horizontal = Pane.space.pad, vertical = Pane.space.s)
+            Modifier.padding(horizontal = Ink.space.pad, vertical = Ink.space.s)
                 .fillMaxWidth()
                 .clip(InkShape)
                 .background(c.surface)
-                .border(Pane.space.line, c.line, InkShape)
+                .border(Ink.space.line, c.line, InkShape)
                 .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 16.dp)
         else Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -316,8 +316,8 @@ fun Approval(
                 else appName(p?.app?.ifEmpty { null } ?: a.app),
                 Modifier.weight(1f),
                 style =
-                    if (card) Pane.type.title.copy(fontWeight = FontWeight.SemiBold)
-                    else Pane.type.caption,
+                    if (card) Ink.type.title.copy(fontWeight = FontWeight.SemiBold)
+                    else Ink.type.caption,
                 color = if (card) c.text else c.muted,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
@@ -338,17 +338,17 @@ fun Approval(
                             if (ask) "View only" else null,
                         )
                         .joinToString(" · "),
-                    style = Pane.type.caption,
+                    style = Ink.type.caption,
                     color = c.muted,
                 )
             // A note from the sheet's owner: above the early returns, so it always shows.
-            if (note != null) PaneNote(note, Texts.kind(note))
+            if (note != null) InkNote(note, Texts.kind(note))
             if (p == null) {
-                Text("Loading the prompt…", style = Pane.type.label, color = c.muted)
+                Text("Loading the prompt…", style = Ink.type.label, color = c.muted)
                 return@Column
             }
             val text = if (p.options.isEmpty() && !p.input) p.block else p.question
-            if (question && text.isNotEmpty()) Text(text, style = Pane.type.head, color = c.text)
+            if (question && text.isNotEmpty()) Text(text, style = Ink.type.head, color = c.text)
             // At most a third of the screen, so Approve and Deny stay in reach under a long
             // command.
             else if (text.isNotEmpty())
@@ -364,18 +364,18 @@ fun Approval(
                     InkIcon(R.drawable.ic_ink_error, tint = c.danger, size = 16.dp)
                     Text(
                         "Answer this on the Mac.",
-                        style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
+                        style = Ink.type.label.copy(fontWeight = FontWeight.Bold),
                         color = c.danger,
                     )
                 }
                 return@Column
             }
-            if (refusal != null) PaneNote(refusal, NoteKind.Error)
+            if (refusal != null) InkNote(refusal, NoteKind.Error)
             if (p.options.isNotEmpty() || p.input) {
                 if (p.options.any { it.checked != null })
-                    Text("Select all that apply.", style = Pane.type.caption, color = c.muted)
+                    Text("Select all that apply.", style = Ink.type.caption, color = c.muted)
                 else if (p.options.isNotEmpty())
-                    Text("Choose one option.", style = Pane.type.caption, color = c.muted)
+                    Text("Choose one option.", style = Ink.type.caption, color = c.muted)
                 // No number chips: the phone presses each option's own key. Next (tab) ends a
                 // multi-select. A check box shows the Mac's state, and a tap is one key.
                 Column {
@@ -406,7 +406,7 @@ fun Approval(
                 )
                     Text(
                         "To type your own answer, pick Chat about this, then send a message.",
-                        style = Pane.type.caption,
+                        style = Ink.type.caption,
                         color = c.muted,
                     )
                 return@Column
@@ -434,7 +434,7 @@ fun Approval(
 /** A question's option: its label and description. A tap presses the option's key. */
 @Composable
 fun OptionRow(o: PromptOption, enabled: Boolean, onPick: () -> Unit) {
-    val c = Pane.colors
+    val c = Ink.colors
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 51.dp)
@@ -445,8 +445,8 @@ fun OptionRow(o: PromptOption, enabled: Boolean, onPick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(o.label, style = Pane.type.body, color = c.text)
-            if (o.detail.isNotEmpty()) Text(o.detail, style = Pane.type.caption, color = c.muted)
+            Text(o.label, style = Ink.type.body, color = c.text)
+            if (o.detail.isNotEmpty()) Text(o.detail, style = Ink.type.caption, color = c.muted)
         }
         Chevron()
     }
@@ -455,7 +455,7 @@ fun OptionRow(o: PromptOption, enabled: Boolean, onPick: () -> Unit) {
 /** A multi-select option: a check box with the Mac's state. A tap presses the option's key. */
 @Composable
 fun CheckRow(o: PromptOption, enabled: Boolean, onToggle: () -> Unit) {
-    val c = Pane.colors
+    val c = Ink.colors
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 51.dp)
@@ -473,9 +473,9 @@ fun CheckRow(o: PromptOption, enabled: Boolean, onToggle: () -> Unit) {
                     checkmarkColor = c.onAccent,
                 ),
         )
-        Column(Modifier.padding(vertical = Pane.space.xs)) {
-            Text(o.name, style = Pane.type.body, color = c.text)
-            if (o.detail.isNotEmpty()) Text(o.detail, style = Pane.type.caption, color = c.muted)
+        Column(Modifier.padding(vertical = Ink.space.xs)) {
+            Text(o.name, style = Ink.type.body, color = c.text)
+            if (o.detail.isNotEmpty()) Text(o.detail, style = Ink.type.caption, color = c.muted)
         }
     }
 }
@@ -531,7 +531,7 @@ fun Transcript(
     modifier: Modifier = Modifier,
 ) {
     val tr by vm.transcript.collectAsStateWithLifecycle()
-    val c = Pane.colors
+    val c = Ink.colors
     val list = rememberLazyListState()
     val entries = remember(tr.items) { fold(tr.items) }
     // The open folds, by their first item.
@@ -587,14 +587,14 @@ fun Transcript(
         LazyColumn(
             Modifier.fillMaxSize().scrollBar(list, c.muted) { bar },
             state = list,
-            contentPadding = PaddingValues(horizontal = Pane.space.pad, vertical = Pane.space.s),
+            contentPadding = PaddingValues(horizontal = Ink.space.pad, vertical = Ink.space.s),
             verticalArrangement = Arrangement.spacedBy(9.dp),
             flingBehavior = rememberMessageFling(list),
         ) {
             if (tr.nextCursor.isNotEmpty())
                 item {
                     Box(
-                        Modifier.heightIn(min = Pane.space.touch).clickable(
+                        Modifier.heightIn(min = Ink.space.touch).clickable(
                             enabled = !tr.loading,
                             role = Role.Button,
                         ) {
@@ -605,7 +605,7 @@ fun Transcript(
                     ) {
                         Text(
                             if (tr.loading) "Loading…" else "Load earlier",
-                            style = Pane.type.label,
+                            style = Ink.type.label,
                             color = c.blue,
                         )
                     }
@@ -614,11 +614,11 @@ fun Transcript(
                 item {
                     Text(
                         "Terminal text" + (tr.hint?.let { " · $it" } ?: ""),
-                        style = Pane.type.caption,
+                        style = Ink.type.caption,
                         color = c.warn,
                     )
                 }
-            tr.error?.let { item { PaneNote(it, NoteKind.Error) } }
+            tr.error?.let { item { InkNote(it, NoteKind.Error) } }
             for (e in entries) if (!e.steps) item { TranscriptRow(e.items[0], app) }
             else {
                 val key = e.items[0]
@@ -643,7 +643,7 @@ fun Transcript(
                 "Bottom",
                 { follow.value = true },
                 Modifier.align(Alignment.BottomEnd)
-                    .padding(Pane.space.m)
+                    .padding(Ink.space.m)
                     .background(c.surface, InkShape),
                 trailingIcon = R.drawable.ic_ink_down,
             )
@@ -708,14 +708,14 @@ fun Modifier.scrollBar(list: LazyListState, color: Color, alpha: () -> Float) = 
 /** A turn's folded steps: "5 steps · Bash git status". A tap opens or closes them. */
 @Composable
 fun StepsRow(steps: List<TranscriptItem>, open: Boolean, onToggle: () -> Unit) {
-    val c = Pane.colors
+    val c = Ink.colors
     val calls = steps.filter { it.kind == "tool_call" }
     val n = calls.size.takeIf { it > 0 } ?: steps.size
     // The last call: in a turn that runs, what the agent does now.
     val last = (calls.lastOrNull() ?: steps.last()).text.lineSequence().first()
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = Pane.space.touch)
+            .heightIn(min = Ink.space.touch)
             .clickable(role = Role.Button, onClick = onToggle)
             .semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -728,7 +728,7 @@ fun StepsRow(steps: List<TranscriptItem>, open: Boolean, onToggle: () -> Unit) {
         )
         Text(
             "$n ${if (n == 1) "step" else "steps"} · $last",
-            style = Pane.type.caption,
+            style = Ink.type.caption,
             color = c.muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -743,7 +743,7 @@ fun StepsRow(steps: List<TranscriptItem>, open: Boolean, onToggle: () -> Unit) {
  */
 @Composable
 fun WorkingRow(since: Long, now: () -> Long) {
-    val c = Pane.colors
+    val c = Ink.colors
     var t by remember { mutableLongStateOf(now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -759,7 +759,7 @@ fun WorkingRow(since: Long, now: () -> Long) {
         Spinner()
         Text(
             if (since > 0) "Working · ${((t - since) / 1000).coerceAtLeast(0)} s" else "Working",
-            style = Pane.type.caption,
+            style = Ink.type.caption,
             color = c.muted,
         )
     }
@@ -771,13 +771,13 @@ fun WorkingRow(since: Long, now: () -> Long) {
  */
 @Composable
 fun TranscriptRow(it: TranscriptItem, app: String) {
-    val c = Pane.colors
+    val c = Ink.colors
     val role = if (it.kind == "text") it.role else it.kind
     // A long press selects the text, for Copy.
     when (role) {
         "terminal" ->
             SelectionContainer {
-                Text(it.text, style = Pane.type.codeSmall, color = c.text)
+                Text(it.text, style = Ink.type.codeSmall, color = c.text)
             }
         "tool_call",
         "tool_result" ->
@@ -788,7 +788,7 @@ fun TranscriptRow(it: TranscriptItem, app: String) {
                         .clip(RoundedCornerShape(8.dp))
                         .background(c.well)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = Pane.type.codeSmall,
+                    style = Ink.type.codeSmall,
                     color = if (role == "tool_call") c.text else c.muted,
                 )
             }
@@ -806,7 +806,7 @@ fun TranscriptRow(it: TranscriptItem, app: String) {
                 Text(
                     if (user) it.from.ifEmpty { "You" } else appName(app).ifEmpty { it.role },
                     Modifier.padding(bottom = 4.dp),
-                    style = Pane.type.caption.copy(fontWeight = FontWeight.SemiBold),
+                    style = Ink.type.caption.copy(fontWeight = FontWeight.SemiBold),
                     color = c.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -815,7 +815,7 @@ fun TranscriptRow(it: TranscriptItem, app: String) {
                 for (b in blocks) when (b) {
                     is MessageBlock.Text ->
                         SelectionContainer {
-                            Text(markdown(b.text, c.blue), style = Pane.type.body, color = c.text)
+                            Text(markdown(b.text, c.blue), style = Ink.type.body, color = c.text)
                         }
                     is MessageBlock.Table -> MessageTable(b)
                 }
@@ -830,14 +830,14 @@ fun TranscriptRow(it: TranscriptItem, app: String) {
  */
 @Composable
 fun SkillList(skills: List<String>?, query: String, onPick: (String) -> Unit, onClose: () -> Unit) {
-    val c = Pane.colors
+    val c = Ink.colors
     val shown = skills.orEmpty().filter { it.contains(query, ignoreCase = true) }
     Column(
-        Modifier.padding(horizontal = Pane.space.pad)
+        Modifier.padding(horizontal = Ink.space.pad)
             .fillMaxWidth()
             .clip(InkShape)
             .background(c.surface)
-            .border(Pane.space.line, c.line, InkShape)
+            .border(Ink.space.line, c.line, InkShape)
     ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 15.dp),
@@ -845,13 +845,13 @@ fun SkillList(skills: List<String>?, query: String, onPick: (String) -> Unit, on
         ) {
             Text(
                 "Skills",
-                style = Pane.type.label.copy(fontWeight = FontWeight.SemiBold),
+                style = Ink.type.label.copy(fontWeight = FontWeight.SemiBold),
                 color = c.text,
             )
             Text(
                 if (query.isEmpty()) "Type to filter" else "Matching names",
                 Modifier.weight(1f).padding(start = 10.dp),
-                style = Pane.type.caption,
+                style = Ink.type.caption,
                 color = c.muted,
             )
             InkKey(R.drawable.ic_ink_close, "Close skills", onClose, tint = c.muted)
@@ -865,7 +865,7 @@ fun SkillList(skills: List<String>?, query: String, onPick: (String) -> Unit, on
                 Text(
                     if (skills == null) "Loading…" else "No skills match. Try a shorter name.",
                     Modifier.padding(14.dp),
-                    style = Pane.type.caption,
+                    style = Ink.type.caption,
                     color = c.muted,
                 )
             shown.forEachIndexed { i, name ->
@@ -880,7 +880,7 @@ fun SkillList(skills: List<String>?, query: String, onPick: (String) -> Unit, on
                     Text(
                         "/$name",
                         Modifier.weight(1f),
-                        style = Pane.type.label,
+                        style = Ink.type.label,
                         color = c.blue,
                     )
                     InkIcon(R.drawable.ic_ink_insert, tint = c.muted, size = 17.dp)

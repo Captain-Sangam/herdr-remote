@@ -35,15 +35,15 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.herdrremote.HerdrRemoteApp
 import dev.herdrremote.R
+import dev.herdrremote.ui.theme.Ink
 import dev.herdrremote.ui.theme.InkButton
 import dev.herdrremote.ui.theme.InkDivider
 import dev.herdrremote.ui.theme.InkGroup
 import dev.herdrremote.ui.theme.InkHeader
 import dev.herdrremote.ui.theme.InkIcon
+import dev.herdrremote.ui.theme.InkNote
 import dev.herdrremote.ui.theme.InkSwitch
 import dev.herdrremote.ui.theme.NoteKind
-import dev.herdrremote.ui.theme.Pane
-import dev.herdrremote.ui.theme.PaneNote
 import dev.herdrremote.ui.theme.SectionHeading
 import dev.herdrremote.watch.WatchService
 
@@ -70,7 +70,7 @@ fun SettingsScreen(
         Column(
             Modifier.weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Pane.space.pad)
+                .padding(horizontal = Ink.space.pad)
                 .padding(bottom = 18.dp)
         ) {
             SectionHeading("Pairing")
@@ -116,14 +116,14 @@ fun SettingRow(
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 69.dp).padding(vertical = Pane.space.s),
+        modifier.fillMaxWidth().heightIn(min = 69.dp).padding(vertical = Ink.space.s),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        InkIcon(icon, tint = Pane.colors.accent)
+        InkIcon(icon, tint = Ink.colors.accent)
         Column(Modifier.weight(1f)) {
-            Text(title, style = Pane.type.body, color = Pane.colors.text)
-            if (meta != null) Text(meta, style = Pane.type.caption, color = Pane.colors.muted)
+            Text(title, style = Ink.type.body, color = Ink.colors.text)
+            if (meta != null) Text(meta, style = Ink.type.caption, color = Ink.colors.muted)
         }
         trailing()
     }
@@ -134,8 +134,8 @@ fun Hint(text: String) {
     Text(
         text,
         Modifier.padding(top = 14.dp),
-        style = Pane.type.caption,
-        color = Pane.colors.muted,
+        style = Ink.type.caption,
+        color = Ink.colors.muted,
     )
 }
 
@@ -202,6 +202,6 @@ fun WatchSettings(app: HerdrRemoteApp) {
             InkSwitch(watch)
         }
     }
-    note?.let { PaneNote(it, NoteKind.Error, Modifier.padding(top = 10.dp)) }
+    note?.let { InkNote(it, NoteKind.Error, Modifier.padding(top = 10.dp)) }
     Hint("Alerts require a connection to your hub. The notification never shows the command.")
 }

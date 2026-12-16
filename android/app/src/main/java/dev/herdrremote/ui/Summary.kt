@@ -21,12 +21,12 @@ import dev.herdrremote.R
 import dev.herdrremote.net.Agent
 import dev.herdrremote.net.PromptView
 import dev.herdrremote.net.TranscriptItem
+import dev.herdrremote.ui.theme.Ink
 import dev.herdrremote.ui.theme.InkButton
 import dev.herdrremote.ui.theme.InkDivider
 import dev.herdrremote.ui.theme.InkGroup
 import dev.herdrremote.ui.theme.InkIcon
 import dev.herdrremote.ui.theme.InkShape
-import dev.herdrremote.ui.theme.Pane
 import dev.herdrremote.ui.theme.SectionHeading
 
 /** A decision the agent waits for. [question] is a question; otherwise a permission prompt. */
@@ -93,21 +93,21 @@ fun summarize(a: Agent, p: PromptView?, items: List<TranscriptItem>, complete: B
  */
 @Composable
 fun SummaryView(s: Summary, app: String, onPending: () -> Unit, modifier: Modifier = Modifier) {
-    val c = Pane.colors
+    val c = Ink.colors
     Column(
         modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Pane.space.pad)
+            .padding(horizontal = Ink.space.pad)
             .padding(top = 14.dp, bottom = 18.dp)
     ) {
-        Text(s.title, style = Pane.type.head, color = c.text)
+        Text(s.title, style = Ink.type.head, color = c.text)
         if (s.outcome != null)
             SelectionContainer {
                 Text(
                     markdown(s.outcome, c.blue),
                     Modifier.padding(top = 8.dp),
-                    style = Pane.type.body,
+                    style = Ink.type.body,
                     color = c.text,
                     maxLines = 12,
                     overflow = TextOverflow.Ellipsis,
@@ -124,13 +124,13 @@ fun SummaryView(s: Summary, app: String, onPending: () -> Unit, modifier: Modifi
             ) {
                 Text(
                     if (p.question) "Your answer is needed" else "Needs approval",
-                    style = Pane.type.body.copy(fontWeight = FontWeight.SemiBold),
+                    style = Ink.type.body.copy(fontWeight = FontWeight.SemiBold),
                     color = c.text,
                 )
                 if (p.detail.isNotEmpty())
                     Text(
                         p.detail,
-                        style = Pane.type.caption,
+                        style = Ink.type.caption,
                         color = c.muted,
                         maxLines = 6,
                         overflow = TextOverflow.Ellipsis,
@@ -166,7 +166,7 @@ fun SummaryView(s: Summary, app: String, onPending: () -> Unit, modifier: Modifi
         }
         s.original?.let {
             SectionHeading("Original request", modifier = Modifier.padding(top = 6.dp))
-            SelectionContainer { Text(it, style = Pane.type.body, color = c.muted) }
+            SelectionContainer { Text(it, style = Ink.type.body, color = c.muted) }
         }
         if (listOf(s.outcome, s.pending, s.latest, s.activity, s.original).all { it == null })
             EmptyNote("No summary yet. The transcript has no messages.")
@@ -175,7 +175,7 @@ fun SummaryView(s: Summary, app: String, onPending: () -> Unit, modifier: Modifi
 
 @Composable
 private fun RecapRow(icon: Int, label: String, value: String) {
-    val c = Pane.colors
+    val c = Ink.colors
     Row(
         Modifier.fillMaxWidth().padding(vertical = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -185,13 +185,13 @@ private fun RecapRow(icon: Int, label: String, value: String) {
         Column {
             Text(
                 label,
-                style = Pane.type.body.copy(fontWeight = FontWeight.SemiBold),
+                style = Ink.type.body.copy(fontWeight = FontWeight.SemiBold),
                 color = c.text,
             )
             Text(
                 value,
                 Modifier.padding(top = 3.dp),
-                style = Pane.type.caption,
+                style = Ink.type.caption,
                 color = c.muted,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,

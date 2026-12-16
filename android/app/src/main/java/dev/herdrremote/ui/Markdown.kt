@@ -27,8 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import dev.herdrremote.ui.theme.Ink
 import dev.herdrremote.ui.theme.JetBrainsMono
-import dev.herdrremote.ui.theme.Pane
 import dev.herdrremote.ui.theme.topRule
 
 private val heading = Regex("^#{1,6} ")
@@ -185,13 +185,13 @@ fun messageBlocks(raw: String): List<MessageBlock> {
  */
 @Composable
 fun MessageTable(t: MessageBlock.Table) {
-    val c = Pane.colors
+    val c = Ink.colors
     val shape = RoundedCornerShape(12.dp)
     SelectionContainer {
         Row(
             Modifier.padding(vertical = 6.dp)
                 .clip(shape)
-                .border(Pane.space.line, c.line, shape)
+                .border(Ink.space.line, c.line, shape)
                 .background(c.surface)
                 .horizontalScroll(rememberScrollState())
                 .semantics { contentDescription = "Message table" }
@@ -208,7 +208,7 @@ fun MessageTable(t: MessageBlock.Table) {
 
 @Composable
 private fun TableCell(text: String, align: TextAlign, header: Boolean = false) {
-    val c = Pane.colors
+    val c = Ink.colors
     Text(
         markdown(text, c.blue),
         Modifier.fillMaxWidth()
@@ -216,7 +216,7 @@ private fun TableCell(text: String, align: TextAlign, header: Boolean = false) {
             .then(if (header) Modifier.background(c.well) else Modifier.topRule(c.line))
             .padding(horizontal = 11.dp, vertical = 8.dp),
         style =
-            Pane.type.caption.copy(
+            Ink.type.caption.copy(
                 fontWeight = if (header) FontWeight.SemiBold else FontWeight.Normal
             ),
         color = c.text,

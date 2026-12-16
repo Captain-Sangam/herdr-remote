@@ -42,13 +42,13 @@ import dev.herdrremote.net.Enroll
 import dev.herdrremote.net.Pairing
 import dev.herdrremote.net.PairingException
 import dev.herdrremote.net.PairingLink
+import dev.herdrremote.ui.theme.Ink
 import dev.herdrremote.ui.theme.InkButton
 import dev.herdrremote.ui.theme.InkDivider
 import dev.herdrremote.ui.theme.InkField
+import dev.herdrremote.ui.theme.InkNote
 import dev.herdrremote.ui.theme.InkShape
 import dev.herdrremote.ui.theme.NoteKind
-import dev.herdrremote.ui.theme.Pane
-import dev.herdrremote.ui.theme.PaneNote
 import dev.herdrremote.ui.theme.Spinner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -140,18 +140,18 @@ fun PairScreen(app: HerdrRemoteApp, onPaired: () -> Unit) {
             }
     }
 
-    val c = Pane.colors
+    val c = Ink.colors
     Column(
         Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Pane.space.xl, vertical = 18.dp),
+            .padding(horizontal = Ink.space.xl, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         PairArt()
         when (val s = state) {
             is PairState.Code -> {
                 Title("Check the code")
-                Text("The Mac shows a 6-digit code too.", style = Pane.type.body, color = c.muted)
+                Text("The Mac shows a 6-digit code too.", style = Ink.type.body, color = c.muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     s.code.chunked(3).forEach {
                         Text(
@@ -159,7 +159,7 @@ fun PairScreen(app: HerdrRemoteApp, onPaired: () -> Unit) {
                             Modifier.clip(InkShape)
                                 .background(c.well)
                                 .padding(horizontal = 14.dp, vertical = 6.dp),
-                            style = Pane.type.digits,
+                            style = Ink.type.digits,
                             color = c.text,
                         )
                     }
@@ -168,11 +168,11 @@ fun PairScreen(app: HerdrRemoteApp, onPaired: () -> Unit) {
                     marked(
                         "If the Mac shows the same code, click **Allow** there. Otherwise click **Deny**."
                     ),
-                    style = Pane.type.body,
+                    style = Ink.type.body,
                     color = c.muted,
                 )
                 Waiting("Waiting for Allow on the Mac")
-                Text("This phone: ${name.trim()}", style = Pane.type.caption, color = c.muted)
+                Text("This phone: ${name.trim()}", style = Ink.type.caption, color = c.muted)
             }
             PairState.Connecting -> {
                 Title("Pair with your Mac")
@@ -180,7 +180,7 @@ fun PairScreen(app: HerdrRemoteApp, onPaired: () -> Unit) {
             }
             else -> {
                 Title("Pair with your Mac")
-                if (s is PairState.Failed) PaneNote(s.message, NoteKind.Error)
+                if (s is PairState.Failed) InkNote(s.message, NoteKind.Error)
                 else
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf(
@@ -193,10 +193,10 @@ fun PairScreen(app: HerdrRemoteApp, onPaired: () -> Unit) {
                                     Text(
                                         "${i + 1}.",
                                         style =
-                                            Pane.type.body.copy(fontWeight = FontWeight.SemiBold),
+                                            Ink.type.body.copy(fontWeight = FontWeight.SemiBold),
                                         color = c.blue,
                                     )
-                                    Text(marked(step), style = Pane.type.body, color = c.text)
+                                    Text(marked(step), style = Ink.type.body, color = c.text)
                                 }
                             }
                     }
@@ -212,7 +212,7 @@ fun PairScreen(app: HerdrRemoteApp, onPaired: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     InkDivider(Modifier.weight(1f))
-                    Text("or", style = Pane.type.caption, color = c.muted)
+                    Text("or", style = Ink.type.caption, color = c.muted)
                     InkDivider(Modifier.weight(1f))
                 }
                 InkField(
@@ -236,7 +236,7 @@ fun PairScreen(app: HerdrRemoteApp, onPaired: () -> Unit) {
 /** The title of a pairing step. */
 @Composable
 private fun Title(text: String) {
-    Text(text, style = Pane.type.display, color = Pane.colors.text)
+    Text(text, style = Ink.type.display, color = Ink.colors.text)
 }
 
 /** "**Allow**" in bold text colour, the rest as it is. */
@@ -245,7 +245,7 @@ private fun marked(text: String) = buildAnnotatedString {
     text.split("**").forEachIndexed { i, part ->
         if (i % 2 == 0) append(part)
         else
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Pane.colors.text)) {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Ink.colors.text)) {
                 append(part)
             }
     }
@@ -259,14 +259,14 @@ private fun Waiting(text: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spinner(size = 20.dp)
-        Text(text, style = Pane.type.label, color = Pane.colors.muted)
+        Text(text, style = Ink.type.label, color = Ink.colors.muted)
     }
 }
 
 /** The Mac shows a QR code and the phone scans it (PAIR_ART in design/mockups.js). */
 @Composable
 private fun PairArt() {
-    val c = Pane.colors
+    val c = Ink.colors
     Canvas(Modifier.size(220.dp, 96.dp)) {
         val u = 1.dp.toPx()
         fun at(x: Number, y: Number) = Offset(x.toFloat() * u, y.toFloat() * u)
