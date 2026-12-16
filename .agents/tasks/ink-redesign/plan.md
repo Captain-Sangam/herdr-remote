@@ -423,3 +423,36 @@ Built on `design/19-ink` from `750ce5f`. Section 2 matched the code before step 
 - **By hand:** the fling, follow, the alerts, and the "Hub not connected" banner with Retry.
 - **Visual check:** no screen was seen on a device or the emulator. Only the build and the JVM tests check the UI.
 - **HANDOFF.md:** its dated "Usage limits" line still describes the old right panel.
+
+## Review (2026-12-16)
+
+The full report is `review.md` in this folder. The base was `750ce5f`, and the fixed HEAD is `5be9839`.
+
+### Plan amendments
+
+- **Criterion 2:** a notification opens the agent with Home under it on a warm start too. It opens after the unlock, and it waits while Create is the top screen.
+- **Decision 5:** the back stack and the saved state of each screen survive a relock and a recreation. They reset on Forget and on pairing.
+- **Decision 10:** the outcome is the `assistant` text after the last user item. With no reply yet, Summary shows no outcome.
+- **Step 3:** one spaces state for the pairing, not one per screen. It reloads on each visit, on a change of the agent set and on reconnect.
+
+### Known issues, accepted
+
+Each line gives the likelihood and the severity.
+
+- A restored draft can stay after a send that a recreation cut off: 2, 5.
+- A refusal note does not show under Summary: 3, 3.
+- A table cell that starts with "# " loses the mark: 2, 3.
+- A spaces load error has no error icon: 3, 2.
+- The agent view model is keyed by the address only, across pairings: 1, 3.
+- In a very short landscape window with a refusal, the card body can shrink to nothing while the keys stay: 2, 5.
+- Cached agents can show for a moment when the last agent goes away and the reload fails: 1, 3.
+- Some state on a screen is not saveable (a question answer, the folds, the follow position, the space picked in Create): 3, 3.
+- A failed recent-folder load replaces the "may have started" note, and Create stays off: 2, 2.
+
+### Closing check
+
+Criteria 1 to 16 are delivered, with the known issues above. Criterion 17, the phone check, did not run, because the phone was not on USB. No screen was seen on a device.
+
+### Phone test (2026-12-16)
+
+Criterion 17 ran at `5be9839`, and all eight tests passed. Fixes followed, up to `5056993`. The most important is that the working icon turns on every screen again. The phone has not seen these fixes yet. The full list is in `review.md`, section 9.
