@@ -11,7 +11,9 @@ import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
@@ -43,8 +45,13 @@ class MainActivity : FragmentActivity() {
         // A notification's agent, once: a recreation (savedInstanceState) does not open it again.
         if (savedInstanceState == null) model.pending = intent.getStringExtra(EXTRA_ADDRESS)
         setContent {
+            // The screens' saved state sits above the lock: a relock or a recreation keeps the
+            // drafts, scrolls and folds. While locked, no screen is composed, only the lock
+            // (SR-11).
+            // A new pairing generation starts an empty holder.
+            val holder = key(model.gen) { rememberSaveableStateHolder() }
             if (locked) LockedScreen(note = gateNote, onUnlock = { authenticate() })
-            else HerdrRemoteUi(app = application as HerdrRemoteApp)
+            else HerdrRemoteUi(app = application as HerdrRemoteApp, holder = holder)
         }
     }
 

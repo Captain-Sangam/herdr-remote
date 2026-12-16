@@ -1,6 +1,7 @@
 package dev.herdrremote
 
 import dev.herdrremote.net.Space
+import dev.herdrremote.ui.AppModel
 import dev.herdrremote.ui.Screen
 import dev.herdrremote.ui.openPending
 import dev.herdrremote.ui.pop
@@ -68,5 +69,18 @@ class NavTest {
         )
         // Leaving Create would cancel its request: the agent opens when the start ends.
         assertNull(openPending("t2", creating = true))
+    }
+
+    @Test
+    fun forgetAndPairingStartAgain() {
+        val m = AppModel()
+        m.stack = listOf(Screen.Home, Screen.Spaces, Screen.SpaceDetail(web))
+        m.pending = "t3"
+        val gen = m.gen
+        m.reset()
+        assertEquals(listOf(Screen.Home), m.stack)
+        assertNull(m.pending)
+        // A new generation starts a new holder, so no draft passes into the next pairing.
+        assertEquals(gen + 1, m.gen)
     }
 }

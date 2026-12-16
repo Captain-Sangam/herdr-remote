@@ -22,10 +22,11 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The app's state for one pairing, kept across screens, a relock and a recreation of the activity.
+ * A `Screen` holds a `Space`, so the stack stays here and never goes in a `Bundle`.
  */
 class AppModel : ViewModel() {
     /** The spaces list that every screen shows ([rememberSpaces]). */
@@ -66,10 +68,21 @@ class AppModel : ViewModel() {
     /** Create runs a start: leaving Create now would cancel it. */
     var creating by mutableStateOf(false)
 
-    /** Pairing and Forget start again: nothing passes into the next pairing. */
+    /** The screens the user opened, with the one that shows last. */
+    var stack by mutableStateOf(startStack(null))
+
+    /** The pairing generation: a new one starts a new holder of the screens' saved state. */
+    var gen by mutableIntStateOf(0)
+
+    /**
+     * Pairing and Forget start again: a new stack, no pending agent, and a new generation, so no
+     * draft passes into the next pairing.
+     */
     fun reset() {
         spaces = SpacesLoad()
         pending = null
+        stack = startStack(null)
+        gen++
     }
 }
 
@@ -198,11 +211,14 @@ fun LockedScreen(note: String?, onUnlock: () -> Unit) {
     }
 }
 
+/**
+ * The paired app, or pairing. [holder] keeps each screen's saved state (drafts, scrolls, folds). It
+ * lives above the lock, so a relock and a recreation keep the user's place.
+ */
 @Composable
-fun HerdrRemoteUi(app: HerdrRemoteApp) {
+fun HerdrRemoteUi(app: HerdrRemoteApp, holder: SaveableStateHolder) {
     val model: AppModel = viewModel()
     var paired by remember { mutableStateOf(app.store.paired) }
-    var stack by remember { mutableStateOf(startStack(null)) }
     HerdrRemoteTheme {
         Surface(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -212,7 +228,6 @@ fun HerdrRemoteUi(app: HerdrRemoteApp) {
                         onPaired = {
                             model.reset()
                             paired = true
-                            stack = startStack(null)
                             app.repository.start()
                         },
                     )
@@ -220,22 +235,21 @@ fun HerdrRemoteUi(app: HerdrRemoteApp) {
                     // A notification's agent, once, after the unlock (this branch shows only then).
                     LaunchedEffect(model.pending, model.creating) {
                         openPending(model.pending, model.creating)?.let {
-                            stack = it
+                            model.stack = it
                             model.pending = null
                         }
                     }
                     val usage = rememberSpacesUsage(app)
-                    val holder = rememberSaveableStateHolder()
                     val scope = rememberCoroutineScope()
                     val drawer = rememberDrawerState(DrawerValue.Closed)
-                    val screen = stack.last()
-                    val go = { s: Screen -> stack = push(stack, s) }
+                    val screen = model.stack.last()
+                    val go = { s: Screen -> model.stack = push(model.stack, s) }
                     val back = {
-                        holder.removeState(stack.last().key)
-                        stack = pop(stack) ?: stack
+                        holder.removeState(model.stack.last().key)
+                        model.stack = pop(model.stack) ?: model.stack
                     }
                     val closeDrawer = { scope.launch { drawer.close() } }
-                    BackHandler(enabled = stack.size > 1) { back() }
+                    BackHandler(enabled = model.stack.size > 1) { back() }
                     BackHandler(enabled = drawer.isOpen) { closeDrawer() }
                     val onAgent = { address: String -> go(Screen.AgentDetail(address)) }
                     val usageKey = @Composable { UsageKey(usage) { go(Screen.Usage) } }
@@ -311,7 +325,6 @@ fun HerdrRemoteUi(app: HerdrRemoteApp) {
                                                 onForget = {
                                                     model.reset()
                                                     paired = false
-                                                    stack = startStack(null)
                                                 },
                                                 onUsage = { go(Screen.Usage) },
                                             ) {
