@@ -185,4 +185,23 @@ class SummaryTest {
             stepLine("""shell {"cmd":"x","command":["git","status"]}"""),
         )
     }
+
+    @Test
+    fun aNestedFieldDoesNotCount() {
+        // An option's description is not the call's own.
+        val ask =
+            """AskUserQuestion {"questions":[{"question":"Which colour?","options":[""" +
+                """{"label":"Red","description":"Red"}]}]}"""
+        assertEquals(ask, stepLine(ask))
+        // The top-level field wins over a nested one before it.
+        assertEquals(
+            "Task · Review the diff",
+            stepLine("""Task {"input":{"description":"inner"},"description":"Review the diff"}"""),
+        )
+        // A key inside a string value is no field either.
+        assertEquals(
+            "Bash · echo hi",
+            stepLine("""Bash {"command":"echo hi","note":"say \"description\": x"}"""),
+        )
+    }
 }

@@ -66,13 +66,34 @@ private fun user(it: TranscriptItem) =
 private val stepFields = listOf("description", "command", "cmd", "file_path", "pattern")
 
 /**
- * A field of a call's input, read from the text: a string, or an array of strings joined with
- * spaces (Codex's `{"cmd": ["bash", "-lc", "ls"]}`).
+ * How deep [end] sits in the JSON of [text]: 1 is the top level of the call's input. -1 inside a
+ * string. The scan works on a cut input too.
+ */
+private fun depthAt(text: String, end: Int): Int {
+    var depth = 0
+    var inString = false
+    var escape = false
+    for (c in text.substring(0, end)) when {
+        escape -> escape = false
+        inString && c == '\\' -> escape = true
+        c == '"' -> inString = !inString
+        inString -> {}
+        c == '{' || c == '[' -> depth++
+        c == '}' || c == ']' -> depth--
+    }
+    return if (inString) -1 else depth
+}
+
+/**
+ * A top-level field of a call's input, read from the text: a string, or an array of strings joined
+ * with spaces (Codex's `{"cmd": ["bash", "-lc", "ls"]}`). A field of the same name deeper in the
+ * input (an option's description) does not count.
  */
 private fun stepField(text: String, key: String): String? {
     val raw =
         Regex(""""$key"\s*:\s*("(?:[^"\\]|\\.)*"|\[(?:[^\]"]|"(?:[^"\\]|\\.)*")*\])""")
-            .find(text)
+            .findAll(text)
+            .firstOrNull { depthAt(text, it.range.first) == 1 }
             ?.groupValues
             ?.get(1) ?: return null
     return when (val v = runCatching { Json.parseToJsonElement(raw) }.getOrNull()) {
