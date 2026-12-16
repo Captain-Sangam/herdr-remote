@@ -327,14 +327,16 @@ fun Approval(
             if (onClose != null)
                 InkKey(R.drawable.ic_ink_close, "Close question", onClose, tint = c.muted)
         }
-        // The body. In the card it scrolls within a third of the screen at most, so Deny, Approve
-        // and Reload stay in reach under a long command. The sheet scrolls as a whole. Either way,
-        // nothing inside the body scrolls up and down on its own.
+        // The body. In the card it scrolls, and it gets only the height that the title, the notes
+        // and the keys leave (the weight), at most a third of the screen. So Deny, Approve and
+        // Reload stay in reach under a long command, also in a short landscape window. The sheet
+        // scrolls as a whole. Either way, nothing inside the body scrolls up and down on its own.
         Column(
             Modifier.padding(end = 10.dp)
                 .then(
                     if (card)
-                        Modifier.heightIn(
+                        Modifier.weight(1f, fill = false)
+                            .heightIn(
                                 max = minOf(260, LocalConfiguration.current.screenHeightDp / 3).dp
                             )
                             .verticalScroll(rememberScrollState())

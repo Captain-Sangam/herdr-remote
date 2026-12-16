@@ -189,7 +189,7 @@ flowchart TD
 
 - **Decision card:** a permission prompt shows as a card in the composer's place, under Transcript and Live.
   - The card has the request icon, the prompt text, the kind and the turn.
-  - The command always shows in a `CodeBlock`, also for a view-only prompt. The kind, the turn and the command scroll in a body of at most 260 dp or one third of the screen.
+  - The command always shows in a `CodeBlock`, also for a view-only prompt. The kind, the turn and the command scroll in a body of at most 260 dp or one third of the screen. The body gets only the height that the title and the keys leave, so the keys stay in reach in a short window.
   - Deny and Approve stay under the body, and the refresh key (Reload) stays in the title, so they are always in reach. A refusal shows above Deny and Approve as an Error note.
 - **Question:** a question opens in `InkSheet` over any segment.
   - The sheet has the app, the question and a row for each option. A multi-select option is a check box, and Next ends the multi-select.
