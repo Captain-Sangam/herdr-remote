@@ -2,6 +2,7 @@ package dev.herdrremote
 
 import androidx.compose.ui.text.style.TextAlign
 import dev.herdrremote.ui.MessageBlock
+import dev.herdrremote.ui.flattenTables
 import dev.herdrremote.ui.messageBlocks
 import dev.herdrremote.ui.tableCells
 import org.junit.Assert.assertEquals
@@ -71,5 +72,13 @@ class TableTest {
         // Inside a fence, even a real table stays as written.
         val fenced = "```\n| a | b |\n| - | - |\n```"
         assertEquals(listOf(MessageBlock.Text(fenced)), messageBlocks(fenced))
+    }
+
+    @Test
+    fun aPreviewShowsATableAsPlainCells() {
+        val msg = "Here:\n\n| Column A | Column B |\n| --- | --- |\n| Row 1, A | Row 1, B |"
+        assertEquals("Here:\nColumn A · Column B\nRow 1, A · Row 1, B", flattenTables(msg))
+        // Text with no table stays as it is.
+        assertEquals("a | b", flattenTables("a | b"))
     }
 }

@@ -179,6 +179,16 @@ fun messageBlocks(raw: String): List<MessageBlock> {
     return out
 }
 
+/** A message with each table as plain lines of its cells ("A · B"), for a short preview. */
+fun flattenTables(raw: String): String =
+    messageBlocks(raw).joinToString("\n") { b ->
+        when (b) {
+            is MessageBlock.Text -> b.text
+            is MessageBlock.Table ->
+                (listOf(b.head) + b.rows).joinToString("\n") { it.joinToString(" · ") }
+        }
+    }
+
 /**
  * A table in a message: it scrolls sideways on its own, so the transcript stays vertical. Each cell
  * is one line; a long cell makes its column wide.

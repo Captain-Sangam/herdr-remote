@@ -110,16 +110,21 @@ fun SummaryView(s: Summary, app: String, onPending: () -> Unit, modifier: Modifi
             .padding(top = 14.dp, bottom = 18.dp)
     ) {
         Text(s.title, style = Ink.type.head, color = c.text)
+        // The outcome as in the transcript: light markdown, and tables as tables.
         if (s.outcome != null)
-            SelectionContainer {
-                Text(
-                    markdown(s.outcome, c.blue),
-                    Modifier.padding(top = 8.dp),
-                    style = Ink.type.body,
-                    color = c.text,
-                    maxLines = 12,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            for (b in messageBlocks(s.outcome)) when (b) {
+                is MessageBlock.Text ->
+                    SelectionContainer {
+                        Text(
+                            markdown(b.text, c.blue),
+                            Modifier.padding(top = 8.dp),
+                            style = Ink.type.body,
+                            color = c.text,
+                            maxLines = 12,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                is MessageBlock.Table -> MessageTable(b)
             }
         s.pending?.let { p ->
             Column(
@@ -196,8 +201,9 @@ private fun RecapRow(icon: Int, label: String, value: String) {
                 style = Ink.type.body.copy(fontWeight = FontWeight.SemiBold),
                 color = c.text,
             )
+            // Light markdown; a table shows as its cells' plain text.
             Text(
-                value,
+                markdown(flattenTables(value), c.blue),
                 Modifier.padding(top = 3.dp),
                 style = Ink.type.caption,
                 color = c.muted,
