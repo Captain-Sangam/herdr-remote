@@ -10,18 +10,20 @@ herdr-remote is an independent project. It is not made by, or affiliated with, t
 
 <table>
   <tr>
-    <td align="center"><img src="docs/assets/screens/spaces.png" width="220" alt="Spaces screen"><br>Spaces</td>
-    <td align="center"><img src="docs/assets/screens/agents.png" width="220" alt="All agents screen"><br>All agents</td>
-    <td align="center"><img src="docs/assets/screens/agent-approval.png" width="220" alt="Agent screen with an approval"><br>Approve a command</td>
+    <td align="center"><img src="docs/assets/screens/home.png" width="200" alt="Home screen"><br>Home</td>
+    <td align="center"><img src="docs/assets/screens/spaces.png" width="200" alt="Spaces screen"><br>Spaces</td>
+    <td align="center"><img src="docs/assets/screens/agents.png" width="200" alt="Agents screen"><br>Agents</td>
+    <td align="center"><img src="docs/assets/screens/agent-approval.png" width="200" alt="Agent screen with a decision card"><br>Approve a command</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/assets/screens/live-view.png" width="220" alt="Live view of the terminal"><br>Live view</td>
-    <td align="center"><img src="docs/assets/screens/settings.png" width="220" alt="Settings screen"><br>Settings</td>
-    <td align="center"><img src="docs/assets/screens/pairing.png" width="220" alt="Pairing code screen"><br>Pairing code</td>
+    <td align="center"><img src="docs/assets/screens/summary.png" width="200" alt="Summary of an agent"><br>Summary</td>
+    <td align="center"><img src="docs/assets/screens/live-view.png" width="200" alt="Live view of the terminal"><br>Live view</td>
+    <td align="center"><img src="docs/assets/screens/usage.png" width="200" alt="Usage limits screen"><br>Usage limits</td>
+    <td align="center"><img src="docs/assets/screens/settings.png" width="200" alt="Settings screen"><br>Settings</td>
   </tr>
 </table>
 
-These are screens from the Pane design, rendered from [`design/viewer.html`](design/viewer.html). The Android app now uses the Ink design ([design](docs/design.md)). Real screenshots of the app are allowed ([ADR 0024](docs/adr/0024-allow-screenshots.md)).
+These are the Android app's screens in the Ink design, in dark mode, rendered from the prototype [`design/ink.html`](design/ink.html) with its sample data ([design](docs/design.md)). The real app shows the same screens with your own spaces and agents. Real screenshots of the app are allowed ([ADR 0024](docs/adr/0024-allow-screenshots.md)).
 
 ## Prerequisites
 
