@@ -4,12 +4,13 @@ The Android app uses Ink, the 19 Ink design. [ADR 0032](adr/0032-ink-phone-previ
 
 - **Status:** In the Android app since 16 December 2026.
 - **Owner:** Ajay.
-- **Prototype:** [`design/ink.html`](../design/ink.html). It opens on Home, uses sample data and runs offline in a browser.
+- **Prototype:** [`design/ink.html`](../design/ink.html), the reference for the Android app. It opens on Home, uses sample data and runs offline in a browser.
   - Append `?screen=connecting` or `?screen=approval` to the file URL to open one state.
   - Append `?mode=both` to compare light and dark mode. Combine the options: `?screen=usage&mode=both`.
 - **Code:** `android/app/src/main/java/dev/herdrremote/ui/theme/`: `InkTheme.kt` (tokens) and `InkComponents.kt` (components).
 - **Icons:** `android/app/src/main/res/drawable/ic_ink_*.xml`, made from the SVG paths in the prototype.
-- **iOS:** the iOS app still uses Pane: `ios/App/Pane.swift` and `ios/App/PaneComponents.swift`. The Pane spec is `docs/design.md` at commit `750ce5f`.
+- **README screens:** `docs/assets/screens/` holds eight screens rendered from the prototype with `?screen=<name>&mode=dark`, each cropped to one phone at 964 x 1986.
+- **iOS:** the iOS app still uses Pane: `ios/App/Pane.swift` and `ios/App/PaneComponents.swift`. The Pane spec is `docs/design.md` at commit `750ce5f`. The Pane mockups (`design/viewer.html`, `options.html`, `usage.html`, `mockups.css` and `mockups.js`) stay in the repo for iOS and for history.
 
 ## 1. Summary
 
