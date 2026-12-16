@@ -167,6 +167,11 @@ class TextsTest {
     @Test
     fun aNoteLooksLikeItsOutcome() {
         assertEquals(NoteKind.Ok, Texts.kind(Texts.result("applied")))
+        for (d in listOf("approve", "deny", "answer", "text")) assertEquals(
+            d,
+            NoteKind.Ok,
+            Texts.kind(Texts.result("applied", d)),
+        )
         assertEquals(NoteKind.Ok, Texts.kind(Texts.result("sent")))
         for (r in listOf("sent_unconfirmed", "uncertain", "outcome_unknown")) assertEquals(
             r,
@@ -231,5 +236,15 @@ class TextsTest {
             "" to "Which colour?\n(Red · Green)",
             questionParts("  Which colour?\n  (Red · Green)"),
         )
+    }
+
+    @Test
+    fun theNoteNamesTheDecision() {
+        assertEquals("Approved. The agent continues.", Texts.result("applied", "approve"))
+        assertEquals("Denied.", Texts.result("applied", "deny"))
+        assertEquals("Answer sent.", Texts.result("applied", "answer"))
+        assertEquals("Answer sent.", Texts.result("applied", "text"))
+        // Another result keeps its words.
+        assertEquals(Texts.result("uncertain"), Texts.result("uncertain", "deny"))
     }
 }

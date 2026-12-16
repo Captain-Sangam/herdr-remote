@@ -232,7 +232,8 @@ class WatchService : Service() {
                             i.getLongExtra(EXTRA_TURN, -1),
                             i.getStringExtra(EXTRA_HASH).orEmpty(),
                         ),
-                    )
+                    ),
+                    if (approve) "approve" else "deny",
                 )
             } catch (e: CancellationException) {
                 throw e

@@ -153,9 +153,20 @@ fun decisionRequest(
 
 /** What the phone says for each result and each 409 reason (steps 7 and 11). */
 object Texts {
-    fun result(result: String): String =
+    /**
+     * The words for a [result]. An applied [decision] (approve, deny, answer or text) names the
+     * action.
+     */
+    fun result(result: String, decision: String? = null): String =
         when (result) {
-            "applied" -> "Done. The agent continues."
+            "applied" ->
+                when (decision) {
+                    "approve" -> "Approved. The agent continues."
+                    "deny" -> "Denied."
+                    "answer",
+                    "text" -> "Answer sent."
+                    else -> "Done. The agent continues."
+                }
             "sent_unconfirmed" -> "Sent. The agent has not confirmed it yet."
             "uncertain" ->
                 "Someone used the Mac at the same moment. Check the transcript before you act again."
@@ -199,6 +210,9 @@ object Texts {
     fun kind(note: String): NoteKind =
         when (note) {
             result("applied"),
+            result("applied", "approve"),
+            result("applied", "deny"),
+            result("applied", "answer"),
             result("sent"),
             result("started") -> NoteKind.Ok
             result("sent_unconfirmed"),
@@ -327,10 +341,7 @@ class AgentViewModel(private val app: HerdrRemoteApp, val address: String) : Vie
                         address,
                         decisionRequest(p, Uuid7.make(api.now()), decision, key, text),
                     )
-                // An answer that landed shows as the question's next screen, not as a note.
-                _note.value =
-                    if ((key != null || text != null) && res == "applied") null
-                    else Texts.result(res)
+                _note.value = Texts.result(res, decision)
             } catch (e: Exception) {
                 _note.value = Texts.actionError(e)
                 resyncIfExpired(e, api)
