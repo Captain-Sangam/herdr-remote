@@ -1,0 +1,21 @@
+You are phone-ux-fix-impl. This turn runs step 9 of .agents/tasks/phone-ux-fixes/plan.md: the phone check. The phone (Samsung SM-S942B, serial RZGL51LVVDL) is now on adb over USB. HEAD is d971ffe on main, and the daemon at HEAD is installed and running. Read the plan's section 4 (criteria), the dated decision sections, and the "Review (2026-12-16)" note at its end; .agents/tasks/phone-ux-fixes/review.md section 7 lists what is still open.
+
+This is a check turn. Do not change code, do not commit anything, never push. If a check fails, record what you saw and go on with the other checks; do not fix it.
+
+Do, in this order:
+1. Build and install the app at HEAD: cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=/opt/homebrew/share/android-commandlinetools ./gradlew assembleDebug, then adb install -r android/app/build/outputs/apk/debug/app-debug.apk (adb is in /opt/homebrew/share/android-commandlinetools/platform-tools/). The app may ask for the fingerprint on a cold start; if it does, report it as a step that needs the user and wait for nothing: skip the checks that need the unlocked app.
+2. Check on the device, driving the app with adb (input tap, input text, uiautomator dump) and taking screenshots with adb exec-out screencap -p into /private/var/folders/t4/c_98fx1d1z3_z4nxc5xnf3t40000gn/T/council.t2YM8dP7Xr/phone-shots/ (not into the repo):
+   - A permission prompt from a probe Claude Code agent (default permission mode) shows Approve and Deny, and Approve from the phone applies on the Mac (the 2.1.346 screens, step 4b).
+   - Criterion 1: send a short prompt to a probe agent from the phone, keep its transcript open, and see the final reply without a second send.
+   - Criterion 3: send a long multi-line message (over 200 characters, several lines) from the phone; the transcript shows it with no <pasted_content> wrapper.
+   - Criterion 4: send a message to the probe from another terminal with hc send (a terminal send arrives as <hc from=...>); the transcript shows it as "tXXX ›".
+   - Criterion 5: the usage panel shows "Current session", "Current week" and "Resets in …".
+   - Criteria 6 to 8: with a probe that calls AskUserQuestion: a single choice, a multi-select (check boxes match the Mac, each tap toggles one box), a "Type something else" text answer in a single choice and in a multi-select (the text lands and submits or fills, and no Approve or Deny shows on the field screen), and the sheet dismissed and opened again.
+   - Criterion 9: a new tab with Claude Code in the probe's space, and a new space from a folder in Herdr's recent list, each with a harmless first message such as "Reply OK and do nothing else"; the new agent shows on the open phone screen. A first message that starts with "-" is refused with the leading-dash text.
+3. Clean up: close every probe agent, every test tab and the test space you made (herdr-app do tab.close / space.close with confirmed true, only for what you created). Leave every other terminal, tab and space alone.
+
+Rules: start probe agents with hc run --bg in a scratch folder outside the repo (for example under /private/var/folders/t4/c_98fx1d1z3_z4nxc5xnf3t40000gn/T/council.t2YM8dP7Xr), with --label herdr.space=sp109071480f725b0640c239c25f4455cf and a tab name. Use hc and herdr-app only, never the legacy herdr CLI. Never pair, unpair or revoke a device. Never lock, turn off or reboot the phone. A "Someone is using the Mac" refusal means the user touched the Mac within 10 s: wait and try again. Screenshots stay in /private/var/folders/t4/c_98fx1d1z3_z4nxc5xnf3t40000gn/T/council.t2YM8dP7Xr/phone-shots/; do not put transcript text from other agents into your notes. Never print server.key or any key, and never open env, credential or key files.
+
+Write the results to .agents/tasks/phone-ux-fixes/implement4/phone-check.md (do not commit it): one line per check, pass, fail or not run, with what you saw and the screenshot file name.
+
+The report: your final reply opens with a line containing only the words IMPLEMENT phone-ux-fix-impl implement4 and closes with a line containing only the words END IMPLEMENT implement4. Between them: the install result; per check, pass, fail or not run, with a line of evidence; what you cleaned up; then one line, STATUS: done or STATUS: blocked at step 9. At most 500 words. Put nothing after the closing line.

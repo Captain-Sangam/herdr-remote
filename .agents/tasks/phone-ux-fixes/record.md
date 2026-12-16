@@ -7,6 +7,8 @@
 | phone-ux-fix-a1 | codex | gpt-6.3-astra | debater | t1zx | adopt:tb:t1zx |
 | phone-ux-fix-a2 | claude | fable | debater | t1zy | adopt:tb:t1zy |
 | phone-ux-fix-impl | claude | claude-opus-5-5 | implementer | t201 | (renamed phone-ux-fix-impl) |
+| phone-ux-fix-r1 | codex | gpt-6.3-astra | reviewer | t20x | adopt:tb:t20x |
+| phone-ux-fix-r2 | claude | fable | reviewer | t20y | adopt:tb:t20y |
 
 Space: `sp109071480f725b0640c239c25f4455cf` (herdr-remote).
 
@@ -20,12 +22,20 @@ Invocation: `/council implement using opus5.5`
 
 Interpreted as: `implement`, plan `.agents/tasks/phone-ux-fixes/plan.md` (the folder's plan; no `--plan` given), implementer `claude` with model `claude-opus-5-5` ("using opus5.5" read as the implementer, since `implement` takes no roster), no `--worktree`. The user did not answer the `--no-daemon` question; the plan's recommended default applies, written into the plan as "Decisions before implementation (2026-12-15)".
 
+## Review invocation
+
+Invocation: `/council review`, then the user's follow-up "Review it using Astra and Fable."
+
+Interpreted as: `review`, roster `codex with gpt-6.3-astra and claude with fable` ("Astra" read as the same gpt-6.3-astra as the plan roster), no notes, no `--autofix` (the gate applies). Base `d27db05aa087b7e9c415e4043afb686474933e0f` (the HEAD in `implement/before.md`; `main` is the current branch, so the default base gives an empty diff). Plan: `plan.md` in this folder. Before preflight, the task folder was committed as `b327ab3` per AGENTS.md. Preflight exception: `design/directions.html` is untracked outside `.agents/`; it belongs to the user's other Codex session, is not in the diff and is not read by reviewers; it stays, and its hash is in the baseline. Diff excludes `.agents/`.
+
 ## Paths
 
 - Task folder: `/Users/zeus/code/herdr-remote/.agents/tasks/phone-ux-fixes/`
 - Scratch: `/private/var/folders/t4/c_98fx1d1z3_z4nxc5xnf3t40000gn/T/council.t2YM8dP7Xr`
 - Repo `herdr-remote`: `/Users/zeus/code/herdr-remote`, branch `main`, HEAD `d27db05aa087b7e9c415e4043afb686474933e0f`
 - Plan file: `/Users/zeus/code/herdr-remote/.agents/tasks/phone-ux-fixes/plan.md`
+- Review diff: `$S/herdr-remote.diff.patch` (base d27db05, HEAD b327ab3, `.agents/` excluded)
+- Report file: `/Users/zeus/code/herdr-remote/.agents/tasks/phone-ux-fixes/review.md`
 
 ## Stages
 
@@ -84,3 +94,49 @@ Interpreted as: `implement`, plan `.agents/tasks/phone-ux-fixes/plan.md` (the fo
 - 2026-12-15 19:45 implement, third turn: started. Before state in `implement3/before.md`. Prompt `implement3/prompt.md` to phone-ux-fix-impl (t201).
 - Implementer third turn: 2026-12-15T14:14:36Z to 14:21:17Z (7 min), report `implement3/report.md`: STATUS done. 8fd7ec4 (decision), da35f16 (step 7, ADR 0031), 5897b43 (step 8), 38488fa (as-built). Probe: both `claude --` and `codex --no-daemon --` take the task as a prompt, `--version` included. Daemon installed after da35f16. Step 9 not run (no phone on adb).
 - 2026-12-15 19:55 implement: ended, `outcome: done` with the limit that no phone check ran (`implement3/verification.md`). Orchestrator checks: daemon tests ok (85 s), app 33 tests 0 failures and build ok (rerun-tasks), format ok, install after the step 7 commit, no attribution lines, task folder commits only `plan.md`.
+- 2026-12-16 review: started. Baseline `baseline-review.md`. Notes, matrix (private) and checklist in `review/`. Reviewers started: phone-ux-fix-r1 idle; phone-ux-fix-r2 stopped at Claude Code's trust dialog for the scratch folder (`--add-dir`), reported to the user.
+
+## Review round 1 (2026-12-15T18:56:29Z to 19:00:04Z)
+
+- Tree check: HEAD b327ab3 unchanged; `design/directions.html` hash unchanged (fa647896); only my own `record.md` edit and review files under `.agents/` changed.
+- **phone-ux-fix-r1 (codex, gpt-6.3-astra):** ten findings. Text-field marker too loose (whole-block hint, label prefix, no numbering check; S9); answer bound to the newest prompt, not the shown one, and AnswerField text kept across prompts (S9); identical blocks share a hash (S8); bracket labels become check boxes (S7); launch dismissal loses the result and invites a duplicate (S7); notes hidden behind the sheet (S6); schedule drift by fetch time (S5); new space list depends on the agent-set reload (S5); UTF-16 truncation (S5); old app shows Approve and Deny on the field (S4). Completeness: steps 1, 4b, 5, 6, 8 partial because of those findings; 9 missing.
+- **phone-ux-fix-r2 (claude, fable):** seven findings. Multi-select field has no cursor check, so with the cursor on Submit the paste plus Enter may submit (S5); launch sheet stays live after a result, second tap starts a second agent (S3); notes hidden behind the sheet (S3); every herdr-app error is outcome_unknown (S2); CancellationException caught in refresh flashes an error (S1); old 2.1.295 field screen not recorded (S3); launch dismissal cancels the call (S2). Notes: bracket labels, old app Approve/Deny. Completeness: all delivered except step 8 partial and step 9 missing.
+- **Verified by the orchestrator:** textField reads "enter to submit" from the whole block and matches "Type something" by prefix (actions.go:325-332), input is set without a valid option list (:397-402); the multi branch has no cursor check (:332); act() reads `_prompt.value` at tap time (AgentViewModel.kt:291) and AnswerField state is not keyed (AgentScreen.kt:399); PaneNote renders under the modal sheet (AgentScreen.kt:182-183); the launch runs in the sheet scope and Start is live after a result (ListScreens.kt:290, :368, :385-392); any `[x] ` label becomes a check box (actions.go:306-308); refresh catches Exception including CancellationException (AgentViewModel.kt:83). Identical-block hashing is the ADR 0021 design, unchanged.
+- **Proposed:** fix list F1 (marker, requirement miss), F2 (multi cursor, plan drift), F3 (bind to shown prompt), F4 (notes in sheet), F5 (launch sheet duplicates), F6 (verified glyphs only). Known issues: r1-7, r1-8, r1-9, r1-10, r2-4, r2-5, r2-6. Dismissed: r1-3 (pre-existing design).
+- Round 2 sent with these verdicts.
+
+## Review round 2 (2026-12-15T19:02:42Z to 19:03:13Z)
+
+- Tree check: HEAD b327ab3; `design/directions.html` unchanged.
+- **phone-ux-fix-r1:** accepts F3; amends F1 (include the old unpunctuated "Type something", match the real footer), F2 (positive evidence of the cursor on a numbered option; excluding Submit misses Next), F4 (render before the loading and view-only returns), F5 (block swipe, Back, scrim; rotation still loses the result; keep state outside the sheet), F6 (also confirm multi-select structure). Raises r1-7 and r1-8 to requirement misses; r1-3 to a known issue (L1 S7, predates the change). Accepts the other known issues.
+- **phone-ux-fix-r2:** amends F1 (input strict, but keep the options drop broad so a wrapped hint fails closed; test options before the drop), F3 (key the draft on the turn, not the hash, or a multi-select draft is lost at each toggle); accepts F2 (names the unprobed cursor-on-field-line state), F4 (one place only), F5 (bounded by about 25 s), F6, all known issues and the r1-3 dismissal. No new findings.
+- **Resolved by the orchestrator:** F1 with both amendments. F2 as positive cursor evidence on a numbered option other than the field line. F3 draft keyed on turn and question text (turn alone keeps text across the two questions of one dialog, since the turn does not change between them). F4 with both amendments. F5 blocking dismissal and closing on success; rotation recorded as a known issue (no rotation lock in the manifest; L1 S5). F6 with the structure check. r1-8 accepted as a requirement miss (plan step 8 says reload the spaces after a success; SpacesScreen passes no onStarted) and added to the fix list. r1-7 kept as a known issue: the As built note records the reading of the schedule, so it is not silent, and the drift is the fetch time (r1's dissent recorded). r1-3 deferred as predating the change.
+- Report written: `review.md` (7 findings to fix, 7 known issues, 1 deferred). Gate: waiting for the user.
+- 2026-12-16 gate: the user selected "all 7" (findings 1 to 7). Pre-turn check: index empty, HEAD b327ab3 = reviewed HEAD. Fix turn `review/fix1/` sent to phone-ux-fix-impl (t201), with an install after the last commit.
+- Fix turn fix1: 2026-12-15T19:06:02Z to 19:15:41Z (10 min), report `review/fix1/report.md`: all seven done. fb9d466 (1), 5ba6af6 (2), e9eef86 (3), fd66978 (4), 90093e3 (5), a8755be (6), f2098e4 (7). Install after the last commit. Commits in scope, no attribution, nothing in the task folder. Finding 7 exempts the old layout's unboxed "Chat about this".
+- Fix baseline `baseline-review-fix1.md` (HEAD f2098e4). Fix check (round 3) sent to both reviewers with `$S/herdr-remote.fixes-only.patch` and `$S/herdr-remote.diff.fix1.patch`.
+- Fix check, round 3 (2026-12-15T19:16:26Z to 19:17:02Z): phone-ux-fix-r2: all seven fixed, no regressions (ran the targeted question tests). phone-ux-fix-r1: 2, 3, 4, 6, 7 fixed; 1 not fixed (a single choice whose label is literally "[✔] Type something else" still gives input, since textField strips the box from the raw label); 5 regression r1-11 (UnreachableException, which is thrown only when no request was sent, disables Start as unknown; L4 S3).
+- Verified by the orchestrator: textField's multi branch uses `strings.CutPrefix(o.Label, "[✔] ")` independent of `o.Checked`; `action()` throws UnreachableException only when no SentMark started (net/Api.kt:207-232), and the launch sheet sets `unknown = e !is ApiException` (ListScreens.kt:388-392). Both go to fix2.
+- Orchestrator checks at f2098e4: daemon tests ok (88 s), app 34 tests 0 failures, build ok (rerun-tasks), format ok; install 00:45:05 after the f2098e4 commit (00:45:01), LaunchAgent running.
+- Fix turn fix2 sent (pre-turn: index empty, HEAD f2098e4 = HEAD left by fix1): items A (finding 1 gap) and B (regression r1-11).
+- Fix turn fix2: 2026-12-15T19:18:10Z to 19:20:41Z (3 min): 8ccf9d1 (A), d971ffe (B), install after the last commit.
+- Fix check 2, round 4 (2026-12-15T19:21:15Z to 19:21:36Z): both reviewers: A fixed, B fixed, no regressions.
+- Orchestrator checks at d971ffe: daemon tests ok (85 s), app 34 tests 0 failures, build ok, format ok; install 00:50:07 after the d971ffe commit (00:50:05). No phone on adb.
+- 2026-12-16 review: ended. Report `review.md` Status filled in; "## Review (2026-12-16)" note appended to `plan.md` (uncommitted, with `review.md`, the review folder, both baselines and this record).
+
+## Timing, review stage
+
+| Stage or round | Start (UTC) | End (UTC) | Duration |
+| --- | --- | --- | --- |
+| Review round 1 | 2026-12-15T18:56:29Z | 2026-12-15T19:00:04Z | 3 min 35 s |
+| Review round 2 | 2026-12-15T19:02:42Z | 2026-12-15T19:03:13Z | 31 s |
+| Fix turn 1 | 2026-12-15T19:06:02Z | 2026-12-15T19:15:41Z | 9 min 39 s |
+| Fix check 1 (round 3) | 2026-12-15T19:16:26Z | 2026-12-15T19:17:02Z | 36 s |
+| Fix turn 2 | 2026-12-15T19:18:10Z | 2026-12-15T19:20:41Z | 2 min 31 s |
+| Fix check 2 (round 4) | 2026-12-15T19:21:15Z | 2026-12-15T19:21:36Z | 21 s |
+| Phone check, locked (implement4) | 2026-12-16T06:45:41Z | 2026-12-16T06:47:17Z | 1 min 36 s |
+| Phone check (implement5) | 2026-12-16T06:49:10Z | 2026-12-16T07:08:56Z | 19 min 46 s |
+- 2026-12-16 the user connected the phone (SM-S942B, USB). Step 9 phone check sent to phone-ux-fix-impl as `implement4/` (check only: no code, no commits; results in `implement4/phone-check.md`, screenshots in `$S/phone-shots/`).
+- Phone-check turn implement4: 2026-12-16T06:45:41Z to 06:47:17Z: app built at d971ffe and installed ("Success"); the app stopped at its fingerprint prompt on the cold start, so no check ran (STATUS blocked at step 9). No probe, tab or space made. Waiting for the user to unlock the app.
+- 2026-12-16 the user unlocked the app ("fingerprint is provided"). Phone check resumed as `implement5/` (same rules, results over `implement4/phone-check.md`).
+- Phone-check turn implement5: 2026-12-16T06:49:10Z to 07:08:56Z (20 min): all 14 checks pass (`implement4/phone-check.md`, 25 screenshots in `$S/phone-shots/`). The orchestrator viewed 05-usage, 12-multiline, 15-multi-toggled and 19-single-field: they match the report. Clean-up: probe t211, test tab t212, test space t213 closed. Observations: check boxes not toggleable for TalkBack; new-space sheet marks all entries sharing a folder; sender label truncated; Claude Code trust saved for the scratch probe folder. `review.md` sections 7 and 8 and the plan's Review note updated (uncommitted).

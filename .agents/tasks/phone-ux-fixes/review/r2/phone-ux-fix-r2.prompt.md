@@ -1,0 +1,23 @@
+You are phone-ux-fix-r2. This is round two of the review.
+
+Rules from round one still hold: read-only, a file reference for every code claim, no terminals, no herdr-app do, no install, no adb, no secrets.
+
+The orchestrator verified every round-one finding against the code. Score is likelihood times severity; the fix threshold is 12; a requirement miss and a severity of 8 or more are always fixed. Proposed verdicts (ids are stable):
+
+Fix list:
+- F1, from phone-ux-fix-r1-1 (requirement miss, L2 S5). Verified: textField checks "enter to submit" anywhere in the block, not in the key hint as the plan rule says (daemon/actions.go:325), matches the label by prefix "Type something" (:332), and sets input even when parseQuestion found no valid option list (:397-402). The same whole-block check drops the options (:399). Fix: look for "enter to submit" (and the drop of options) only in the key hint line; match the exact placeholder label ("Type something else", or the old "Type something."); set input only when the options parsed. Severity lowered from 9: the phone has the hash of that screen, and a paste on a question screen answers that question (docs/interfaces.md:163-165).
+- F2, from phone-ux-fix-r2-1 (plan drift, L3 S5). Verified: the multi-select branch has no cursor check (daemon/actions.go:332). The plan rule 3 premise ("Enter moves the cursor to Submit, nothing is submitted") holds only with the cursor on an option. Fix: for a multi-select field also require the cursor on the options: "space to toggle" in the key hint and no ❯ on the Submit line. The plan gets an amendment.
+- F3, from phone-ux-fix-r1-2 (implementation defect, L2 S6). Verified: act() takes the newest _prompt.value at tap time, not the prompt the user saw (ui/AgentViewModel.kt:291-292); AnswerField keeps its text across prompts (ui/AgentScreen.kt:399). The key path had the same race before this change. Fix: pass the turn and hash of the rendered prompt into every decide, answer and text call, and key AnswerField state on the prompt hash.
+- F4, from phone-ux-fix-r1-6 and phone-ux-fix-r2-3 (implementation defect, L4 S4). Verified: non-refusal notes render under the modal sheet (ui/AgentScreen.kt:182-183). Fix: show the note inside the sheet while a question is open.
+- F5, from phone-ux-fix-r1-5, phone-ux-fix-r2-2 and phone-ux-fix-r2-7 (implementation defect, L3 S5). Verified: the launch runs in the sheet scope, so a dismissal cancels the call and hides the result (ui/ListScreens.kt:290, :368); after a result Start is live again and the unknown text talks about a transcript (:385-392). Fix: no dismissal while busy; close the sheet on started; after outcome_unknown keep Start off and say to check Herdr on the Mac.
+- F6, from phone-ux-fix-r1-4 (implementation defect, L3 S4). Verified: any label that starts with "[" and holds "] " becomes a check box and adds Next (daemon/actions.go:306-308); the multi heuristic predates the change, the check box UI is new. Fix: only the glyphs "[ ]" and "[✔]".
+
+Known issues (recorded, not fixed): phone-ux-fix-r1-7 (fetch time shifts the schedule; a write 6 s late is not seen by 10 s; L1 S2); phone-ux-fix-r1-8 (the spaces list depends on the agent-set reload; L2 S3); phone-ux-fix-r1-9 (UTF-16 take(4000), visible while typing; L1 S2); phone-ux-fix-r1-10 (an old app shows Approve and Deny on the field screen, the daemon refuses them, it ends when the new app is installed; L3 S2); phone-ux-fix-r2-4 (every herdr-app error is outcome_unknown; L3 S2); phone-ux-fix-r2-5 (a cancelled reload flashes an error note until the next reload; L5 S2); phone-ux-fix-r2-6 (the old 2.1.295 field screen was never recorded; that version is no longer installed; L1 S3).
+
+Dismissed: phone-ux-fix-r1-3 (identical dialog blocks share a hash): the block design is ADR 0021, unchanged here; two dialogs that look the same to the user cannot be told apart by them either.
+
+Completeness: the orchestrator rates steps 1 to 8 delivered, with the findings above as defects in what was built, and step 9 missing (no phone on adb). Criteria 1 to 9 hold in code and are not checked on a device; 10 and 11 hold with tests.
+
+The ask: for each item above (F1 to F6, each known issue, the dismissal), answer accept, reject or amend, with evidence. Dispute a score with a reason if the evidence says otherwise. Say whether each proposed fix creates a new edge case. Say if you disagree with a completeness verdict. Add a new finding only if it is material and in the usual shape. Budget: 400 words.
+
+Format: your answer opens with a line containing only the words ROUND 2 phone-ux-fix-r2 and closes with a line containing only the words END ROUND 2. Put nothing after the closing line.

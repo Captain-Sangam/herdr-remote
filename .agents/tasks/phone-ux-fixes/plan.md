@@ -376,3 +376,25 @@ Assumptions:
 Left:
 
 - Step 9 and the earlier phone checks, with the phone on `adb`: install `android/app/build/outputs/apk/debug/app-debug.apk`, then check criteria 1 and 3 to 9.
+
+## Review (2026-12-16)
+
+The council review is `.agents/tasks/phone-ux-fixes/review.md`. Seven findings were fixed (`fb9d466` to `f2098e4`, then `8ccf9d1` and `d971ffe`). The plan now says:
+
+- **Text answer, single choice:** the marker is `enter to submit` in the key hint line, and a label that is exactly a known placeholder ("Type something else", "Type something", "Type something."), with a parsed option list. Option keys drop when `enter to submit` appears anywhere after the last option.
+- **Text answer, multi-select:** the "Type something" option is a box that the parser read as ticked, and the cursor is on another numbered option. The premise "Enter moves the cursor to Submit, nothing is submitted" holds only then.
+- **Check boxes:** only the glyphs `[ ]` and `[✔]`, and only when every option has one (the old layout's "Chat about this" excepted).
+- **Answers:** every approve, deny, answer and text call carries the turn and hash of the prompt the user saw.
+- **Launch sheet:** no dismissal while busy; it closes on success; Start stays off after an unknown outcome; an unreachable Mac (nothing sent) keeps Start on.
+
+Known issues, accepted (likelihood × severity):
+
+- A cancelled reload flashes an error note (5 × 2).
+- The old app shows Approve and Deny on a text-field screen; the daemon refuses them (3 × 2).
+- Every `herdr-app` error is `outcome_unknown` (3 × 2).
+- A rotation during a launch loses its result (1 × 5).
+- The old 2.1.295 text-field screen was never recorded (1 × 3).
+- The reload times drift by the fetch time (1 × 2).
+- The phone counts 4000 UTF-16 units, the daemon 4000 code points (1 × 2).
+
+Closing check at `d971ffe`: criteria 2, 3, 4, 5, 10 and 11 are delivered with tests. Step 9 ran on 2026-12-16 on the phone (SM-S942B): all 14 device checks passed, covering criteria 1 and 3 to 9 and a phone approval on the Claude Code 2.1.346 screens (`implement4/phone-check.md`). Seen on the phone and not fixed: the check boxes have no checked state for TalkBack, the new-space sheet marks every recent entry with the chosen folder, and the sender label is cut short.
