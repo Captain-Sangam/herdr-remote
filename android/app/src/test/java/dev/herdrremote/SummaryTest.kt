@@ -126,4 +126,14 @@ class SummaryTest {
         assertEquals(Exchange("", ask.text, reply.text), s.latest)
         assertNull(summarize(agent, null, listOf(ask, tooLarge), true).outcome)
     }
+
+    @Test
+    fun anInterruptIsNoMessage() {
+        val stop = TranscriptItem("user", "text", "[Request interrupted by user for tool use]")
+        val s = summarize(agent, null, listOf(ask, call, stop), complete = true)
+        // The latest exchange stays the message before the Deny, and the turn keeps its step.
+        assertEquals(Exchange("", ask.text, null), s.latest)
+        assertEquals(Activity(1, "Bash ./gradlew assembleDebug"), s.activity)
+        assertEquals(ask.text, s.original)
+    }
 }

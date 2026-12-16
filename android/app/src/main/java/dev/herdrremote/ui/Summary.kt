@@ -51,7 +51,12 @@ data class Summary(
 /** The agent's text. A `system` item (a record too large to show) is not a reply. */
 private fun reply(it: TranscriptItem) = it.kind == "text" && it.role == "assistant"
 
-private fun user(it: TranscriptItem) = it.kind == "text" && it.role == "user"
+/**
+ * A message to the agent. Claude Code's "[Request interrupted by user …]" line, which a Deny or an
+ * interrupt writes, is not one.
+ */
+private fun user(it: TranscriptItem) =
+    it.kind == "text" && it.role == "user" && !it.text.startsWith("[Request interrupted")
 
 /**
  * Summary from data the app already holds: the agent, its prompt and the loaded transcript [items].
