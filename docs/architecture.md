@@ -160,7 +160,7 @@ sequenceDiagram
 - On each SSE connect, the phone also calls `/v1/hello` to refresh the endpoint list and the clock offset.
 - On `missed`, the daemon takes a fresh snapshot and sends a new `snapshot` event. The daemon treats any notification whose params carry a `terminals` list as a snapshot.
 - The phone reducer applies `snapshot`, `agent` and `agent_removed`. Lists sort blocked agents first.
-- A stale view shows its age in a banner: "Not connected to the Mac: last update N s ago".
+- A stale view shows a banner: "Hub not connected", the age of the data ("Last updated 12 s ago") and Retry.
 
 ### 3.3 Live view
 

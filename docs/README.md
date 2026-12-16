@@ -80,7 +80,7 @@ The council record of the planning, the build and the reviews is in `.agents/tas
 ## Other places
 
 - [`design/ink.html`](../design/ink.html): the 19 Ink prototype, the reference for the Android app.
-- [`design/`](../design/viewer.html): the Pane mockups, for the iOS app. `viewer.html` shows one screen at a time. `options.html` shows all screens, the tokens and the components.
-- [`assets/`](assets/): the logo and the screens in the root README.
+- [`design/viewer.html`](../design/viewer.html): the Pane mockups, kept for iOS and for history. `viewer.html` shows one screen at a time. `options.html` shows all screens, the tokens and the components. `usage.html` shows the old usage panel. `mockups.css` and `mockups.js` hold their styles and content.
+- [`assets/`](assets/): the logo and the Ink screens in the root README, rendered from `design/ink.html`.
 - [`../HANDOFF.md`](../HANDOFF.md): the state of the work for the next session.
 - [`../AGENTS.md`](../AGENTS.md): the short guide for coding agents.

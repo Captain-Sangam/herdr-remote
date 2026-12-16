@@ -1,4 +1,4 @@
-/* herdr-remote mockups: content, design systems and screen renderers. Shared by options.html and viewer.html. */
+/* herdr-remote Pane mockups, kept for iOS and for history: content, design systems and screen renderers. Shared by options.html, viewer.html and usage.html. The Android reference is ink.html. */
 /* ---------- Content (realistic data for every mockup) ---------- */
 const ST = {
   idle: "Idle",

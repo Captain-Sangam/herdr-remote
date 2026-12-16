@@ -21,7 +21,7 @@ Read [`HANDOFF.md`](HANDOFF.md) first for the state of the work. Everything else
 | [`docs/deployment.md`](docs/deployment.md)     | Install, LaunchAgent, state files, Tailscale, pairing, updates.     |
 | [`docs/operations.md`](docs/operations.md)     | Admin CLI, audit log, revoke, troubleshooting, known issues.        |
 | [`docs/testing.md`](docs/testing.md)           | Tests, the emulator, probe agents, the on-device checks over `adb`. |
-| [`docs/design.md`](docs/design.md)             | The Ink design system. The prototype is `design/ink.html`.          |
+| [`docs/design.md`](docs/design.md)             | The Ink design system. The Android reference is `design/ink.html`.  |
 | [`docs/history/`](docs/README.md#history)      | The original technical design and the design debate.                |
 
 ## Commands

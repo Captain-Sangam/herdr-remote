@@ -39,7 +39,7 @@ herdr-remoted devices rm <id>
 - A failed write keeps the mark and returns the error. So a retry writes again.
 - A revoke does not open the enrollment port.
 - On the phone tested, the Mac dropped the phone in 0.21 s. The phone then could pair again.
-- A revoked phone keeps its last data on the screen with "Not connected" and retries without end. It does not say that the Mac removed it.
+- A revoked phone keeps its last data on the screen with "Hub not connected" and retries without end. It does not say that the Mac removed it.
 
 ## Audit log
 
@@ -103,10 +103,10 @@ grep '"action":"decision"' audit.log | tail
 | A working agent shows only one screen of terminal text                | hc returns only the visible screen while an agent works or is blocked.                                         | None. The full text shows when the agent is idle.                                                            |
 | "Answer this on the Mac"                                              | The prompt is a login, a Codex question, or from an unknown agent. Or Claude Code changed its question layout. | Answer it on the Mac. The phone answers permission prompts and Claude Code questions only.                   |
 | "Outcome unknown. Check the transcript before you send again"         | The connection or the daemon stopped during the action.                                                        | Read the transcript. Send again only if the agent did not get the action.                                    |
-| "Not connected to the Mac" banner                                     | The phone cannot reach any endpoint.                                                                           | Check Wi-Fi or Tailscale on both devices. The phone retries by itself.                                       |
-| "Not connected" for good, after a revoke                              | The Mac revoked the phone.                                                                                     | Use Forget this Mac in Settings, then pair again.                                                            |
+| "Hub not connected" banner                                            | The phone cannot reach any endpoint.                                                                           | Check Wi-Fi or Tailscale on both devices. The phone retries by itself.                                       |
+| "Hub not connected" for good, after a revoke                          | The Mac revoked the phone.                                                                                     | Use Forget this Mac in Settings, then pair again.                                                            |
 | The phone stopped connecting after the Mac got a new Wi-Fi address    | The phone learns addresses only while it is connected.                                                         | Use Tailscale, or pair again.                                                                                |
-| No alerts                                                             | The watch service is off, not connected, or notifications are denied.                                          | Turn on "Notify me" in Settings. Allow notifications. Keep the battery-optimization exemption.               |
+| No alerts                                                             | The watch service is off, not connected, or notifications are denied.                                          | Turn on "Agent alerts" in Settings. Allow notifications. Keep the battery-optimization exemption.            |
 | `install.sh` stops: the mod folder "was not installed by this script" | The folder has no `.herdr-remote-owned` marker.                                                                | Move the folder away, then run `install.sh` again.                                                           |
 | macOS asks to allow incoming connections                              | The firewall sees `herdr-remoted` for the first time.                                                          | Click Allow.                                                                                                 |
 | A phone cannot connect to port 7767                                   | The port is open only during a pairing window.                                                                 | Click **Pair a phone** in the overlay first.                                                                 |
@@ -132,5 +132,6 @@ The two code reviews of 2026-11-09 accepted these issues (likelihood times sever
 - A revoked phone does not say that the Mac removed it, and does not offer to pair again.
 - Without Tailscale, a new Wi-Fi address on the Mac needs a new pairing.
 - `scripts/format.sh` has shfmt checksums only for Apple silicon Macs and x86_64 Linux. Intel Macs and arm64 Linux need a line each.
-- The repo has no git remote, so `ci.yaml` has not run on GitHub.
-- The light mode of the app was not checked by eye on the phone.
+- A Spaces search shows the filtered agent count for a space, not its real count.
+- The star of an agent that no longer exists stays in `Store`. It is harmless.
+- In Summary, an AskUserQuestion call shows its first line as raw JSON in the activity, because it has no short top-level field.
