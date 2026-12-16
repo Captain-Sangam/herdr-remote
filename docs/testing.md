@@ -63,6 +63,7 @@ The tests use a fake `hc` binary that records each request, and a fake `ioreg`. 
 | `NavTest`        | The back stack: push, Back, a root that starts again from Home, the reset, and a notification with Home under the agent.                        |
 | `TableTest`      | Markdown tables: a table with text around it, no delimiter row, a pipe in inline code, an indented line, a shell pipeline, a fence.             |
 | `SummaryTest`    | Summary: no tool steps, no user item, pages left, a message from another sender, a question, a permission prompt, only terminal text.           |
+| `ScreenHostTest` | A screen that replaces another in the same place (one agent after another) gets new layout nodes, not the old screen's reused ones.             |
 | `UsageStateTest` | The usage window states, the header state and the reset line.                                                                                   |
 
 ## Emulator tests

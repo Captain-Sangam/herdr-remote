@@ -22,6 +22,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -111,6 +112,16 @@ sealed class Screen {
                 else -> toString()
             }
 }
+
+/**
+ * One screen of the stack, with its saved state in [holder]. SaveableStateProvider wraps its
+ * content in ReusableContent: when only the key changes, as from one agent to another through a
+ * notification, Compose reuses the old screen's layout nodes, and the reused nodes lost their clip
+ * shapes (square segments and send key). The key group gives each screen new nodes.
+ */
+@Composable
+fun ScreenHost(holder: SaveableStateHolder, key: String, content: @Composable () -> Unit) =
+    key(key) { holder.SaveableStateProvider(key, content) }
 
 /** The four roots, in the order of the bottom bar. */
 val ROOTS = listOf(Screen.Home, Screen.Spaces, Screen.AllAgents, Screen.Settings)
@@ -272,7 +283,7 @@ fun HerdrRemoteUi(app: HerdrRemoteApp, holder: SaveableStateHolder) {
                     ) {
                         Column(Modifier.fillMaxSize()) {
                             Box(Modifier.weight(1f)) {
-                                holder.SaveableStateProvider(screen.key) {
+                                ScreenHost(holder, screen.key) {
                                     when (val s = screen) {
                                         Screen.Home ->
                                             HomeScreen(

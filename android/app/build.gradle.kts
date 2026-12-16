@@ -29,6 +29,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Android stubs return defaults in JVM tests: the Compose runtime calls android.os.Trace
+    // (ScreenHostTest).
+    testOptions { unitTests.isReturnDefaultValues = true }
+
     packaging {
         resources.excludes += "META-INF/*.md"
     }
