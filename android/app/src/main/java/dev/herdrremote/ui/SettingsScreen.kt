@@ -203,5 +203,7 @@ fun WatchSettings(app: HerdrRemoteApp) {
         }
     }
     note?.let { InkNote(it, NoteKind.Error, Modifier.padding(top = 10.dp)) }
-    Hint("Alerts require a connection to your hub. The notification never shows the command.")
+    Hint(
+        "Alerts require a connection to your hub. An expanded alert shows the command only while the phone is unlocked."
+    )
 }
