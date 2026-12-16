@@ -169,4 +169,20 @@ class SummaryTest {
             )
         assertEquals(Activity(1, "Bash · Create the probe card file"), s.activity)
     }
+
+    @Test
+    fun aCodexShellStepShowsItsCommand() {
+        // Codex's shell call (daemon/transcript_test.go).
+        assertEquals("shell · ls", stepLine("""shell {"cmd":"ls"}"""))
+        // An array of strings is joined with spaces.
+        assertEquals(
+            "exec_command · bash -lc ls -la",
+            stepLine("""exec_command {"cmd":["bash","-lc","ls -la"],"workdir":"/tmp"}"""),
+        )
+        // "command" comes before "cmd".
+        assertEquals(
+            "shell · git status",
+            stepLine("""shell {"cmd":"x","command":["git","status"]}"""),
+        )
+    }
 }

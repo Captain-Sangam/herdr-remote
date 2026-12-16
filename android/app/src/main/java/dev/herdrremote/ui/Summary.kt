@@ -29,7 +29,9 @@ import dev.herdrremote.ui.theme.InkIcon
 import dev.herdrremote.ui.theme.InkShape
 import dev.herdrremote.ui.theme.SectionHeading
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** A decision the agent waits for. [question] is a question; otherwise a permission prompt. */
 data class Pending(val question: Boolean, val detail: String)
@@ -61,7 +63,24 @@ private fun user(it: TranscriptItem) =
     it.kind == "text" && it.role == "user" && !it.text.startsWith("[Request interrupted")
 
 /** The fields of a tool call's input that say best what it does, in this order. */
-private val stepFields = listOf("description", "command", "file_path", "pattern")
+private val stepFields = listOf("description", "command", "cmd", "file_path", "pattern")
+
+/**
+ * A field of a call's input, read from the text: a string, or an array of strings joined with
+ * spaces (Codex's `{"cmd": ["bash", "-lc", "ls"]}`).
+ */
+private fun stepField(text: String, key: String): String? {
+    val raw =
+        Regex(""""$key"\s*:\s*("(?:[^"\\]|\\.)*"|\[(?:[^\]"]|"(?:[^"\\]|\\.)*")*\])""")
+            .find(text)
+            ?.groupValues
+            ?.get(1) ?: return null
+    return when (val v = runCatching { Json.parseToJsonElement(raw) }.getOrNull()) {
+        is JsonArray -> v.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.joinToString(" ")
+        is JsonPrimitive -> v.content
+        else -> raw.removeSurrounding("\"")
+    }
+}
 
 /**
  * A tool call as one short line: its name and the first of [stepFields] in its input ("Bash · Run
@@ -71,11 +90,8 @@ private val stepFields = listOf("description", "command", "file_path", "pattern"
 fun stepLine(text: String): String {
     val name = text.substringBefore(' ').substringBefore('\n')
     for (key in stepFields) {
-        val raw =
-            Regex(""""$key"\s*:\s*"((?:[^"\\]|\\.)*)"""").find(text)?.groupValues?.get(1)
-                ?: continue
-        val value = runCatching { Json.parseToJsonElement("\"$raw\"").jsonPrimitive.content }
-        return "$name · ${value.getOrDefault(raw).lineSequence().first()}"
+        val value = stepField(text, key)?.takeIf { it.isNotBlank() } ?: continue
+        return "$name · ${value.lineSequence().first()}"
     }
     return text.lineSequence().first()
 }
