@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -358,8 +360,8 @@ fun PaneField(
 }
 
 /**
- * A command, a diff or prompt text, exactly as the agent shows it: no wrapping, scrolls both ways,
- * at most [maxHeight] high so that the keys under it stay in reach.
+ * A command, a diff or prompt text, exactly as the agent shows it: mono, no wrapping, scrolls both
+ * ways, at most [maxHeight] high so that the keys under it stay in reach.
  */
 @Composable
 fun CodeBlock(text: String, modifier: Modifier = Modifier, maxHeight: Dp = Dp.Infinity) {
@@ -369,16 +371,11 @@ fun CodeBlock(text: String, modifier: Modifier = Modifier, maxHeight: Dp = Dp.In
         modifier
             .fillMaxWidth()
             .heightIn(max = maxHeight)
-            .background(c.surface)
-            .drawBehind { drawRect(c.line, size = Size(2.dp.toPx(), size.height)) }
+            .clip(RoundedCornerShape(8.dp))
+            .background(c.well)
             .verticalScroll(rememberScrollState())
             .horizontalScroll(rememberScrollState())
-            .padding(
-                start = Pane.space.l,
-                end = Pane.space.m,
-                top = Pane.space.s,
-                bottom = Pane.space.s,
-            ),
+            .padding(12.dp),
         style = Pane.type.code,
         color = c.text,
         softWrap = false,

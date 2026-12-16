@@ -18,8 +18,6 @@ import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,11 +37,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -54,12 +48,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
@@ -67,7 +61,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -98,21 +91,20 @@ import dev.herdrremote.net.Agent
 import dev.herdrremote.net.PromptOption
 import dev.herdrremote.net.PromptView
 import dev.herdrremote.net.TranscriptItem
+import dev.herdrremote.ui.theme.Chevron
 import dev.herdrremote.ui.theme.CodeBlock
 import dev.herdrremote.ui.theme.Composer
 import dev.herdrremote.ui.theme.InkButton
 import dev.herdrremote.ui.theme.InkDivider
+import dev.herdrremote.ui.theme.InkField
 import dev.herdrremote.ui.theme.InkHeader
 import dev.herdrremote.ui.theme.InkIcon
 import dev.herdrremote.ui.theme.InkKey
 import dev.herdrremote.ui.theme.InkShape
+import dev.herdrremote.ui.theme.InkSheet
 import dev.herdrremote.ui.theme.JetBrainsMono
-import dev.herdrremote.ui.theme.KeyButton
-import dev.herdrremote.ui.theme.KeyKind
 import dev.herdrremote.ui.theme.NoteKind
 import dev.herdrremote.ui.theme.Pane
-import dev.herdrremote.ui.theme.PaneBox
-import dev.herdrremote.ui.theme.PaneField
 import dev.herdrremote.ui.theme.PaneNote
 import dev.herdrremote.ui.theme.Segmented
 import dev.herdrremote.ui.theme.StatePill
@@ -205,6 +197,7 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                     busy,
                     refusal,
                     note = if (sheet) n else null,
+                    onClose = if (sheet) ({ dismissed = true }) else null,
                     onDecide = vm::decide,
                     onAnswer = vm::answer,
                     onText = vm::answerText,
@@ -248,7 +241,7 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                     primary = true,
                     trailingIcon = R.drawable.ic_ink_arrow,
                 )
-            else PaneSheet(onDismiss = { dismissed = true }, content = approval)
+            else InkSheet(onDismiss = { dismissed = true }, content = approval)
             return
         }
 
@@ -275,37 +268,12 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
 }
 
 /**
- * A bottom sheet that fits its content and scrolls: square, flat, on the screen background. While
- * [locked], a swipe, Back or a tap on the scrim does not close it.
+ * The prompt of a blocked agent. A permission prompt is the decision card: its text, the command in
+ * a block that scrolls, Deny and Approve, and Reload. A question fills the sheet: a row for each
+ * option, a check box for each multi-select option, and a text field for an empty "Type something"
+ * field. A prompt that only the Mac can answer shows no keys. Every action carries the turn and
+ * hash of the prompt [p] drawn here.
  */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PaneSheet(onDismiss: () -> Unit, locked: Boolean = false, content: @Composable () -> Unit) {
-    val lock by rememberUpdatedState(locked)
-    ModalBottomSheet(
-        onDismissRequest = { if (!lock) onDismiss() },
-        sheetState =
-            rememberModalBottomSheetState(
-                skipPartiallyExpanded = true,
-                confirmValueChange = { it != SheetValue.Hidden || !lock },
-            ),
-        shape = RectangleShape,
-        containerColor = Pane.colors.bg,
-        tonalElevation = 0.dp,
-        dragHandle = null,
-    ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Pane.space.m)) {
-            content()
-        }
-    }
-}
-
-/**
- * The prompt of a blocked agent: a red "permission" pane with the command and the keys, or a blue
- * "question" pane with a key for each option, a check box for each multi-select option, and a text
- * box for an empty "Type something" field. A prompt that only the Mac can answer shows no keys.
- */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Approval(
     a: Agent,
@@ -313,6 +281,7 @@ fun Approval(
     busy: Boolean,
     refusal: String?,
     note: String? = null,
+    onClose: (() -> Unit)? = null,
     onDecide: (PromptView, Boolean) -> Unit,
     onAnswer: (PromptView, String) -> Unit,
     onText: (PromptView, String) -> Unit,
@@ -321,110 +290,158 @@ fun Approval(
     val c = Pane.colors
     val ask = p != null && !p.actionable
     val question = if (p != null) !p.approvable else a.kind == "question"
-    val color = if (question) c.working else c.blocked
-    PaneBox(
-        if (question) "question" else "permission",
-        Modifier.padding(horizontal = Pane.space.s, vertical = Pane.space.xs),
-        color = color,
+    val card = onClose == null
+    Column(
+        if (card)
+            Modifier.padding(horizontal = Pane.space.pad, vertical = Pane.space.s)
+                .fillMaxWidth()
+                .clip(InkShape)
+                .background(c.surface)
+                .border(Pane.space.line, c.line, InkShape)
+                .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 16.dp)
+        else Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (card) InkIcon(requestIcon(a), Modifier.padding(end = 8.dp), tint = c.blue)
+            Text(
+                if (card) a.msg?.ifEmpty { null } ?: "Waiting for a decision"
+                else appName(p?.app?.ifEmpty { null } ?: a.app),
+                Modifier.weight(1f),
+                style =
+                    if (card) Pane.type.title.copy(fontWeight = FontWeight.SemiBold)
+                    else Pane.type.caption,
+                color = if (card) c.text else c.muted,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            InkKey(R.drawable.ic_ink_refresh, "Reload request", onReload, tint = c.muted)
+            if (onClose != null)
+                InkKey(R.drawable.ic_ink_close, "Close question", onClose, tint = c.muted)
+        }
         Column(
-            Modifier.padding(horizontal = Pane.space.m, vertical = Pane.space.xs),
-            verticalArrangement = Arrangement.spacedBy(Pane.space.s),
+            Modifier.padding(end = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column {
-                // A question with keys shows its own text below. The status names only its first
-                // question, so the title would repeat it.
-                if (p?.options.isNullOrEmpty() && p?.input != true)
-                    Text(
-                        (if (question) "? " else "! ") +
-                            (a.msg?.ifEmpty { null }
-                                ?: "Waiting for a decision (${a.kind ?: "blocked"})"),
-                        style = Pane.type.body.copy(fontWeight = FontWeight.Bold),
-                        color = color,
-                    )
-                if (p != null)
-                    Text(
-                        listOfNotNull(
-                                p.kind ?: a.kind,
-                                "turn ${p.turn}",
-                                if (ask) "view only" else null,
-                            )
-                            .joinToString(" · "),
-                        style = Pane.type.caption,
-                        color = c.muted,
-                    )
-            }
+            if (p != null)
+                Text(
+                    listOfNotNull(
+                            (p.kind ?: a.kind)?.replaceFirstChar { it.titlecase() },
+                            "Turn ${p.turn}",
+                            if (ask) "View only" else null,
+                        )
+                        .joinToString(" · "),
+                    style = Pane.type.caption,
+                    color = c.muted,
+                )
             // A note from the sheet's owner: above the early returns, so it always shows.
             if (note != null) PaneNote(note, Texts.kind(note))
             if (p == null) {
                 Text("Loading the prompt…", style = Pane.type.label, color = c.muted)
                 return@Column
             }
+            val text = if (p.options.isEmpty() && !p.input) p.block else p.question
+            if (question && text.isNotEmpty()) Text(text, style = Pane.type.head, color = c.text)
             // At most a third of the screen, so Approve and Deny stay in reach under a long
             // command.
-            val text = if (p.options.isEmpty() && !p.input) p.block else p.question
-            if (text.isNotEmpty())
-                CodeBlock(text, maxHeight = (LocalConfiguration.current.screenHeightDp / 3).dp)
-            if (ask) {
-                Text(
-                    "» Answer this on the Mac.",
-                    style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-                    color = c.danger,
+            else if (text.isNotEmpty())
+                CodeBlock(
+                    text,
+                    maxHeight = minOf(205, LocalConfiguration.current.screenHeightDp / 3).dp,
                 )
+            if (ask) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    InkIcon(R.drawable.ic_ink_error, tint = c.danger, size = 16.dp)
+                    Text(
+                        "Answer this on the Mac.",
+                        style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
+                        color = c.danger,
+                    )
+                }
                 return@Column
             }
             if (refusal != null) PaneNote(refusal, NoteKind.Error)
             if (p.options.isNotEmpty() || p.input) {
+                if (p.options.any { it.checked != null })
+                    Text("Select all that apply.", style = Pane.type.caption, color = c.muted)
+                else if (p.options.isNotEmpty())
+                    Text("Choose one option.", style = Pane.type.caption, color = c.muted)
                 // No number chips: the phone presses each option's own key. Next (tab) ends a
                 // multi-select. A check box shows the Mac's state, and a tap is one key.
-                for (o in p.options) if (o.checked != null)
-                    CheckRow(o, !busy) { onAnswer(p, o.key) }
-                else
-                    KeyButton(
-                        o.label + if (o.key == "tab") " ⇥" else "",
-                        { onAnswer(p, o.key) },
-                        Modifier.fillMaxWidth(),
-                        enabled = !busy,
-                        detail = o.detail.ifEmpty { null },
-                        align = Alignment.Start,
-                    )
+                Column {
+                    p.options
+                        .filter { it.key != "tab" }
+                        .forEachIndexed { i, o ->
+                            if (i > 0) InkDivider()
+                            if (o.checked != null) CheckRow(o, !busy) { onAnswer(p, o.key) }
+                            else OptionRow(o, !busy) { onAnswer(p, o.key) }
+                        }
+                }
+                p.options
+                    .filter { it.key == "tab" }
+                    .forEach { o ->
+                        InkButton(
+                            o.label,
+                            { onAnswer(p, o.key) },
+                            Modifier.fillMaxWidth(),
+                            primary = true,
+                            enabled = !busy,
+                            trailingIcon = R.drawable.ic_ink_arrow,
+                        )
+                    }
                 if (p.input) AnswerField(busy, p.turn, p.question) { onText(p, it) }
                 if (
                     p.options.any { it.label == "Chat about this" } &&
                         p.options.none { it.label.contains("Type something") }
                 )
                     Text(
-                        "» To type your own answer, pick Chat about this, then send a message.",
+                        "To type your own answer, pick Chat about this, then send a message.",
                         style = Pane.type.caption,
                         color = c.muted,
                     )
-                KeyButton("Reload", onReload, key = 'r', kind = KeyKind.Quiet)
                 return@Column
             }
-            // Reload moves to a second line when the three keys do not fit (large font scale).
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                KeyButton(
-                    "Approve",
-                    { onDecide(p, true) },
-                    Modifier.weight(1f),
-                    key = 'y',
-                    kind = KeyKind.Go,
-                    enabled = !busy,
-                )
-                KeyButton(
+            // Deny and Approve share the row; at a large font scale they wrap.
+            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                InkButton(
                     "Deny",
                     { onDecide(p, false) },
                     Modifier.weight(1f),
-                    key = 'n',
-                    kind = KeyKind.Stop,
                     enabled = !busy,
                 )
-                KeyButton("Reload", onReload, key = 'r', kind = KeyKind.Quiet)
+                InkButton(
+                    "Approve",
+                    { onDecide(p, true) },
+                    Modifier.weight(1f),
+                    primary = true,
+                    enabled = !busy,
+                )
             }
         }
+    }
+}
+
+/** A question's option: its label and description. A tap presses the option's key. */
+@Composable
+fun OptionRow(o: PromptOption, enabled: Boolean, onPick: () -> Unit) {
+    val c = Pane.colors
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 51.dp)
+            .alpha(if (enabled) 1f else 0.45f)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onPick)
+            .padding(vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(o.label, style = Pane.type.body, color = c.text)
+            if (o.detail.isNotEmpty()) Text(o.detail, style = Pane.type.caption, color = c.muted)
+        }
+        Chevron()
     }
 }
 
@@ -434,7 +451,7 @@ fun CheckRow(o: PromptOption, enabled: Boolean, onToggle: () -> Unit) {
     val c = Pane.colors
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = Pane.space.touch)
+            .heightIn(min = 51.dp)
             .clickable(enabled = enabled, role = Role.Checkbox, onClick = onToggle),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -442,10 +459,15 @@ fun CheckRow(o: PromptOption, enabled: Boolean, onToggle: () -> Unit) {
             o.checked == true,
             onCheckedChange = null,
             enabled = enabled,
-            colors = CheckboxDefaults.colors(checkedColor = c.accent, checkmarkColor = c.onAccent),
+            colors =
+                CheckboxDefaults.colors(
+                    checkedColor = c.accent,
+                    uncheckedColor = c.muted,
+                    checkmarkColor = c.onAccent,
+                ),
         )
         Column(Modifier.padding(vertical = Pane.space.xs)) {
-            Text(o.name, style = Pane.type.label.copy(fontWeight = FontWeight.Bold), color = c.text)
+            Text(o.name, style = Pane.type.body, color = c.text)
             if (o.detail.isNotEmpty()) Text(o.detail, style = Pane.type.caption, color = c.muted)
         }
     }
@@ -458,18 +480,18 @@ fun CheckRow(o: PromptOption, enabled: Boolean, onToggle: () -> Unit) {
 @Composable
 fun AnswerField(busy: Boolean, turn: Long, question: String, onSend: (String) -> Unit) {
     var answer by remember(turn, question) { mutableStateOf("") }
-    PaneField(
-        "your answer",
+    InkField(
+        "Your answer",
         answer,
         { answer = it.take(4000) },
         Modifier.fillMaxWidth(),
         placeholder = "Type your answer",
     )
-    KeyButton(
-        "⏎ Send",
+    InkButton(
+        "Send answer",
         { onSend(answer) },
         Modifier.fillMaxWidth(),
-        kind = KeyKind.Go,
+        primary = true,
         enabled = !busy && answer.isNotBlank(),
     )
 }
