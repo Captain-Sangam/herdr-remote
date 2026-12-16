@@ -1,6 +1,6 @@
 # Handoff: herdr-remote
 
-Read this first in a new session. It gives the state on 2026-11-12 and what is left. One task is in flight: the iOS app (next section).
+Read this first in a new session. It gives the state on 2026-12-16 and what is left. One task is in flight: the iOS app (next section).
 
 ## In flight: the iOS app (2026-11-16)
 
@@ -10,12 +10,12 @@ Read this first in a new session. It gives the state on 2026-11-12 and what is l
 - **Resume:** run `/council resume ios-app`. Steps 7 to 14 and 16 follow the iPad check.
 - **Paid:** background alerts with the app closed (step 15) need the Apple Developer Program (USD 99 a year). Steps 13 and 14 build the push code without it.
 - **Transcript text (2026-11-18, [ADR 0026](docs/adr/0026-show-agent-text.md)):** all agent text shows, and only tool steps fold. The Android part is merged (PR #8). The iOS `fold` already matches. The iOS transcript view must also show the light markdown, for example with `AttributedString(markdown:)` and `.inlineOnlyPreservingWhitespace`.
-- **Usage limits (2026-11-18, [ADR 0027](docs/adr/0027-usage-limits.md)):** a gauge icon on `~/spaces` opens a right panel with the Claude Code and Codex limits and a refresh key. The daemon reads them from local files (`GET /v1/usage`). Built by Codex from `.agents/tasks/usage-limits/brief.md`. The checks pass, but the panel is not checked on the phone yet. iOS has no usage panel yet.
+- **Usage limits (2026-11-18, [ADR 0027](docs/adr/0027-usage-limits.md)):** the daemon reads the Claude Code and Codex limits from local files (`GET /v1/usage`). Built by Codex from `.agents/tasks/usage-limits/brief.md`. On Android, the first version was a right panel on the Pane `~/spaces` screen. Ink made it the Usage limits screen, checked on the phone on 2026-12-16. iOS has no usage screen yet.
 - **Next features:** the ranked list of 14 features is `.agents/tasks/app-features/plan.md`. The user approved feature 1 (reply from the finished alert).
 
 ## What this is
 
-- An Android app that controls Herdr.app sessions on this Mac. It shows spaces, agents, transcripts, a live terminal view, approve and deny, and messages.
+- An Android app that controls Herdr.app sessions on this Mac. It shows spaces, agents, transcripts, a live terminal view, a summary of each agent and the usage limits. It approves and denies, answers questions, sends messages and starts Claude Code and Codex tabs.
 - The phone reaches only `herdr-remoted`, a Go daemon (LaunchAgent `dev.herdr-remote`), over mutual TLS:
   - port 7766 for paired phones
   - port 7767 for enrollment, open only during a pairing window.
@@ -23,26 +23,43 @@ Read this first in a new session. It gives the state on 2026-11-12 and what is l
 - The docs are in [`docs/`](docs/README.md). [`AGENTS.md`](AGENTS.md) has the commands and the conventions. [`README.md`](README.md) has the local setup.
   - The current design is [`docs/architecture.md`](docs/architecture.md), with one ADR for each decision in [`docs/adr/`](docs/README.md#decisions-adr). [`docs/product.md`](docs/product.md) holds the product requirements.
   - The original technical design (was `TDD.md`) and the design debate (was `DEBATE.md`) are in [`docs/history/`](docs/README.md#history). They are the record, not the current state.
-- The visual design is [`docs/design.md`](docs/design.md) (was `DESIGN.md`, the Pane design system). [`design/viewer.html`](design/viewer.html) shows every screen in Pane, beside the runner-up, Dispatch.
+- The visual design is [`docs/design.md`](docs/design.md), the Ink design system of the Android app. [`design/ink.html`](design/ink.html) is the Android reference. The Pane mockups ([`design/viewer.html`](design/viewer.html), `options.html`, `usage.html`) stay in the repo for iOS and for history.
 
 ## Where things are
 
-| What           | Where                                                                                                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repo           | `/Users/zeus/code/herdr-remote`, branch `main`. Remote: `Captain-Sangam/herdr-remote` on GitHub. Work lands through pull requests                                   |
-| Docs           | `docs/` (index `docs/README.md`), `AGENTS.md`, `README.md`. Images in `docs/assets/`                                                                                |
-| Daemon code    | `daemon/` (Go)                                                                                                                                                      |
-| Android app    | `android/` (Kotlin, Compose). The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`                                                                     |
-| Ink theme      | `android/app/src/main/java/dev/herdrremote/ui/theme/` (`InkTheme.kt`, `InkComponents.kt`)                                                                           |
-| Mod source     | `mod/herdr-remote/`                                                                                                                                                 |
-| Install        | `scripts/install.sh`: builds the daemon to `~/.local/bin/herdr-remoted`, writes the LaunchAgent, copies the mod                                                     |
-| Formatting     | `scripts/format.sh` (`--check`, `--list`, or paths), `.githooks/pre-commit`, `.github/workflows/ci.yaml`                                                            |
-| Daemon state   | `~/Library/Application Support/herdr-remote/` (`server.key`, `devices.json`, `audit.log`, `daemon.log`, `admin.sock`). Do not print `server.key`                    |
-| Daemon admin   | `herdr-remoted pair [status\|allow\|deny\|cancel]`, `herdr-remoted devices ls\|rm <id>`                                                                             |
-| Installed mod  | `~/.config/herdr-app/mods/herdr-remote/`                                                                                                                            |
-| Council record | `.agents/tasks/herdr-remote/`: `record.md` (full trail), `review.md` and `review-2.md` (code reviews), `plan.md` (superseded by `docs/history/technical-design.md`) |
-| Android SDK    | `/opt/homebrew/share/android-commandlinetools`. `adb` is in `platform-tools/` and is not on the PATH                                                                |
-| Emulator       | AVD `herdr-remote` (API 35, 3-button navigation on). Start it with `emulator -avd herdr-remote -no-window` from `emulator/`                                         |
+| What           | Where                                                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repo           | `/Users/zeus/code/herdr-remote`, branch `main`. Remote: `Captain-Sangam/herdr-remote` on GitHub. Work lands through pull requests                                                                                                     |
+| Docs           | `docs/` (index `docs/README.md`), `AGENTS.md`, `README.md`. Images in `docs/assets/`                                                                                                                                                  |
+| Daemon code    | `daemon/` (Go)                                                                                                                                                                                                                        |
+| Android app    | `android/` (Kotlin, Compose). The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`                                                                                                                                       |
+| Ink theme      | `android/app/src/main/java/dev/herdrremote/ui/theme/` (`InkTheme.kt`, `InkComponents.kt`). Spec: `docs/design.md`                                                                                                                     |
+| Usage screen   | `ui/UsagePanel.kt` (`UsageScreen`, `UsageKey`) and `ui/UsageState.kt`                                                                                                                                                                 |
+| Design pages   | `design/ink.html`: the Android reference. `design/viewer.html`, `options.html`, `usage.html`: the Pane mockups, for iOS and for history                                                                                               |
+| Mod source     | `mod/herdr-remote/`                                                                                                                                                                                                                   |
+| Install        | `scripts/install.sh`: builds the daemon to `~/.local/bin/herdr-remoted`, writes the LaunchAgent, copies the mod                                                                                                                       |
+| Formatting     | `scripts/format.sh` (`--check`, `--list`, or paths), `.githooks/pre-commit`, `.github/workflows/ci.yaml`                                                                                                                              |
+| Daemon state   | `~/Library/Application Support/herdr-remote/` (`server.key`, `devices.json`, `audit.log`, `daemon.log`, `admin.sock`). Do not print `server.key`                                                                                      |
+| Daemon admin   | `herdr-remoted pair [status\|allow\|deny\|cancel]`, `herdr-remoted devices ls\|rm <id>`                                                                                                                                               |
+| Installed mod  | `~/.config/herdr-app/mods/herdr-remote/`                                                                                                                                                                                              |
+| Council record | `.agents/tasks/herdr-remote/`: `record.md` (full trail), `review.md` and `review-2.md` (code reviews), `plan.md` (superseded by `docs/history/technical-design.md`). The Ink build and its phone tests: `.agents/tasks/ink-redesign/` |
+| Android SDK    | `/opt/homebrew/share/android-commandlinetools`. `adb` is in `platform-tools/` and is not on the PATH                                                                                                                                  |
+| Emulator       | AVD `herdr-remote` (API 35, 3-button navigation on). Start it with `emulator -avd herdr-remote -no-window` from `emulator/`                                                                                                           |
+
+## State on 2026-12-16
+
+- **Ink (PR #12, merged as `8c95c21`, [ADR 0032](docs/adr/0032-ink-phone-preview.md)):** the Android app uses the 19 Ink design. The plan and the council record are in `.agents/tasks/ink-redesign/`.
+  - Navigation: a bottom bar with Home, Spaces, Agents and Settings. The menu key on Home opens a drawer. Back pops a stack in `App.kt`.
+  - New screens: Home, the Summary segment, Usage limits and Create (New tab and New space). Usage limits replaces the right panel. Create replaces the launch sheet.
+  - The decision card takes the composer's place. The alerts switch is "Agent alerts" (was "Notify me").
+  - The spec is [`docs/design.md`](docs/design.md). The README screens are rendered from `design/ink.html`.
+- **Phone test on 2026-12-16:** the full suite passed at `1f1d76f` on the S26. See [`docs/testing.md`](docs/testing.md#status-on-2026-12-16). Not checked: the "Hub not connected" banner, the alerts on the lock screen, the lock after 5 minutes away, TalkBack.
+- **Also on `main` since 2026-11-18:** ADRs [0028](docs/adr/0028-command-tags.md) to [0031](docs/adr/0031-tabs-and-spaces-from-the-phone.md):
+  - Claude Code commands show as typed.
+  - Paste wrappers and agent messages show clean.
+  - Check boxes and a text answer for questions.
+  - New tabs and spaces from the phone.
+- **Small open issues:** [`docs/operations.md`](docs/operations.md#open).
 
 ## State on 2026-11-12
 
@@ -108,9 +125,13 @@ Read this first in a new session. It gives the state on 2026-11-12 and what is l
    - The Galaxy Watch 8 gets the alerts: Herdr Remote is on in Galaxy Wearable. The bridge holds an alert while the phone is in use (`pending:USING_PHONE`). Check by eye that the watch shows the agent name after a phone lock. The logs did not confirm it.
    - Approve on the watch needs a new decision: a watch button skips the phone unlock.
 1. **After a Mac reboot:** `launchctl print gui/$(id -u)/dev.herdr-remote | grep state` shows running. `audit.log` holds lines with no secrets or content.
-2. **Look at the screens by eye** in light mode. Screenshots work now (ADR 0024).
+2. **Check by hand** what screenshots cannot show. The Ink screens in light and dark mode passed on 2026-12-16.
+   - the "Hub not connected" banner and Retry
+   - the alerts on the lock screen
+   - the lock after 5 minutes away
+   - TalkBack.
 3. **Optional:**
-   - A revoked phone keeps its last data on the screen with "Not connected" and retries for good. It does not say that it was removed or offer to pair again.
+   - A revoked phone keeps its last data on the screen with "Hub not connected" and retries for good. It does not say that it was removed or offer to pair again.
    - The phone learns new Mac addresses only while it is connected. Without Tailscale, a new Wi-Fi address on the Mac needs a new pairing.
    - Add the shfmt checksums for Intel Macs and arm64 Linux to `scripts/format.sh`.
 
