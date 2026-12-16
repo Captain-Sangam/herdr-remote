@@ -172,7 +172,7 @@ flowchart TD
 
 ## 8. Screens
 
-- **Home:** "Needs approval" lists the blocked agents, each with a blue request slot, the space and the prompt. "All spaces" lists each space with its agent count and its most urgent state. The header has the menu key, the usage key and New tab.
+- **Home:** "Needs approval" lists the blocked agents, each with a blue request slot, the space and the prompt. "All spaces" lists each space with its agent count and its most urgent state, with the state's icon. The header has the menu key, the usage key and New tab.
 - **Spaces:** a search box and a tree. Each space card opens to its agents and their states. A tap on the space opens space detail. A search shows the matching agents in every space.
 - **Space detail:** the agents by urgency, with the app, the task and the state. New tab shows, except for the `closed` and `other` groups.
 - **Agents:** a search box and the status groups as folds. Done and Idle start closed. A star marks a favourite. Favourites sort first in their group, and `Store` keeps them until Forget.
@@ -203,7 +203,7 @@ flowchart TD
 - **Connecting:** before the first data, the `ConnectionBanner` shows `$ herdr-remote connect`, one line for each endpoint ("Wi-Fi · 192.0.2.14") and a blue block cursor. It has no Cancel, because the repository keeps trying.
 - **Not connected:** after the first data, the banner says "Hub not connected" with the age of the data and Retry. Retry only wakes the reconnect loop: it starts no second stream and clears nothing. The old data stays at 45% and stays clickable. The agent screen shows a one-line banner.
 - **Usage warnings:** the usage key shows a dot in the warning colour. At 90% or more, the percentage and the fill are blue. At 100%, "Limit reached" is bold with the error icon. After 30 min, the reading is stale and its values dim.
-- **Motion:** the connect cursor blinks and the working icon turns. Nothing moves when "Remove animations" is on.
+- **Motion:** the connect cursor blinks. The working icon turns wherever it shows: the state pill, the fold heading, the state of a space and the working row. Nothing moves when "Remove animations" is on.
 - **Copy:** a long press on a message selects its text. Each copy is marked sensitive, so Android hides its preview.
 
 ## 10. Icons and app icon

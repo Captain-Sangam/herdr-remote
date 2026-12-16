@@ -27,12 +27,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -66,8 +62,8 @@ import dev.herdrremote.ui.theme.SearchField
 import dev.herdrremote.ui.theme.SectionHeading
 import dev.herdrremote.ui.theme.Segmented
 import dev.herdrremote.ui.theme.Slot
+import dev.herdrremote.ui.theme.StateIcon
 import dev.herdrremote.ui.theme.StatePill
-import dev.herdrremote.ui.theme.stateIcon
 import dev.herdrremote.ui.theme.statusWeight
 import dev.herdrremote.watch.AgentsState
 import kotlin.coroutines.cancellation.CancellationException
@@ -283,17 +279,27 @@ fun EmptyNote(text: String, icon: Int? = null) {
     }
 }
 
-/** "4 agents · 1 waiting", the state in its own colour and weight. */
+/**
+ * "4 agents · 1 waiting": the count, then the most urgent state with its icon, in the state's
+ * colour and weight. A working space's icon turns.
+ */
 @Composable
-fun spaceMeta(agents: List<Agent>): AnnotatedString {
+fun SpaceMeta(agents: List<Agent>) {
     val c = Ink.colors
-    return buildAnnotatedString {
-        append(agentCount(agents.size))
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(agentCount(agents.size), style = Ink.type.caption, color = c.muted, maxLines = 1)
         spaceState(agents)?.let { (s, words) ->
-            append(" · ")
-            withStyle(SpanStyle(color = c.status(s), fontWeight = statusWeight(s))) {
-                append(words)
-            }
+            Text("·", style = Ink.type.caption, color = c.muted)
+            StateIcon(s, 13.dp)
+            Text(
+                words,
+                style = Ink.type.caption.copy(fontWeight = statusWeight(s)),
+                color = c.status(s),
+                maxLines = 1,
+            )
         }
     }
 }
@@ -374,7 +380,7 @@ internal fun HomeScreen(
                         InkRow(
                             sp.name,
                             { onSpace(sp) },
-                            meta = spaceMeta(liveAgents(sp, state.agents)),
+                            metaContent = { SpaceMeta(liveAgents(sp, state.agents)) },
                             leading = { FolderSlot() },
                         )
                     }
@@ -446,11 +452,7 @@ internal fun SpacesScreen(
                                 FolderSlot(fill = c.blue, edge = c.blue, size = 23.dp)
                                 Column(Modifier.weight(1f)) {
                                     Text(sp.name, style = Ink.type.title, color = c.text)
-                                    Text(
-                                        spaceMeta(sp.agents),
-                                        style = Ink.type.caption,
-                                        color = c.muted,
-                                    )
+                                    SpaceMeta(sp.agents)
                                 }
                             }
                             if (query.isBlank() && sp.agents.isNotEmpty())
@@ -599,8 +601,7 @@ fun AllAgentsScreen(
                         open,
                         { closed = if (open) closed + st else closed - st },
                         Modifier.padding(top = 7.dp),
-                        icon = stateIcon(st),
-                        iconTint = c.statusIcon(st),
+                        state = st,
                         color = if (st == "blocked") c.blue else c.text,
                     )
                     if (open)

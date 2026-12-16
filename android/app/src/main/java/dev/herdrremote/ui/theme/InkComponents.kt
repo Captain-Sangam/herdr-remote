@@ -120,6 +120,17 @@ fun stateName(state: String): String =
         else -> "Idle"
     }
 
+/**
+ * The icon of a state in the colour of the state. Working turns, as the [Spinner], unless
+ * animations are off.
+ */
+@Composable
+fun StateIcon(state: String, size: Dp = 15.dp, modifier: Modifier = Modifier) {
+    val tint = Ink.colors.statusIcon(state)
+    if (state == "working") Spinner(modifier, size, tint)
+    else InkIcon(stateIcon(state), modifier, tint, size)
+}
+
 /** A state as Ink draws it: its icon and its word, in the colour and weight of the state. */
 @Composable
 fun StatePill(state: String, modifier: Modifier = Modifier, small: Boolean = false) {
@@ -129,7 +140,7 @@ fun StatePill(state: String, modifier: Modifier = Modifier, small: Boolean = fal
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        InkIcon(stateIcon(state), tint = c.statusIcon(state), size = if (small) 14.dp else 15.dp)
+        StateIcon(state, if (small) 14.dp else 15.dp)
         Text(
             stateName(state),
             style = Ink.type.caption.copy(fontWeight = statusWeight(state)),
@@ -337,6 +348,7 @@ fun InkRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     meta: CharSequence? = null,
+    metaContent: (@Composable () -> Unit)? = null,
     sub: String? = null,
     suffix: String? = null,
     minHeight: Dp = 72.dp,
@@ -377,6 +389,7 @@ fun InkRow(
                         maxLines = 1,
                     )
             }
+            if (metaContent != null) Box(Modifier.padding(top = 3.dp)) { metaContent() }
             if (meta != null)
                 Text(
                     if (meta is AnnotatedString) meta else AnnotatedString(meta.toString()),
@@ -714,8 +727,7 @@ fun FoldHeading(
     open: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
-    @DrawableRes icon: Int? = null,
-    iconTint: Color = Ink.colors.text,
+    state: String? = null,
     color: Color = Ink.colors.text,
 ) {
     val c = Ink.colors
@@ -731,7 +743,7 @@ fun FoldHeading(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) InkIcon(icon, tint = iconTint, size = 18.dp)
+        if (state != null) StateIcon(state, 18.dp)
         Text(label, style = Ink.type.label.copy(fontWeight = FontWeight.SemiBold), color = color)
         Spacer(Modifier.weight(1f))
         Text("$count", style = Ink.type.caption, color = c.muted)
