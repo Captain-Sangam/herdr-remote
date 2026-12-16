@@ -117,31 +117,31 @@ The ANSI colours did not change from Pane. They work on both backgrounds.
 
 ## 6. Components
 
-| Component                                 | Use                                                                                             |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `InkHeader`, `Hub`                        | Top of a screen: back or menu key, title, subtitle or the hub line, trailing keys.              |
-| `InkKey`                                  | Round 48 dp key with one icon and a label for screen readers.                                   |
-| `InkIcon`                                 | One `ic_ink_*` icon, tinted.                                                                    |
-| `StatePill`                               | A state's icon and word, in its colour and weight.                                              |
-| `SectionHeading`                          | Section title with a count. A request heading is blue with a pale count.                        |
-| `InkGroup`, `InkDivider`                  | Rounded group of rows, and the rule between two rows.                                           |
-| `InkRow`, `Slot`, `FolderSlot`, `Chevron` | Row: leading slot, name, meta and sub line, trailing chevron or state.                          |
-| `Segmented`                               | Segmented control: Transcript, Live and Summary, or New tab and New space.                      |
-| `BottomBar`, `Destination`                | The four roots, with a badge for the blocked count.                                             |
-| `InkDrawer`                               | Material 3 modal drawer. It opens only from the menu key.                                       |
-| `InkButton`                               | Primary (filled) or secondary (outlined) button, 48 dp high, with an optional icon.             |
-| `InkField`                                | Text field with its label above.                                                                |
-| `ChoiceRow`                               | A row with a radio mark: a space, a folder, an agent.                                           |
-| `SearchField`                             | Search box with a clear key.                                                                    |
-| `FoldHeading`                             | Fold heading: icon, label, count, chevron.                                                      |
-| `InkSheet`                                | Bottom sheet with rounded top corners. It can lock while a request runs.                        |
-| `Composer`                                | The "/" key (Claude Code only), the message field and the send key.                             |
-| `ConnectionBanner`                        | Connecting (endpoint log) or "Hub not connected" with the age and Retry.                        |
-| `InkSwitch`                               | The on and off pill. The row around it toggles.                                                 |
-| `Spinner`                                 | The working icon, turning.                                                                      |
-| `InkNote`, `NoteKind`                     | Result of an action on the well colour: Ok (blue check), Warn (blue), Error (bold, error icon). |
-| `CodeBlock`                               | Command, diff or prompt text in mono. No wrap, scrolls both ways, optional maximum height.      |
-| `bottomRule()`, `topRule()`               | 1 dp rule under or over an element.                                                             |
+| Component                                 | Use                                                                                                         |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `InkHeader`, `Hub`                        | Top of a screen: back or menu key, title, subtitle or the hub line, trailing keys.                          |
+| `InkKey`                                  | Round 48 dp key with one icon and a label for screen readers.                                               |
+| `InkIcon`                                 | One `ic_ink_*` icon, tinted.                                                                                |
+| `StatePill`                               | A state's icon and word, in its colour and weight.                                                          |
+| `SectionHeading`                          | Section title with a count. A request heading is blue with a pale count.                                    |
+| `InkGroup`, `InkDivider`                  | Rounded group of rows, and the rule between two rows.                                                       |
+| `InkRow`, `Slot`, `FolderSlot`, `Chevron` | Row: leading slot, name, meta and sub line, trailing chevron or state.                                      |
+| `Segmented`                               | Segmented control: Transcript, Live and Summary, or New tab and New space.                                  |
+| `BottomBar`, `Destination`                | The four roots, with a badge for the blocked count.                                                         |
+| `InkDrawer`                               | Material 3 modal drawer. It opens only from the menu key.                                                   |
+| `InkButton`                               | Primary (filled) or secondary (outlined) button, 48 dp high, with an optional icon.                         |
+| `InkField`                                | Text field with its label above.                                                                            |
+| `ChoiceRow`                               | A row with a radio mark: a space, a folder, an agent.                                                       |
+| `SearchField`                             | Search box with a clear key.                                                                                |
+| `FoldHeading`                             | Fold heading: icon, label, count, chevron.                                                                  |
+| `InkSheet`                                | Bottom sheet with rounded top corners. It can lock while a request runs.                                    |
+| `Composer`                                | The "/" key (Claude Code only), the message field and the send key.                                         |
+| `ConnectionBanner`                        | Connecting (endpoint log) or "Hub not connected" with the age and Retry.                                    |
+| `InkSwitch`                               | The on and off pill. The row around it toggles.                                                             |
+| `Spinner`                                 | The working icon, turning.                                                                                  |
+| `InkNote`, `NoteKind`                     | Result of an action on the well colour: Ok (blue check), Warn (blue), Error (bold, error icon).             |
+| `CodeBlock`                               | Command, diff or prompt text in mono. No wrap. It scrolls sideways. The card around it scrolls up and down. |
+| `bottomRule()`, `topRule()`               | 1 dp rule under or over an element.                                                                         |
 
 ## 7. Navigation
 
@@ -189,8 +189,8 @@ flowchart TD
 
 - **Decision card:** a permission prompt shows as a card in the composer's place, under Transcript and Live.
   - The card has the request icon, the prompt text, the kind and the turn.
-  - The command shows in a `CodeBlock`, at most 205 dp or one third of the screen high.
-  - Deny, Approve and the refresh key (Reload) end the card. A refusal shows in the card as an Error note.
+  - The command always shows in a `CodeBlock`, also for a view-only prompt. The kind, the turn and the command scroll in a body of at most 260 dp or one third of the screen.
+  - Deny and Approve stay under the body, and the refresh key (Reload) stays in the title, so they are always in reach. A refusal shows above Deny and Approve as an Error note.
 - **Question:** a question opens in `InkSheet` over any segment.
   - The sheet has the app, the question and a row for each option. A multi-select option is a check box, and Next ends the multi-select.
   - An empty "Type something" field on the Mac shows a text field.

@@ -1214,20 +1214,18 @@ fun InkNote(text: String, kind: NoteKind, modifier: Modifier = Modifier) {
 }
 
 /**
- * A command, a diff or prompt text, exactly as the agent shows it: mono, no wrapping, scrolls both
- * ways, at most [maxHeight] high so that the keys under it stay in reach.
+ * A command, a diff or prompt text, exactly as the agent shows it: mono, no wrapping. It scrolls
+ * sideways only; the card or sheet around it scrolls up and down.
  */
 @Composable
-fun CodeBlock(text: String, modifier: Modifier = Modifier, maxHeight: Dp = Dp.Infinity) {
+fun CodeBlock(text: String, modifier: Modifier = Modifier) {
     val c = Ink.colors
     Text(
         text,
         modifier
             .fillMaxWidth()
-            .heightIn(max = maxHeight)
             .clip(RoundedCornerShape(8.dp))
             .background(c.well)
-            .verticalScroll(rememberScrollState())
             .horizontalScroll(rememberScrollState())
             .padding(12.dp),
         style = Ink.type.code,

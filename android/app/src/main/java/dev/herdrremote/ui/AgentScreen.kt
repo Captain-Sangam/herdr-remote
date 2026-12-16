@@ -275,11 +275,11 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
 }
 
 /**
- * The prompt of a blocked agent. A permission prompt is the decision card: its text, the command in
- * a block that scrolls, Deny and Approve, and Reload. A question fills the sheet: a row for each
- * option, a check box for each multi-select option, and a text field for an empty "Type something"
- * field. A prompt that only the Mac can answer shows no keys. Every action carries the turn and
- * hash of the prompt [p] drawn here.
+ * The prompt of a blocked agent. A permission prompt is the decision card: its text and the command
+ * in a body that scrolls within a third of the screen, then Deny and Approve. Reload is in its
+ * title. A question fills the sheet: a row for each option, a check box for each multi-select
+ * option, and a text field for an empty "Type something" field. A prompt that only the Mac can
+ * answer shows no keys. Every action carries the turn and hash of the prompt [p] drawn here.
  */
 @Composable
 fun Approval(
@@ -326,8 +326,19 @@ fun Approval(
             if (onClose != null)
                 InkKey(R.drawable.ic_ink_close, "Close question", onClose, tint = c.muted)
         }
+        // The body. In the card it scrolls within a third of the screen at most, so Deny, Approve
+        // and Reload stay in reach under a long command. The sheet scrolls as a whole. Either way,
+        // nothing inside the body scrolls up and down on its own.
         Column(
-            Modifier.padding(end = 10.dp),
+            Modifier.padding(end = 10.dp)
+                .then(
+                    if (card)
+                        Modifier.heightIn(
+                                max = minOf(260, LocalConfiguration.current.screenHeightDp / 3).dp
+                            )
+                            .verticalScroll(rememberScrollState())
+                    else Modifier
+                ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (p != null)
@@ -348,85 +359,86 @@ fun Approval(
                 return@Column
             }
             val text = if (p.options.isEmpty() && !p.input) p.block else p.question
-            if (question && text.isNotEmpty()) Text(text, style = Ink.type.head, color = c.text)
-            // At most a third of the screen, so Approve and Deny stay in reach under a long
-            // command.
-            else if (text.isNotEmpty())
-                CodeBlock(
-                    text,
-                    maxHeight = minOf(205, LocalConfiguration.current.screenHeightDp / 3).dp,
-                )
-            if (ask) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    InkIcon(R.drawable.ic_ink_error, tint = c.danger, size = 16.dp)
-                    Text(
-                        "Answer this on the Mac.",
-                        style = Ink.type.label.copy(fontWeight = FontWeight.Bold),
-                        color = c.danger,
-                    )
-                }
-                return@Column
-            }
-            if (refusal != null) InkNote(refusal, NoteKind.Error)
-            if (p.options.isNotEmpty() || p.input) {
-                if (p.options.any { it.checked != null })
-                    Text("Select all that apply.", style = Ink.type.caption, color = c.muted)
-                else if (p.options.isNotEmpty())
-                    Text("Choose one option.", style = Ink.type.caption, color = c.muted)
-                // No number chips: the phone presses each option's own key. Next (tab) ends a
-                // multi-select. A check box shows the Mac's state, and a tap is one key.
-                Column {
-                    p.options
-                        .filter { it.key != "tab" }
-                        .forEachIndexed { i, o ->
-                            if (i > 0) InkDivider()
-                            if (o.checked != null) CheckRow(o, !busy) { onAnswer(p, o.key) }
-                            else OptionRow(o, !busy) { onAnswer(p, o.key) }
-                        }
-                }
+            // Large text only for a question in the sheet. The card always shows the block as code.
+            if (!card && question && text.isNotEmpty())
+                Text(text, style = Ink.type.head, color = c.text)
+            else if (text.isNotEmpty()) CodeBlock(text)
+            if (ask || (p.options.isEmpty() && !p.input)) return@Column
+            if (p.options.any { it.checked != null })
+                Text("Select all that apply.", style = Ink.type.caption, color = c.muted)
+            else if (p.options.isNotEmpty())
+                Text("Choose one option.", style = Ink.type.caption, color = c.muted)
+            // No number chips: the phone presses each option's own key. Next (tab) ends a
+            // multi-select. A check box shows the Mac's state, and a tap is one key.
+            Column {
                 p.options
-                    .filter { it.key == "tab" }
-                    .forEach { o ->
-                        InkButton(
-                            o.label,
-                            { onAnswer(p, o.key) },
-                            Modifier.fillMaxWidth(),
-                            primary = true,
-                            enabled = !busy,
-                            trailingIcon = R.drawable.ic_ink_arrow,
-                        )
+                    .filter { it.key != "tab" }
+                    .forEachIndexed { i, o ->
+                        if (i > 0) InkDivider()
+                        if (o.checked != null) CheckRow(o, !busy) { onAnswer(p, o.key) }
+                        else OptionRow(o, !busy) { onAnswer(p, o.key) }
                     }
-                if (p.input) AnswerField(busy, p.turn, p.question) { onText(p, it) }
-                if (
-                    p.options.any { it.label == "Chat about this" } &&
-                        p.options.none { it.label.contains("Type something") }
-                )
-                    Text(
-                        "To type your own answer, pick Chat about this, then send a message.",
-                        style = Ink.type.caption,
-                        color = c.muted,
+            }
+            p.options
+                .filter { it.key == "tab" }
+                .forEach { o ->
+                    InkButton(
+                        o.label,
+                        { onAnswer(p, o.key) },
+                        Modifier.fillMaxWidth(),
+                        primary = true,
+                        enabled = !busy,
+                        trailingIcon = R.drawable.ic_ink_arrow,
                     )
-                return@Column
-            }
-            // Deny and Approve share the row; at a large font scale they wrap.
-            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                InkButton(
-                    "Deny",
-                    { onDecide(p, false) },
-                    Modifier.weight(1f),
-                    enabled = !busy,
+                }
+            if (p.input) AnswerField(busy, p.turn, p.question) { onText(p, it) }
+            if (
+                p.options.any { it.label == "Chat about this" } &&
+                    p.options.none { it.label.contains("Type something") }
+            )
+                Text(
+                    "To type your own answer, pick Chat about this, then send a message.",
+                    style = Ink.type.caption,
+                    color = c.muted,
                 )
-                InkButton(
-                    "Approve",
-                    { onDecide(p, true) },
-                    Modifier.weight(1f),
-                    primary = true,
-                    enabled = !busy,
+        }
+        // Outside the body, so always in reach: the view-only line, a refusal, Deny and Approve.
+        if (p == null) return@Column
+        if (ask)
+            Row(
+                Modifier.padding(end = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                InkIcon(R.drawable.ic_ink_error, tint = c.danger, size = 16.dp)
+                Text(
+                    "Answer this on the Mac.",
+                    style = Ink.type.label.copy(fontWeight = FontWeight.Bold),
+                    color = c.danger,
                 )
             }
+        else {
+            if (refusal != null) InkNote(refusal, NoteKind.Error, Modifier.padding(end = 10.dp))
+            if (p.options.isEmpty() && !p.input)
+                // Deny and Approve share the row; at a large font scale they wrap.
+                Row(
+                    Modifier.padding(top = 6.dp, end = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(11.dp),
+                ) {
+                    InkButton(
+                        "Deny",
+                        { onDecide(p, false) },
+                        Modifier.weight(1f),
+                        enabled = !busy,
+                    )
+                    InkButton(
+                        "Approve",
+                        { onDecide(p, true) },
+                        Modifier.weight(1f),
+                        primary = true,
+                        enabled = !busy,
+                    )
+                }
         }
     }
 }
