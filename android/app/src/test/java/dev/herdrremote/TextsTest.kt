@@ -167,7 +167,7 @@ class TextsTest {
     @Test
     fun aNoteLooksLikeItsOutcome() {
         assertEquals(NoteKind.Ok, Texts.kind(Texts.result("applied")))
-        for (d in listOf("approve", "deny", "answer", "text")) assertEquals(
+        for (d in listOf("approve", "deny")) assertEquals(
             d,
             NoteKind.Ok,
             Texts.kind(Texts.result("applied", d)),
@@ -242,8 +242,12 @@ class TextsTest {
     fun theNoteNamesTheDecision() {
         assertEquals("Approved. The agent continues.", Texts.result("applied", "approve"))
         assertEquals("Denied.", Texts.result("applied", "deny"))
-        assertEquals("Answer sent.", Texts.result("applied", "answer"))
-        assertEquals("Answer sent.", Texts.result("applied", "text"))
+        assertEquals("Approved. The agent continues.", Texts.decisionNote("applied", "approve"))
+        // An answer that landed shows as the question's next screen: no note.
+        assertEquals(null, Texts.decisionNote("applied", "answer"))
+        assertEquals(null, Texts.decisionNote("applied", "text"))
+        // An answer that did not land still says why.
+        assertEquals(Texts.result("uncertain"), Texts.decisionNote("uncertain", "answer"))
         // Another result keeps its words.
         assertEquals(Texts.result("uncertain"), Texts.result("uncertain", "deny"))
     }

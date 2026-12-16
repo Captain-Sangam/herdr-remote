@@ -153,18 +153,13 @@ fun decisionRequest(
 
 /** What the phone says for each result and each 409 reason (steps 7 and 11). */
 object Texts {
-    /**
-     * The words for a [result]. An applied [decision] (approve, deny, answer or text) names the
-     * action.
-     */
+    /** The words for a [result]. An applied Approve or Deny ([decision]) names the action. */
     fun result(result: String, decision: String? = null): String =
         when (result) {
             "applied" ->
                 when (decision) {
                     "approve" -> "Approved. The agent continues."
                     "deny" -> "Denied."
-                    "answer",
-                    "text" -> "Answer sent."
                     else -> "Done. The agent continues."
                 }
             "sent_unconfirmed" -> "Sent. The agent has not confirmed it yet."
@@ -206,13 +201,20 @@ object Texts {
             else -> "Outcome unknown. Check the transcript before you send again."
         }
 
+    /**
+     * The note after a [decision] with the [result]. An answer that landed shows as the question's
+     * next screen, not as a note.
+     */
+    fun decisionNote(result: String, decision: String): String? =
+        if (result == "applied" && (decision == "answer" || decision == "text")) null
+        else result(result, decision)
+
     /** How a note looks: Ok when applied or sent, Warn when not confirmed, Error for the rest. */
     fun kind(note: String): NoteKind =
         when (note) {
             result("applied"),
             result("applied", "approve"),
             result("applied", "deny"),
-            result("applied", "answer"),
             result("sent"),
             result("started") -> NoteKind.Ok
             result("sent_unconfirmed"),
@@ -341,7 +343,7 @@ class AgentViewModel(private val app: HerdrRemoteApp, val address: String) : Vie
                         address,
                         decisionRequest(p, Uuid7.make(api.now()), decision, key, text),
                     )
-                _note.value = Texts.result(res, decision)
+                _note.value = Texts.decisionNote(res, decision)
             } catch (e: Exception) {
                 _note.value = Texts.actionError(e)
                 resyncIfExpired(e, api)
