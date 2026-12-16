@@ -198,7 +198,7 @@ flowchart TD
   - The close key and a swipe leave an "Answer question" button in the composer's place.
 - **View-only prompt:** "Answer this on the Mac." in bold with the error icon. No keys show.
 - **Decisions:** every decision sends the turn and hash of the prompt on the screen. Summary and its pending button never send a decision.
-- **Composer:** it shows under Transcript and Live while the agent is not blocked, also for an agent in error. It clears after a send returns a result. The "/" key and the skill list show for Claude Code only.
+- **Composer:** it shows under Transcript and Live while the agent is not blocked, also for an agent in error. It clears after a send returns a result. The "/" key and the skill list show for Claude Code only. The skill list takes its height from the transcript, at most a third of the screen, and scrolls inside it, so the composer always shows above the keyboard.
 - **Result of an action:** an `InkNote` under the segments. Ok is applied or sent. Warn is sent but not confirmed, uncertain or an unknown outcome. Error is a refusal.
 - **Connecting:** before the first data, the `ConnectionBanner` shows `$ herdr-remote connect`, one line for each endpoint ("Wi-Fi · 192.0.2.14") and a blue block cursor. It has no Cancel, because the repository keeps trying.
 - **Not connected:** after the first data, the banner says "Hub not connected" with the age of the data and Retry. Retry only wakes the reconnect loop: it starts no second stream and clears nothing. The old data stays at 45% and stays clickable. The agent screen shows a one-line banner.

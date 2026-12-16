@@ -199,37 +199,53 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
         if (n != null && kind != null && refusal == null && !sheet)
             InkNote(n, kind, Modifier.padding(horizontal = Ink.space.pad, vertical = 4.dp))
 
-        if (tab == TRANSCRIPT)
-            SensitiveClipboard {
-                Transcript(vm, a.app, working, follow, Modifier.weight(1f))
+        // A draft that starts with "/" lists the agent's skills that match, like Claude Code. The
+        // list shares the content's height and scrolls inside it, so the composer under it always
+        // shows, also above the keyboard.
+        val claude = appName(a.app) == "Claude Code"
+        val query =
+            draft
+                .takeIf {
+                    claude && !a.blocked && tab != SUMMARY && it.startsWith("/") && ' ' !in it
+                }
+                ?.drop(1)
+        Column(Modifier.weight(1f)) {
+            if (tab == TRANSCRIPT)
+                SensitiveClipboard {
+                    Transcript(vm, a.app, working, follow, Modifier.weight(1f))
+                }
+            else if (tab == SUMMARY) {
+                val tr by vm.transcript.collectAsStateWithLifecycle()
+                SensitiveClipboard {
+                    SummaryView(
+                        summarize(a, prompt, tr.items, complete = tr.nextCursor.isEmpty()),
+                        a.app,
+                        onPending = { if (question) dismissed = false else tab = TRANSCRIPT },
+                        Modifier.weight(1f),
+                    )
+                }
+            } else
+                Column(Modifier.weight(1f).fillMaxWidth().background(Ink.terminalBg)) {
+                    LiveView(app, address, Modifier.weight(1f).fillMaxWidth())
+                    Text(
+                        listOfNotNull(
+                                "Read-only",
+                                if (a.cols > 0 && a.rows > 0) "${a.cols} × ${a.rows}" else null,
+                                "pinch to zoom",
+                            )
+                            .joinToString(" · "),
+                        Modifier.fillMaxWidth()
+                            .topRule(Ink.terminalFg.copy(alpha = 0.1f))
+                            .padding(horizontal = Ink.space.pad, vertical = Ink.space.s),
+                        style = Ink.type.caption,
+                        color = Ink.terminalFg.copy(alpha = 0.75f),
+                    )
+                }
+            if (query != null) {
+                LaunchedEffect(Unit) { vm.loadSkills() }
+                SkillList(skills, query, onPick = { draft = "/$it " }, onClose = { draft = "" })
             }
-        else if (tab == SUMMARY) {
-            val tr by vm.transcript.collectAsStateWithLifecycle()
-            SensitiveClipboard {
-                SummaryView(
-                    summarize(a, prompt, tr.items, complete = tr.nextCursor.isEmpty()),
-                    a.app,
-                    onPending = { if (question) dismissed = false else tab = TRANSCRIPT },
-                    Modifier.weight(1f),
-                )
-            }
-        } else
-            Column(Modifier.weight(1f).fillMaxWidth().background(Ink.terminalBg)) {
-                LiveView(app, address, Modifier.weight(1f).fillMaxWidth())
-                Text(
-                    listOfNotNull(
-                            "Read-only",
-                            if (a.cols > 0 && a.rows > 0) "${a.cols} × ${a.rows}" else null,
-                            "pinch to zoom",
-                        )
-                        .joinToString(" · "),
-                    Modifier.fillMaxWidth()
-                        .topRule(Ink.terminalFg.copy(alpha = 0.1f))
-                        .padding(horizontal = Ink.space.pad, vertical = Ink.space.s),
-                    style = Ink.type.caption,
-                    color = Ink.terminalFg.copy(alpha = 0.75f),
-                )
-            }
+        }
 
         // Summary shows its own pending block, and no composer. An open question's sheet still
         // shows over it.
@@ -253,13 +269,6 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
             return
         }
 
-        // A draft that starts with "/" lists the agent's skills that match, like Claude Code.
-        val claude = appName(a.app) == "Claude Code"
-        val query = draft.takeIf { claude && it.startsWith("/") && ' ' !in it }?.drop(1)
-        if (query != null) {
-            LaunchedEffect(Unit) { vm.loadSkills() }
-            SkillList(skills, query, onPick = { draft = "/$it " }, onClose = { draft = "" })
-        }
         Composer(
             value = draft,
             onValueChange = { draft = it },
@@ -879,8 +888,11 @@ fun SkillList(skills: List<String>?, query: String, onPick: (String) -> Unit, on
             InkKey(R.drawable.ic_ink_close, "Close skills", onClose, tint = c.muted)
         }
         InkDivider()
+        // At most a third of the screen, and less when the keyboard leaves less room: the list
+        // scrolls inside what the heading leaves.
         Column(
-            Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp / 3).dp)
+            Modifier.weight(1f, fill = false)
+                .heightIn(max = (LocalConfiguration.current.screenHeightDp / 3).dp)
                 .verticalScroll(rememberScrollState())
         ) {
             if (shown.isEmpty())
