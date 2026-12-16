@@ -61,7 +61,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -69,6 +68,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -1141,19 +1141,30 @@ fun InkSwitch(checked: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** The working icon, turning. It stands still when animations are off. */
+/**
+ * The working icon, turning. The angle is read only when the icon draws, so a turn redraws the icon
+ * and recomposes nothing. It stands still, with no animation at all, when animations are off.
+ */
 @Composable
 fun Spinner(modifier: Modifier = Modifier, size: Dp = 16.dp, tint: Color = Ink.colors.blue) {
-    val still = animationsOff()
-    val turn = rememberInfiniteTransition(label = "spinner")
-    val angle by
-        turn.animateFloat(
-            0f,
-            if (still) 0f else 360f,
-            infiniteRepeatable(tween(900, easing = LinearEasing)),
-            label = "spinner angle",
-        )
-    InkIcon(R.drawable.ic_ink_working, modifier.rotate(angle), tint = tint, size = size)
+    if (animationsOff()) {
+        InkIcon(R.drawable.ic_ink_working, modifier, tint = tint, size = size)
+        return
+    }
+    val angle =
+        rememberInfiniteTransition(label = "spinner")
+            .animateFloat(
+                0f,
+                360f,
+                infiniteRepeatable(tween(900, easing = LinearEasing)),
+                label = "spinner angle",
+            )
+    InkIcon(
+        R.drawable.ic_ink_working,
+        modifier.graphicsLayer { rotationZ = angle.value },
+        tint = tint,
+        size = size,
+    )
 }
 
 /** A 1 dp rule under the element, solid or dashed. */
