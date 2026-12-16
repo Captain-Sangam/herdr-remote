@@ -101,4 +101,29 @@ class SummaryTest {
         assertNull(s.original)
         assertNull(s.pending)
     }
+
+    @Test
+    fun theOutcomeIsTheReplyOfTheCurrentTurn() {
+        val next = TranscriptItem("user", "text", "Now add a test.")
+        val working = agent.copy(state = "working")
+        // A new message, no reply yet: no outcome, and the latest exchange waits for its reply.
+        val s = summarize(working, null, listOf(ask, reply, next, call), complete = true)
+        assertNull(s.outcome)
+        assertEquals(Exchange("", next.text, null), s.latest)
+        // The reply of the current turn is the agent's last text after the message.
+        val done = summarize(agent, null, listOf(ask, reply, next, checked, call, reply), true)
+        assertEquals(reply.text, done.outcome)
+        assertEquals(Exchange("", next.text, reply.text), done.latest)
+        // A message from another sender also starts a turn.
+        assertNull(summarize(agent, null, listOf(ask, reply, review), true).outcome)
+    }
+
+    @Test
+    fun aSystemItemIsNoReply() {
+        val tooLarge = TranscriptItem("system", "text", "[record too large]")
+        val s = summarize(agent, null, listOf(ask, reply, tooLarge), complete = true)
+        assertEquals(reply.text, s.outcome)
+        assertEquals(Exchange("", ask.text, reply.text), s.latest)
+        assertNull(summarize(agent, null, listOf(ask, tooLarge), true).outcome)
+    }
 }

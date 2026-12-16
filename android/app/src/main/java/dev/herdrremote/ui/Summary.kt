@@ -48,15 +48,18 @@ data class Summary(
     val original: String?,
 )
 
-private fun reply(it: TranscriptItem) =
-    it.kind == "text" && it.role != "user" && it.role != "terminal"
+/** The agent's text. A `system` item (a record too large to show) is not a reply. */
+private fun reply(it: TranscriptItem) = it.kind == "text" && it.role == "assistant"
 
 private fun user(it: TranscriptItem) = it.kind == "text" && it.role == "user"
 
 /**
  * Summary from data the app already holds: the agent, its prompt and the loaded transcript [items].
- * The original request is the first message from you (an empty `from`), and only when [complete]:
- * every page is loaded, so nothing older exists.
+ * - The last message to the agent (from you or from another sender) starts the current turn. The
+ *   outcome and the latest reply are the agent's last text after it. With no message, the outcome
+ *   is the agent's last text. A turn with no reply yet has no outcome.
+ * - The original request is the first message from you (an empty `from`), and only when [complete]:
+ *   every page is loaded, so nothing older exists.
  */
 fun summarize(a: Agent, p: PromptView?, items: List<TranscriptItem>, complete: Boolean): Summary {
     val pending =
@@ -71,14 +74,14 @@ fun summarize(a: Agent, p: PromptView?, items: List<TranscriptItem>, complete: B
             )
         }
     val u = items.indexOfLast(::user)
-    val latest =
-        items.getOrNull(u)?.let { m ->
-            Exchange(m.from, m.text, items.drop(u + 1).firstOrNull(::reply)?.text)
-        }
-    val calls = items.drop(u + 1).filter { it.kind == "tool_call" }
+    // With no message (u is -1), the turn is the whole transcript.
+    val turn = items.drop(u + 1)
+    val answer = turn.lastOrNull(::reply)?.text
+    val latest = items.getOrNull(u)?.let { m -> Exchange(m.from, m.text, answer) }
+    val calls = turn.filter { it.kind == "tool_call" }
     return Summary(
         title = a.title.ifEmpty { a.label },
-        outcome = items.lastOrNull(::reply)?.text,
+        outcome = answer,
         pending = pending,
         latest = latest,
         activity = calls.lastOrNull()?.let { Activity(calls.size, it.text.lineSequence().first()) },
