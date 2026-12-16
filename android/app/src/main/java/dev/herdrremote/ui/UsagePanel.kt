@@ -159,7 +159,7 @@ private fun UsageStatus.signal(): Color =
         UsageStatus.Reset -> Pane.colors.warn
         UsageStatus.Reached -> Pane.colors.danger
         UsageStatus.Missing -> Pane.colors.muted
-        UsageStatus.Normal -> Pane.colors.accent
+        UsageStatus.Normal -> Pane.colors.text
     }
 
 @Composable
@@ -177,7 +177,7 @@ internal fun UsageKey(usage: SpacesUsage) {
         horizontalArrangement = Arrangement.spacedBy(Pane.space.xs, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_usage), null, Modifier.size(18.dp), status.signal())
+        Icon(painterResource(R.drawable.ic_ink_gauge), null, Modifier.size(22.dp), status.signal())
         if (status.mark.isNotEmpty())
             Text(
                 status.mark,

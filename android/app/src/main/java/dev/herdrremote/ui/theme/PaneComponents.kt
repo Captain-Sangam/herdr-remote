@@ -76,7 +76,6 @@ private val TAG =
         "blocked" to "BLOCKED",
         "error" to "ERROR",
     )
-private val GLYPH = mapOf("blocked" to '!', "error" to 'x', "done" to '+', "working" to '>')
 
 /** A 1 dp rule under the element, solid or dashed. */
 fun Modifier.bottomRule(color: Color, dashed: Boolean = false) = rule(color, bottom = true, dashed)
@@ -104,17 +103,6 @@ fun StatusTag(state: String, modifier: Modifier = Modifier) {
         style = Pane.type.caption.copy(fontWeight = FontWeight.Bold),
         color = Pane.colors.bg,
         maxLines = 1,
-    )
-}
-
-/** The row lead: [!] blocked, [x] error, [+] done, [>] working, [ ] idle. Never colour alone. */
-@Composable
-fun StatusGlyph(state: String, modifier: Modifier = Modifier) {
-    Text(
-        "[${GLYPH[state] ?: ' '}]",
-        modifier.alpha(statusAlpha(state)).clearAndSetSemantics { contentDescription = state },
-        style = Pane.type.body.copy(fontWeight = FontWeight.Bold),
-        color = Pane.colors.status(state),
     )
 }
 
@@ -165,21 +153,6 @@ fun spinnerFrame(): Char {
 
 private const val SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 
-/** One bar for each agent of a space, in the colour of its state. */
-@Composable
-fun StatusMeter(states: List<String>, modifier: Modifier = Modifier) {
-    Row(
-        modifier.clearAndSetSemantics { contentDescription = states.joinToString() },
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        states.forEach {
-            Box(
-                Modifier.size(7.dp, 14.dp).alpha(statusAlpha(it)).background(Pane.colors.status(it))
-            )
-        }
-    }
-}
-
 /**
  * The pane: a 1 dp box with its title in the top border, like a tmux pane. Pane titles are
  * lowercase ("4 spaces", "needs you (2)", "permission"). [color] draws the border and the title:
@@ -215,55 +188,6 @@ fun PaneBox(
                     ),
                 color = if (alert) color else Pane.colors.muted,
             )
-    }
-}
-
-/**
- * A list row: status glyph, name, a meta line, an optional detail line and a trailing slot (the
- * status tag by default). A blocked row has a faint red background.
- */
-@Composable
-fun StatusRow(
-    state: String,
-    title: String,
-    meta: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    detail: String? = null,
-    trailing: @Composable RowScope.() -> Unit = { StatusTag(state) },
-) {
-    val c = Pane.colors
-    Row(
-        modifier
-            .fillMaxWidth()
-            .then(
-                if (state == "blocked") Modifier.background(c.blocked.copy(alpha = 0.12f))
-                else Modifier
-            )
-            .clickable(onClick = onClick)
-            .heightIn(min = Pane.space.touch)
-            .padding(horizontal = Pane.space.m, vertical = Pane.space.xs),
-        horizontalArrangement = Arrangement.spacedBy(Pane.space.m),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StatusGlyph(state)
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = Pane.type.title.copy(fontSize = Pane.type.body.fontSize),
-                maxLines = 1,
-            )
-            Text(meta, style = Pane.type.caption, color = c.muted, maxLines = 1)
-            if (detail != null)
-                Text(
-                    detail,
-                    style = Pane.type.caption,
-                    color = if (state == "blocked") c.blocked else c.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-        }
-        trailing()
     }
 }
 
@@ -616,22 +540,6 @@ fun PaneNote(text: String, kind: NoteKind, modifier: Modifier = Modifier) {
         )
         Text(text, style = Pane.type.label, color = c.text)
     }
-}
-
-/**
- * A full-width warning strip under the header ("Not connected to the Mac: last update 48 s ago").
- */
-@Composable
-fun PaneBanner(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier
-            .fillMaxWidth()
-            .background(Pane.colors.banner)
-            .padding(horizontal = Pane.space.l, vertical = 6.dp),
-        style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-        color = Pane.colors.danger,
-    )
 }
 
 /** An on/off switch drawn as "[ on ]" and "[ off ]". */

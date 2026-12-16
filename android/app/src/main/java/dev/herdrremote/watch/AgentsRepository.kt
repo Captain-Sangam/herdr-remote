@@ -8,7 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import okhttp3.Response
 
@@ -37,6 +38,8 @@ class AgentsRepository(private val app: HerdrRemoteApp) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
     private var call: Call? = null
+    /** Retry's signal to the loop: it ends the loop's wait. */
+    private val wake = Channel<Unit>(Channel.CONFLATED)
 
     @Synchronized
     fun start() {
@@ -50,6 +53,14 @@ class AgentsRepository(private val app: HerdrRemoteApp) {
         job = null
         call?.cancel()
         _state.value = AgentsState()
+    }
+
+    /**
+     * Cuts the reconnect wait short: the loop tries again at once, with the back-off reset. It
+     * starts no second loop and clears nothing.
+     */
+    fun retry() {
+        wake.trySend(Unit)
     }
 
     /** The stream call of the loop [me], or null when stop() came first. */
@@ -84,8 +95,9 @@ class AgentsRepository(private val app: HerdrRemoteApp) {
                 _state.update { it.copy(connected = false) }
                 if (served) break
             }
-            delay(backoff)
-            backoff = minOf(backoff * 2, 30_000L)
+            backoff =
+                if (withTimeoutOrNull(backoff) { wake.receive() } != null) 1000L
+                else minOf(backoff * 2, 30_000L)
         }
     }
 

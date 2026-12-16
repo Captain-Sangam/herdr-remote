@@ -139,7 +139,7 @@ fun AgentScreen(app: HerdrRemoteApp, address: String, onBack: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-        StaleBanner(state)
+        StaleBanner(app, state, compact = true)
         if (a == null) {
             Text(
                 "This agent is gone.",

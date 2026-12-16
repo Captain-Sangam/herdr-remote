@@ -43,6 +43,11 @@ class Store(context: Context) {
         get() = p.getLong("clock_offset", 0)
         set(v) = p.edit().putLong("clock_offset", v).apply()
 
+    /** The addresses of the agents the user starred. forget() clears them. */
+    var favorites: Set<String>
+        get() = p.getStringSet("favorites", null).orEmpty().toSet()
+        set(v) = p.edit().putStringSet("favorites", v).apply()
+
     val paired: Boolean
         get() = pin != null && deviceId != null
 

@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.herdrremote.HerdrRemoteApp
 import dev.herdrremote.R
 import dev.herdrremote.net.Space
+import dev.herdrremote.ui.theme.InkKey
 import dev.herdrremote.ui.theme.KeyButton
 import dev.herdrremote.ui.theme.KeyKind
 import dev.herdrremote.ui.theme.NoteKind
@@ -140,15 +142,45 @@ fun HerdrRemoteUi(app: HerdrRemoteApp, initialAddress: String? = null) {
                     ) {
                         Box(Modifier.weight(1f)) {
                             when (val s = screen) {
-                                Screen.Home ->
-                                    SpacesScreen(
+                                Screen.Home -> {
+                                    var launching by remember { mutableStateOf(false) }
+                                    if (launching)
+                                        LaunchSheet(
+                                            app,
+                                            space = null,
+                                            onDismiss = { launching = false },
+                                        )
+                                    HomeScreen(
                                         app,
-                                        usage = checkNotNull(usage),
                                         onSpace = { screen = Screen.SpaceDetail(it) },
                                         onAgent = onAgent,
+                                    ) {
+                                        UsageKey(checkNotNull(usage))
+                                        InkKey(
+                                            R.drawable.ic_ink_add,
+                                            "New space",
+                                            { launching = true },
+                                            tint = Pane.colors.accent,
+                                        )
+                                    }
+                                }
+                                is Screen.SpaceDetail -> {
+                                    var launching by remember { mutableStateOf<Space?>(null) }
+                                    var reload by remember { mutableIntStateOf(0) }
+                                    launching?.let {
+                                        LaunchSheet(app, it, onDismiss = { launching = null }) {
+                                            reload++
+                                        }
+                                    }
+                                    SpaceScreen(
+                                        app,
+                                        s.space,
+                                        onAgent = onAgent,
+                                        onBack = home,
+                                        onNewTab = { launching = it },
+                                        reload = reload,
                                     )
-                                is Screen.SpaceDetail ->
-                                    SpaceScreen(app, s.space, onAgent = onAgent, onBack = home)
+                                }
                                 Screen.AllAgents -> AllAgentsScreen(app, onAgent = onAgent)
                                 is Screen.AgentDetail -> AgentScreen(app, s.address, onBack = home)
                                 Screen.Settings ->
