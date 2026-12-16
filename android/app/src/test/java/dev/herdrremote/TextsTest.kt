@@ -15,6 +15,8 @@ import dev.herdrremote.ui.endpointKind
 import dev.herdrremote.ui.fold
 import dev.herdrremote.ui.markdown
 import dev.herdrremote.ui.mergeTail
+import dev.herdrremote.ui.questionParts
+import dev.herdrremote.ui.theme.JetBrainsMono
 import dev.herdrremote.ui.theme.NoteKind
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -84,9 +86,9 @@ class TextsTest {
         assertEquals(
             listOf(
                 "Head" to SpanStyle(fontWeight = FontWeight.Bold),
-                "git status" to SpanStyle(color = Color.Red),
+                "git status" to SpanStyle(color = Color.Red, fontFamily = JetBrainsMono),
                 "then" to SpanStyle(fontWeight = FontWeight.Bold),
-                "`x`" to SpanStyle(color = Color.Red),
+                "`x`" to SpanStyle(color = Color.Red, fontFamily = JetBrainsMono),
             ),
             styles,
         )
@@ -165,6 +167,11 @@ class TextsTest {
     @Test
     fun aNoteLooksLikeItsOutcome() {
         assertEquals(NoteKind.Ok, Texts.kind(Texts.result("applied")))
+        for (d in listOf("approve", "deny")) assertEquals(
+            d,
+            NoteKind.Ok,
+            Texts.kind(Texts.result("applied", d)),
+        )
         assertEquals(NoteKind.Ok, Texts.kind(Texts.result("sent")))
         for (r in listOf("sent_unconfirmed", "uncertain", "outcome_unknown")) assertEquals(
             r,
@@ -208,5 +215,40 @@ class TextsTest {
         assertEquals("drawn", req.promptHash)
         assertEquals("2", req.key)
         assertEquals("Teal", decisionRequest(drawn, "id", "text", text = "Teal").text)
+    }
+
+    @Test
+    fun aQuestionsLastParagraphIsItsHeading() {
+        // The Mac's tab line is small; only the question is the heading.
+        assertEquals(
+            "Ask  Colour ✔   Sizes   Submit" to "Which sizes?",
+            questionParts("  Ask  Colour ✔   Sizes   Submit\n\n  Which sizes?\n"),
+        )
+        // The answers so far, before the last question, stay small too.
+        assertEquals(
+            "Tabs\n\nColour → Green\nSizes → Small" to "Ready to submit your answers?",
+            questionParts(
+                "Tabs\n \nColour → Green\n  Sizes → Small\n\nReady to submit your answers?"
+            ),
+        )
+        // One paragraph: all of it is the heading.
+        assertEquals(
+            "" to "Which colour?\n(Red · Green)",
+            questionParts("  Which colour?\n  (Red · Green)"),
+        )
+    }
+
+    @Test
+    fun theNoteNamesTheDecision() {
+        assertEquals("Approved. The agent continues.", Texts.result("applied", "approve"))
+        assertEquals("Denied.", Texts.result("applied", "deny"))
+        assertEquals("Approved. The agent continues.", Texts.decisionNote("applied", "approve"))
+        // An answer that landed shows as the question's next screen: no note.
+        assertEquals(null, Texts.decisionNote("applied", "answer"))
+        assertEquals(null, Texts.decisionNote("applied", "text"))
+        // An answer that did not land still says why.
+        assertEquals(Texts.result("uncertain"), Texts.decisionNote("uncertain", "answer"))
+        // Another result keeps its words.
+        assertEquals(Texts.result("uncertain"), Texts.result("uncertain", "deny"))
     }
 }

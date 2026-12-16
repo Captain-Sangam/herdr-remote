@@ -1,18 +1,23 @@
 package dev.herdrremote
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import dev.herdrremote.ui.AppModel
 import dev.herdrremote.ui.HerdrRemoteUi
 import dev.herdrremote.ui.LockedScreen
 import dev.herdrremote.watch.WatchService
@@ -24,6 +29,7 @@ class MainActivity : FragmentActivity() {
 
     private var locked by mutableStateOf(Gate.locked)
     private var gateNote by mutableStateOf<String?>(null)
+    private val model: AppModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,14 +42,24 @@ class MainActivity : FragmentActivity() {
                 WindowManager.LayoutParams.FLAG_SECURE,
                 WindowManager.LayoutParams.FLAG_SECURE,
             )
+        // A notification's agent, once: a recreation (savedInstanceState) does not open it again.
+        if (savedInstanceState == null) model.pending = intent.getStringExtra(EXTRA_ADDRESS)
         setContent {
+            // The screens' saved state sits above the lock: a relock or a recreation keeps the
+            // drafts, scrolls and folds. While locked, no screen is composed, only the lock
+            // (SR-11).
+            // A new pairing generation starts an empty holder.
+            val holder = key(model.gen) { rememberSaveableStateHolder() }
             if (locked) LockedScreen(note = gateNote, onUnlock = { authenticate() })
-            else
-                HerdrRemoteUi(
-                    app = application as HerdrRemoteApp,
-                    initialAddress = intent.getStringExtra(EXTRA_ADDRESS),
-                )
+            else HerdrRemoteUi(app = application as HerdrRemoteApp, holder = holder)
         }
+    }
+
+    /** A notification tapped while the app runs (singleTask): its agent opens after the unlock. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(EXTRA_ADDRESS)?.let { model.pending = it }
     }
 
     /**

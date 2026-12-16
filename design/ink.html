@@ -1,0 +1,4071 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#eef2f7" />
+    <link rel="icon" href="data:," />
+    <title>Herdr Remote · 19 Ink</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --canvas: #eef2f7;
+        --ink: #182029;
+        --scale: 1;
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+        --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+        --focus: #2569da;
+        font:
+          100%/1.45 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          Arial,
+          sans-serif;
+        color: var(--ink);
+        background: var(--canvas);
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+        overscroll-behavior: none;
+        scrollbar-color: #929daa var(--canvas);
+      }
+      :root.dark {
+        color-scheme: dark;
+        --canvas: #090c12;
+        --ink: #f1f3f6;
+        --focus: #96beff;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      pre {
+        margin: 0;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        min-width: 0;
+      }
+      button,
+      select {
+        cursor: pointer;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      button {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: center;
+      }
+      button:active {
+        opacity: 0.73;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: -2px;
+      }
+      ::selection {
+        background: var(--active);
+        color: var(--on-active);
+      }
+      svg {
+        display: block;
+        flex: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #preview {
+        display: grid;
+        grid-template-columns: repeat(var(--cols), var(--width));
+        gap: 20px;
+        place-content: center;
+        min-height: 100dvh;
+        padding: max(12px, env(safe-area-inset-top))
+          max(10px, env(safe-area-inset-right))
+          max(12px, env(safe-area-inset-bottom))
+          max(10px, env(safe-area-inset-left));
+      }
+      .preview {
+        min-width: 0;
+      }
+      /* 19 Ink */
+      .device {
+        --base: #fff;
+        --surface: #fff;
+        --well: #f3f4f6;
+        --fg: #08090b;
+        --muted: #5b606a;
+        --line: #dfe2e7;
+        --accent: #090a0c;
+        --on: #fff;
+        --tint: #e9edf3;
+        --blue: #064fcb;
+        --pale: #e5efff;
+        --pad: 16px;
+        --radius: 15px;
+        --row: 73px;
+        --focus: var(--accent);
+        background: var(--base);
+        color: var(--fg);
+        height: 800px;
+        font-size: 0.9375rem;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+        border-radius: 35px;
+        box-shadow:
+          0 0 0 1px #17283b26,
+          0 5px 15px -5px #19314821,
+          0 17px 28px -18px #19314826;
+        isolation: isolate;
+        letter-spacing: -0.012em;
+        scrollbar-color: var(--muted) transparent;
+      }
+      .dark .device {
+        color-scheme: dark;
+        --base: #000;
+        --surface: #121315;
+        --well: #1d1f23;
+        --fg: #fff;
+        --muted: #b0b5c0;
+        --line: #2e3137;
+        --accent: #fff;
+        --on: #000;
+        --tint: #292c33;
+        --blue: #78b2ff;
+        --pale: #102d57;
+        box-shadow:
+          0 0 0 1px #414650,
+          0 10px 20px -10px #0005;
+      }
+      .device ::selection {
+        color: var(--on);
+        background: var(--accent);
+      }
+      .device button,
+      .device input {
+        letter-spacing: inherit;
+      }
+      .device button {
+        min-height: 48px;
+        line-height: 1.35;
+      }
+      .device .key {
+        flex: none;
+        height: 48px;
+        width: 48px;
+        border-radius: 50%;
+      }
+      .status,
+      .signals,
+      .head,
+      .title,
+      .online,
+      .line,
+      .section,
+      .bottom,
+      .segment,
+      .state,
+      .summary,
+      .actions,
+      .composer,
+      .fold,
+      .label,
+      .space-heading,
+      .row-title {
+        display: flex;
+        align-items: center;
+      }
+      .status {
+        flex: none;
+        justify-content: space-between;
+        padding: 10px 24px 4px;
+        height: 36px;
+        font-weight: 620;
+        letter-spacing: 0;
+        font-size: 0.86rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .signals {
+        gap: 5px;
+      }
+      .gesture {
+        height: 22px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .gesture:after {
+        content: "";
+        width: 108px;
+        border-radius: 3px;
+        height: 4px;
+        background: currentColor;
+        opacity: 0.85;
+      }
+      .head {
+        gap: 5px;
+        padding: 12px var(--pad) 16px;
+        min-height: 80px;
+        flex: none;
+      }
+      .head > .key:last-child {
+        margin-right: -10px;
+      }
+      .head > .key:first-child {
+        margin-left: -14px;
+      }
+      .head .key {
+        color: inherit;
+      }
+      .title {
+        flex: 1;
+        min-width: 0;
+        align-items: start;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .title h2 {
+        line-height: 1.2;
+        font-size: 1.8rem;
+        font-weight: 660;
+        letter-spacing: -0.035em;
+        overflow-wrap: anywhere;
+      }
+      .head.detail {
+        padding-block: 6px 11px;
+        min-height: 70px;
+      }
+      .detail h2 {
+        font-size: 1.18rem;
+        letter-spacing: -0.02em;
+      }
+      .online,
+      .subtitle {
+        font-size: 0.84rem;
+        color: var(--muted);
+        gap: 7px;
+        line-height: 1.35;
+        font-weight: 450;
+      }
+      .online:before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--blue);
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 0.84rem;
+        line-height: 1.4;
+      }
+      .scroller {
+        overflow: auto;
+        flex: 1;
+        min-height: 0;
+        scrollbar-width: thin;
+        scroll-padding-block: 8px;
+        padding: 0 var(--pad) 18px;
+      }
+      .section {
+        gap: 8px;
+        margin: 19px 0 4px;
+        min-height: 32px;
+        font-weight: 630;
+        font-size: 1.02rem;
+        letter-spacing: -0.017em;
+      }
+      .section:first-child {
+        margin-top: 7px;
+      }
+      .count {
+        font-size: 0.82rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .line {
+        gap: 13px;
+        position: relative;
+        min-height: var(--row);
+        width: 100%;
+        padding-block: 10px;
+        text-align: left;
+      }
+      .device .line {
+        min-height: var(--row);
+        justify-content: flex-start;
+        gap: 13px;
+      }
+      .line + .line:before,
+      .outline + .outline:before {
+        content: "";
+        height: 1px;
+        position: absolute;
+        inset: 0 0 auto var(--inset, 0);
+        background: var(--line);
+      }
+      .line .chev {
+        color: var(--muted);
+        opacity: 0.75;
+        margin-left: auto;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .name {
+        display: block;
+        font-weight: 580;
+        font-size: 1rem;
+        line-height: 1.34;
+        letter-spacing: -0.015em;
+      }
+      .name + .meta,
+      .grow > .meta {
+        display: block;
+        margin-top: 3px;
+      }
+      .slot {
+        height: 40px;
+        width: 40px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: var(--accent);
+      }
+      .request .slot {
+        color: var(--blue);
+        background: var(--pale);
+        border-radius: 12px;
+      }
+      .blocked,
+      .notice {
+        color: var(--blue);
+      }
+      .error,
+      .working {
+        color: var(--fg);
+      }
+      .working svg,
+      .done svg {
+        color: var(--blue);
+      }
+      .done {
+        color: var(--muted);
+      }
+      .device :is(.blocked, .notice) {
+        font-weight: 600;
+      }
+      .device .error {
+        font-weight: 650;
+      }
+      .positive {
+        color: var(--blue);
+      }
+      .idle {
+        color: var(--muted);
+      }
+      .state {
+        flex: none;
+        font-size: 0.805rem;
+        font-weight: 520;
+        gap: 6px;
+      }
+      .bottom,
+      .bottom + .gesture {
+        background: var(--base);
+      }
+      .bottom {
+        border-top: 1px solid var(--line);
+        padding: 6px 5px 2px;
+        flex: none;
+      }
+      .bottom button {
+        flex: 1;
+        color: var(--muted);
+        font-size: 0.765rem;
+        font-weight: 500;
+        flex-direction: column;
+        gap: 3px;
+        padding: 3px 0;
+      }
+      .bottom button[aria-current] {
+        color: var(--accent);
+        font-weight: 630;
+      }
+      .bottom i {
+        display: grid;
+        place-items: center;
+        height: 31px;
+        width: 57px;
+        border-radius: 20px;
+      }
+      .empty {
+        padding: 34px 0;
+        text-align: center;
+        color: var(--muted);
+      }
+      .empty svg {
+        margin: 0 auto 12px;
+        color: var(--blue);
+      }
+      .group {
+        --inset: 53px;
+      }
+      .agents .line {
+        --row: 78px;
+        --inset: 0;
+      }
+      .agents .state {
+        font-size: 0.79rem;
+      }
+      .device .agent-sub {
+        display: block;
+        line-height: 1.4;
+        font-weight: 400;
+        font-size: 0.86rem;
+        margin-top: 4px;
+        color: var(--muted);
+      }
+      .device .standard .section:has(+ .requests) .count {
+        background: var(--pale);
+        color: var(--blue);
+        border-radius: 7px;
+        padding: 1px 7px;
+        font-weight: 630;
+      }
+      .standard .space .slot {
+        color: var(--accent);
+      }
+      .standard .space .slot svg {
+        fill: var(--tint);
+      }
+      .standard .line {
+        --row: 76px;
+      }
+
+      .device .group {
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding-inline: 16px;
+        --inset: 0;
+      }
+      .device .agents {
+        margin-top: 6px;
+      }
+
+      .device .head {
+        padding-inline: 21px;
+      }
+      .device .title h2 {
+        font-size: 2rem;
+      }
+      .search {
+        background: var(--surface);
+        display: flex;
+        align-items: center;
+        padding-inline: 14px;
+        gap: 10px;
+        min-height: 48px;
+        color: var(--muted);
+        border-radius: var(--radius);
+        margin: 2px 0 14px;
+      }
+      .search input {
+        flex: 1;
+        width: 100%;
+        font-size: 1rem;
+        min-height: 48px;
+        color: var(--fg);
+      }
+      .search input::placeholder {
+        color: var(--muted);
+      }
+      .tree {
+        margin-bottom: 6px;
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 0 15px;
+      }
+      .space-tools {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .space-tools .key {
+        color: var(--muted);
+      }
+      .tree .space-heading {
+        justify-content: start;
+        gap: 12px;
+        text-align: left;
+        min-height: 66px;
+        width: 100%;
+      }
+      .tree .space-heading > svg:first-child {
+        color: #2189ec;
+        fill: currentColor;
+      }
+      .dark .tree .space-heading > svg:first-child {
+        color: var(--blue);
+      }
+      .search {
+        border: 1px solid var(--line);
+      }
+      .tree .line {
+        --row: 49px;
+        padding: 4px 0 4px 5px;
+        --inset: 34px;
+      }
+      .tree .line .name {
+        font-weight: 480;
+        font-size: 0.94rem;
+      }
+      .tree .children {
+        padding-bottom: 6px;
+        border-top: 1px solid var(--line);
+      }
+      .tree .state {
+        font-size: 0.805rem;
+      }
+      .tree .state svg {
+        width: 14px;
+        height: 14px;
+      }
+      .tree .line > svg:first-child {
+        color: var(--muted);
+      }
+
+      .device .link {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 48px;
+        margin-top: 11px;
+        font-size: 0.94rem;
+        font-weight: 610;
+      }
+      .link svg {
+        color: var(--accent);
+      }
+      .ink .standard .section:has(+ .requests),
+      .ink .fold:has(.blocked),
+      .ink .bottom button[aria-current],
+      .ink .usage b,
+      .ink .device .tree .space-heading > svg:first-child {
+        color: var(--blue);
+      }
+      /* White cards on a white canvas need a boundary without changing row sizes. */
+      .light.ink .device :is(.group, .tree, .usage, .decision, .log .user) {
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+
+      .device .fold {
+        gap: 8px;
+        width: 100%;
+        margin-top: 7px;
+        justify-content: flex-start;
+        min-height: 48px;
+        border-bottom: 1px solid var(--line);
+        font-weight: 600;
+        font-size: 0.92rem;
+      }
+      .device .fold:first-child {
+        margin-top: 0;
+      }
+      .fold .count {
+        margin-left: auto;
+      }
+      .fold > svg:last-child {
+        color: var(--muted);
+      }
+      .segment {
+        border-bottom: 1px solid var(--line);
+        gap: 14px;
+        padding-inline: var(--pad);
+        flex: none;
+      }
+      .segment button {
+        flex: 1;
+        font-weight: 540;
+        color: var(--muted);
+        position: relative;
+        isolation: isolate;
+        font-size: 0.92rem;
+      }
+      .segment button[aria-pressed="true"] {
+        color: var(--accent);
+      }
+      .tab-mark {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: currentColor;
+        pointer-events: none;
+        z-index: -1;
+      }
+      @media (max-width: 369px) {
+        .segment {
+          gap: 4px;
+        }
+        .device .segment button {
+          font-size: 0.83rem;
+        }
+      }
+      .device .segment {
+        margin: 4px var(--pad) 6px;
+        border: 0;
+        border-radius: var(--radius);
+        gap: 3px;
+        padding: 4px;
+        background: var(--well);
+      }
+      .device .segment button {
+        border-radius: calc(var(--radius) - 3px);
+        border: 0;
+      }
+      .device .segment .tab-mark {
+        height: 100%;
+        border-radius: inherit;
+        background: var(--surface);
+        box-shadow: 0 1px 3px #17283b15;
+      }
+      .recap {
+        overflow-wrap: anywhere;
+        line-height: 1.48;
+      }
+      .recap-intro {
+        padding: 22px 0 4px;
+      }
+      .recap-intro h3 {
+        font-size: 1.24rem;
+        line-height: 1.3;
+        letter-spacing: -0.025em;
+        margin-bottom: 8px;
+      }
+      .recap .section {
+        margin-top: 18px;
+      }
+      .recap-rows {
+        --inset: 32px;
+      }
+      .recap-row {
+        display: flex;
+        width: 100%;
+        gap: 12px;
+        align-items: flex-start;
+        text-align: left;
+        padding-block: 13px;
+        position: relative;
+        line-height: 1.4;
+      }
+      .recap-row + .recap-row::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto var(--inset);
+        height: 1px;
+        background: var(--line);
+      }
+      .recap-row svg {
+        margin-top: 2px;
+        color: var(--blue);
+      }
+      .recap-row svg:last-child {
+        align-self: center;
+        color: var(--muted);
+      }
+      .recap-row strong {
+        display: block;
+        font-weight: 600;
+      }
+      .recap-row p,
+      .recap-row strong + span {
+        display: block;
+        color: var(--muted);
+        font-size: 0.87rem;
+        margin-top: 3px;
+        white-space: pre-wrap;
+      }
+      .recap pre {
+        margin: 0 0 10px;
+      }
+      .recap-prompt {
+        white-space: pre-wrap;
+        color: var(--muted);
+      }
+      .recap-pending {
+        margin-top: 16px;
+        background: var(--well);
+        padding: 16px;
+        border-radius: var(--radius);
+      }
+      .recap-pending p {
+        margin-top: 5px;
+      }
+      .log {
+        font-size: 0.95rem;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+      .turn {
+        margin-top: 17px;
+      }
+      .turn strong {
+        font-size: 0.85rem;
+        color: var(--muted);
+        font-weight: 600;
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        margin-bottom: 5px;
+      }
+      .turn.user {
+        margin-left: 25px;
+        padding: 12px 16px;
+        background: var(--well);
+        border-radius: var(--radius);
+      }
+      .device .user {
+        background: var(--tint);
+      }
+      .steps {
+        color: var(--muted);
+        font-size: 0.865rem;
+        display: flex;
+      }
+      pre,
+      .terminal {
+        font:
+          0.82rem/1.6 Menlo,
+          ui-monospace,
+          "SFMono-Regular",
+          Consolas,
+          monospace;
+        font-variant-ligatures: none;
+        letter-spacing: 0;
+        overflow: auto;
+        padding: 12px;
+        background: var(--well);
+        border-radius: 8px;
+        max-height: 205px;
+        scrollbar-width: thin;
+      }
+      .decision {
+        padding: 14px 16px 16px;
+        border-radius: var(--radius);
+        background: var(--surface);
+        margin-top: 15px;
+      }
+      .decision .row-title {
+        margin: -7px -10px -7px 0;
+        font-size: 1rem;
+        gap: 8px;
+        font-weight: 630;
+      }
+      .decision .row-title > svg {
+        color: var(--blue);
+      }
+      .row-title .key {
+        margin-left: auto;
+        color: var(--muted);
+      }
+      .decision p {
+        font-size: 0.91rem;
+        margin: 7px 0 12px;
+      }
+      .decision .meta {
+        display: block;
+        font-size: 0.8rem;
+        overflow-wrap: anywhere;
+      }
+      .decision pre {
+        margin-top: 9px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .actions {
+        gap: 11px;
+        margin-top: 16px;
+      }
+      .actions button,
+      .cta {
+        flex: 1;
+        font-size: 0.93rem;
+        font-weight: 600;
+        border-radius: var(--radius);
+        min-height: 48px;
+      }
+      .primary {
+        background: var(--accent);
+        color: var(--on);
+      }
+      .secondary {
+        border: 1px solid var(--line);
+        color: var(--fg);
+      }
+      .terminal {
+        background: #080e18;
+        color: #e0e6ed;
+        max-height: none;
+        border-radius: 0;
+        padding: 12px 14px;
+        line-height: 1.5;
+        flex: 1;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .terminal > b {
+        color: #86baff;
+      }
+      /* Tables own their horizontal scroll, leaving the conversation vertical. */
+      .log:has(.table-wrap) {
+        padding-bottom: 8px;
+      }
+      .log:has(.table-wrap) .turn {
+        margin-top: 9px;
+      }
+      .log:has(.table-wrap) .turn strong {
+        margin-bottom: 3px;
+      }
+      .table-wrap {
+        max-width: 100%;
+        margin-block: 10px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        border-radius: min(var(--radius), 12px);
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--fg);
+      }
+      .table-wrap:last-child {
+        margin-bottom: 0;
+      }
+      .table-wrap:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: -2px;
+      }
+      .table-wrap table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.86rem;
+        line-height: 1.4;
+        text-align: left;
+        white-space: normal;
+        font-variant-numeric: tabular-nums;
+      }
+      .table-wrap :is(th, td) {
+        min-width: 6.25em;
+        max-width: 22em;
+        padding: 8px 11px;
+        vertical-align: top;
+        overflow-wrap: anywhere;
+      }
+      .table-wrap th {
+        background: var(--well);
+        font-weight: 640;
+      }
+      .table-wrap td {
+        border-top: 1px solid var(--line);
+      }
+      .table-wrap .right {
+        text-align: right;
+      }
+      .table-wrap .center {
+        text-align: center;
+      }
+      .table-wrap code {
+        font:
+          0.94em ui-monospace,
+          Menlo,
+          monospace;
+        background: var(--well);
+        padding: 1px 3px;
+        border-radius: 4px;
+        white-space: pre-wrap;
+      }
+      .terminal .table-wrap {
+        --line: #344253;
+        --surface: #0e1622;
+        --well: #1a293d;
+        --fg: #e0e6ed;
+        border-radius: 6px;
+      }
+      .terminal .table-wrap table {
+        font-size: inherit;
+      }
+      .terminal .table-wrap th {
+        color: #a8cdff;
+      }
+      .terminal .table-wrap :is(th, td) {
+        padding: 7px 9px;
+      }
+      .terminal .table-wrap :is(th, td) + :is(th, td) {
+        border-left: 1px solid var(--line);
+      }
+      .terminal .table-wrap code {
+        font: inherit;
+      }
+
+      .composer {
+        flex: none;
+        margin: 10px var(--pad) 3px;
+        background: var(--well);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+      .device .composer textarea {
+        resize: none;
+        color: var(--fg);
+        font-size: 1rem;
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        margin: 0;
+        padding: 13px 3px;
+        min-height: 50px;
+        max-height: 122px;
+        field-sizing: content;
+        background: none;
+      }
+      .composer textarea::placeholder {
+        color: var(--muted);
+      }
+      .composer .key {
+        color: var(--accent);
+      }
+      .feedback {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        margin-top: 16px;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      .usage {
+        container: usage / inline-size;
+        margin: 15px 0 20px;
+        padding: 18px 16px;
+        background: var(--surface);
+        border-radius: var(--radius);
+      }
+      .usage .row-title {
+        gap: 10px;
+        margin-bottom: 21px;
+        font-weight: 590;
+        font-size: 1.03rem;
+      }
+      .meter {
+        margin-bottom: 16px;
+      }
+      .meter:last-child {
+        margin-bottom: 0;
+      }
+      .meter .summary {
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 0.923rem;
+      }
+      .meter b {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        font-weight: 570;
+      }
+      .track {
+        margin: 7px 0;
+        border-radius: 4px;
+        height: 6px;
+        overflow: hidden;
+        background: var(--line);
+      }
+      .track span {
+        display: block;
+        background: var(--accent);
+        height: 100%;
+        border-radius: inherit;
+      }
+      .track .high {
+        background: var(--blue);
+      }
+
+      .device .usage {
+        padding-block: 0;
+        margin: 10px 0;
+      }
+      .usage button.row-title {
+        width: 100%;
+        justify-content: flex-start;
+        margin-bottom: 0;
+        min-height: 60px;
+        text-align: left;
+      }
+      .usage button.row-title svg:last-child {
+        margin-left: auto;
+        color: var(--muted);
+      }
+      .device .usage .row-title svg:first-child {
+        color: var(--blue);
+      }
+      .device .usage .row-title .meta {
+        margin-left: 0;
+      }
+      .device .readings {
+        padding-block: 15px 18px;
+        border-top: 1px solid var(--line);
+      }
+
+      .usage b strong {
+        font-weight: inherit;
+      }
+
+      .row-title .meta {
+        margin-left: auto;
+        font-weight: 400;
+      }
+      .device .cta {
+        width: 100%;
+        margin-top: 12px;
+      }
+      .setting {
+        min-height: 65px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        text-align: left;
+      }
+      .setting + .setting {
+        border-top: 1px solid var(--line);
+      }
+      .setting span {
+        font-size: 0.94rem;
+      }
+      .device .setting {
+        min-height: 69px;
+        gap: 14px;
+      }
+      .setting .meta {
+        font-size: 0.81rem;
+      }
+      .device .setting svg {
+        color: var(--accent);
+      }
+      .toggle {
+        border-radius: 16px;
+        padding: 3px;
+        width: 46px;
+        background: var(--muted);
+        flex: none;
+      }
+      .toggle:before {
+        content: "";
+        display: block;
+        background: var(--base);
+        height: 22px;
+        width: 22px;
+        border-radius: 50%;
+      }
+      [aria-checked="true"] .toggle {
+        background: var(--accent);
+      }
+      [aria-checked="true"] .toggle:before {
+        transform: translateX(18px);
+      }
+      .device .hint-text {
+        margin-top: 14px;
+        font-size: 0.84rem;
+        color: var(--muted);
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .device button:hover:not(:disabled, .primary) {
+          background-color: color-mix(in srgb, var(--fg) 5%, var(--surface));
+        }
+        .device .head .key:hover {
+          background: color-mix(in srgb, currentColor 9%, transparent);
+        }
+        .device button.primary:hover {
+          filter: brightness(1.1);
+        }
+      }
+
+      @media (max-width: 369px) {
+        .device {
+          --pad: 14px;
+        }
+        .head.detail .state {
+          font-size: 0.75rem;
+        }
+        .head.detail .state svg {
+          display: none;
+        }
+        .device .line {
+          gap: 9px;
+        }
+        .device .group {
+          --inset: 0;
+        }
+        .agents .line {
+          flex-wrap: wrap;
+        }
+
+        .device .slot {
+          width: 32px;
+          height: 35px;
+        }
+      }
+      .composer {
+        padding-left: 16px;
+      }
+      .log .turn div,
+      .answer {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .device
+        :is(textarea, select, input:not([type="radio"], [type="checkbox"])) {
+        font: inherit;
+        font-size: 1rem;
+      }
+      .device
+        :is(
+          .sheet textarea,
+          .new-form textarea,
+          select,
+          .new-form input:not([type="radio"])
+        ) {
+        display: block;
+        width: 100%;
+        min-height: 48px;
+        margin-top: 6px;
+        padding: 11px 12px;
+        font-weight: 430;
+        background: var(--surface);
+        border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+        color: var(--fg);
+        border-radius: var(--radius);
+        resize: none;
+      }
+      .device textarea::placeholder {
+        color: var(--muted);
+      }
+      .folder-select {
+        position: relative;
+        display: block;
+      }
+      .device .new-form .folder-select select {
+        appearance: none;
+        padding-right: 40px;
+      }
+      .folder-select svg {
+        position: absolute;
+        right: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--muted);
+        pointer-events: none;
+      }
+      .device textarea:focus-visible {
+        outline: 2px solid var(--accent);
+      }
+      .new-form {
+        display: grid;
+        gap: 16px;
+        padding-top: 17px;
+        font-weight: 550;
+        font-size: 0.9rem;
+      }
+      .new-form fieldset {
+        padding: 0;
+        margin: 0;
+        border: none;
+        min-width: 0;
+      }
+      .new-form legend {
+        padding: 0;
+      }
+      .new-form .cta {
+        margin-top: 0;
+      }
+      .choices {
+        display: flex;
+        gap: 12px;
+        margin-top: 7px;
+      }
+      .choices label,
+      .choice {
+        display: flex;
+        align-items: center;
+        min-height: 51px;
+        gap: 10px;
+        cursor: pointer;
+        font-weight: 450;
+      }
+      .choices label {
+        flex: 1;
+        padding: 8px;
+        justify-content: center;
+        border-radius: var(--radius);
+        border: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .choices label:has(:checked) {
+        color: var(--accent);
+        background: var(--tint);
+        border-color: var(--accent);
+      }
+      .device input:is([type="checkbox"], [type="radio"]) {
+        margin: 0;
+        height: 19px;
+        width: 19px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      /* Three full-width targets keep the launch choices legible on narrow phones. */
+      .device .new-form .tab-choices {
+        flex-direction: column;
+        gap: 0;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+      .device .new-form .tab-choices label {
+        position: relative;
+        flex: auto;
+        min-height: 50px;
+        justify-content: flex-start;
+        gap: 12px;
+        border: 0;
+        border-radius: 0;
+        padding: 8px 14px;
+      }
+      .device .tab-choices label + label {
+        box-shadow: inset 0 1px var(--line);
+      }
+      .device .tab-choices label > svg {
+        color: var(--muted);
+      }
+      .device .tab-choices label:has(:checked) > svg {
+        color: var(--accent);
+      }
+      .device .tab-choices input[type="radio"] {
+        margin-left: auto;
+      }
+      .new-form .shell-hint,
+      .new-form .shell-submit,
+      .new-form:has([name="app"][value="2"]:checked)
+        :is(.first-message, .cta span:first-child) {
+        display: none;
+      }
+      .new-form:has([name="app"][value="2"]:checked)
+        :is(.shell-hint, .shell-submit) {
+        display: block;
+      }
+      .shell-hint {
+        margin: 0;
+        line-height: 1.55;
+      }
+      .device .shell-output {
+        padding: 18px var(--pad);
+        cursor: text;
+        font-size: 0.92rem;
+      }
+      .shell-line {
+        margin-top: 7px;
+        white-space: pre-wrap;
+      }
+      .shell-line b,
+      .shell-input span {
+        color: #86baff;
+      }
+      .shell-input {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .device .shell-input input {
+        flex: 1;
+        min-width: 0;
+        height: 48px;
+        color: #f3f6fd;
+        caret-color: #98c9ff;
+        font: inherit;
+        font-size: 1rem;
+      }
+      .shell-input input::placeholder {
+        color: #9caec7;
+      }
+      .shell-input input:focus {
+        outline: 0;
+      }
+      .shell-input:focus-within {
+        box-shadow: inset 0 -1px #86baff;
+      }
+      .device .shell-input .key {
+        color: #99c4ff;
+      }
+      .shell-actions {
+        padding: 17px var(--pad) 10px;
+      }
+      .shell-actions h3 {
+        font-size: 1rem;
+        font-weight: 600;
+      }
+      .shell-actions > div {
+        display: flex;
+        gap: 10px;
+        margin: 12px 0;
+      }
+      .device .shell-actions button {
+        flex: 1;
+        border-radius: var(--radius);
+        font-weight: 560;
+        font-size: 0.89rem;
+        gap: 7px;
+      }
+      .shell-actions .meta {
+        font-size: 0.8rem;
+      }
+      @media (max-width: 369px) {
+        .device .shell-actions button {
+          font-size: 0.82rem;
+          gap: 5px;
+          padding-inline: 4px;
+        }
+      }
+      .connection-state {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .connection-state::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border: 1.5px solid currentColor;
+        border-radius: 50%;
+      }
+      .connection-state.pending::before {
+        color: var(--blue);
+        background: currentColor;
+      }
+      .connection-banner {
+        position: relative;
+        overflow: hidden;
+        margin-block: 4px 16px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+      .connection-banner h3 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 1.04rem;
+        letter-spacing: -0.015em;
+      }
+      .connection-banner h3 svg {
+        color: var(--blue);
+      }
+      .connection-banner p {
+        margin-block: 10px 14px;
+        line-height: 1.45;
+        font-size: 0.9rem;
+      }
+      .connection-banner.connecting {
+        padding-block: 8px 12px;
+        text-align: center;
+      }
+      .connection-banner.connecting h3 {
+        justify-content: center;
+      }
+      .hub-link {
+        display: block;
+        width: min(100%, 264px);
+        height: 64px;
+        margin: 0 auto 4px;
+        color: var(--blue);
+      }
+      .hub-link .packet {
+        transform: translate(132px, 14px);
+      }
+      .hub-link .rays {
+        opacity: 0;
+      }
+      .connection-banner .connect-log {
+        margin-block: 4px 8px;
+        font:
+          0.79rem/1.65 ui-monospace,
+          Menlo,
+          monospace;
+        color: var(--fg);
+      }
+      .connect-log i {
+        display: inline-block;
+        width: 7px;
+        height: 1em;
+        background: var(--blue);
+        vertical-align: -2px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        /* One round trip takes 1.4 s. The hub catches halfway through. */
+        .hub-link {
+          --flight: 700ms;
+        }
+        .hub-link .packet {
+          animation: volley var(--flight) linear infinite alternate;
+        }
+        .hub-link .trail {
+          animation-delay: 35ms;
+          animation-fill-mode: backwards;
+        }
+        .hub-link .tail {
+          animation-delay: 70ms;
+          animation-fill-mode: backwards;
+        }
+        .hub-link .receiver,
+        .hub-link .rays {
+          animation: catch-packet calc(2 * var(--flight)) var(--ease-out)
+            infinite;
+        }
+        .hub-link .rays {
+          animation-name: signal-rays;
+        }
+        .hub-link .hub-end > * {
+          animation-delay: calc(-1 * var(--flight));
+        }
+        /* Follow the dotted arc with a short pause at either end. */
+        @keyframes volley {
+          0%,
+          10% {
+            transform: translate(54px, 34px);
+          }
+          20% {
+            transform: translate(73.5px, 25.25px);
+          }
+          30% {
+            transform: translate(93px, 19px);
+          }
+          40% {
+            transform: translate(112.5px, 15.25px);
+          }
+          50% {
+            transform: translate(132px, 14px);
+          }
+          60% {
+            transform: translate(151.5px, 15.25px);
+          }
+          70% {
+            transform: translate(171px, 19px);
+          }
+          80% {
+            transform: translate(190.5px, 25.25px);
+          }
+          90%,
+          100% {
+            transform: translate(210px, 34px);
+          }
+        }
+        @keyframes catch-packet {
+          0%,
+          100% {
+            transform: translate(-3px, 1px) rotate(-9deg);
+          }
+          7% {
+            transform: translate(1px, -2px) rotate(5deg);
+          }
+          16%,
+          95% {
+            transform: none;
+          }
+        }
+        @keyframes signal-rays {
+          0%,
+          100% {
+            opacity: 1;
+            transform: none;
+          }
+          16% {
+            opacity: 0;
+            transform: translate(-4px, -3px);
+          }
+          95% {
+            opacity: 0;
+            transform: translate(3px, 2px);
+          }
+        }
+        .connect-log i {
+          animation: connect-cursor 1060ms steps(2, jump-none) infinite;
+        }
+        @keyframes connect-cursor {
+          to {
+            opacity: 0.2;
+          }
+        }
+      }
+      .connection-actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .connection-actions button {
+        min-width: 84px;
+        border-radius: var(--radius);
+        padding-inline: 14px;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      .cached-content {
+        opacity: 0.45;
+      }
+      .device .standard .cached-content .line {
+        --row: 58px;
+        padding-block: 6px;
+      }
+      .device .standard .cached-content .section {
+        margin-block: 10px 4px;
+        min-height: 26px;
+      }
+      @media (min-width: 675px) {
+        .device .standard .connecting + .cached-content .line {
+          --row: 55px;
+          padding-block: 4px;
+        }
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(13, 21, 34, 0.38);
+        display: flex;
+        align-items: end;
+        z-index: 1;
+      }
+      .sheet {
+        background: var(--surface);
+        border-radius: 24px 24px 0 0;
+        padding: 13px 21px 32px;
+        width: 100%;
+        max-height: 95%;
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      .sheet .row-title {
+        margin: -7px -12px -7px 0;
+        gap: 8px;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      .sheet h3 {
+        font-size: 1.21rem;
+        font-weight: 610;
+        letter-spacing: -0.02em;
+        line-height: 1.35;
+        margin: 6px 0;
+      }
+      .sheet .meta {
+        margin-bottom: 10px;
+      }
+      .sheet .actions {
+        margin-top: 22px;
+      }
+      .sheet .actions button {
+        font-size: 0.88rem;
+      }
+      .sheet .answer {
+        margin: 16px 0;
+        padding: 16px;
+        background: var(--well);
+        border-radius: var(--radius);
+      }
+      .choice + .choice {
+        border-top: 1px solid var(--line);
+      }
+      .device .sheet {
+        margin: 10px;
+        border-radius: 20px;
+        padding: 12px 18px 22px;
+      }
+      .head:not(.detail) .key + .key {
+        margin-left: -6px;
+      }
+      .head .key:is([data-do="create"], [data-do="newSpace"]) {
+        color: var(--accent);
+      }
+
+      @media (min-width: 675px) {
+        .device {
+          zoom: var(--scale);
+        }
+      }
+
+      .device .sheet textarea[hidden] {
+        display: none;
+      }
+      .device .sheet .key {
+        flex-shrink: 0;
+      }
+      .device .status {
+        user-select: none;
+      }
+      .device .head.detail h2 {
+        font-size: 1.18rem;
+        max-height: 2.5em;
+        overflow: auto;
+      }
+      .device .head.detail .subtitle {
+        overflow-wrap: anywhere;
+        max-height: 2.8em;
+        overflow: auto;
+      }
+      @media (max-width: 674px) {
+        .device {
+          height: clamp(
+            540px,
+            calc(
+              100dvh - max(12px, env(safe-area-inset-top)) -
+                max(12px, env(safe-area-inset-bottom))
+            ),
+            800px
+          );
+          border-radius: 25px;
+        }
+        .head:not(.detail) {
+          padding-block: 8px 12px;
+          min-height: 74px;
+        }
+        .device .status {
+          padding-top: 6px;
+          height: 28px;
+        }
+        .device .gesture {
+          height: 17px;
+        }
+        .device .head.detail {
+          min-height: 68px;
+        }
+
+        .device .section {
+          margin-top: 13px;
+        }
+        .device .section:first-child {
+          margin-top: 2px;
+        }
+        .device .head.detail h2 {
+          font-size: 1.08rem;
+        }
+      }
+      .device .head.detail {
+        padding-inline: var(--pad);
+      }
+      .device .log .turn {
+        border-radius: var(--radius);
+        background: var(--surface);
+        padding: 8px 12px;
+        margin: 9px 0 0;
+      }
+      .device .log .turn:not(.user) {
+        padding: 0;
+        background: transparent;
+      }
+      .log:has(+ .skill-panel:not([hidden])) {
+        padding-bottom: 10px;
+        line-height: 1.42;
+      }
+      .log:has(+ .skill-panel:not([hidden])) .turn:not(.user) {
+        margin-top: 10px;
+      }
+      .log:has(.decision) {
+        padding-bottom: 10px;
+      }
+      .log:has(.decision) .turn {
+        margin-top: 10px;
+      }
+      .device .log .user strong {
+        color: var(--accent);
+      }
+
+      .ink .log .turn strong {
+        color: var(--fg);
+      }
+      .sheet .custom-field {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .sheet .custom-field input {
+        border: 1px solid var(--muted);
+        border-radius: var(--radius);
+        color: var(--fg);
+        background: var(--base);
+        width: 100%;
+        min-height: 50px;
+        padding: 9px;
+      }
+      .sheet .custom-field input::placeholder {
+        color: var(--muted);
+      }
+      .sheet .type-answer {
+        justify-content: start;
+        min-height: 51px;
+        border-top: 1px solid var(--line);
+        width: 100%;
+        color: var(--accent);
+        font-weight: 550;
+      }
+      .new-form > span.meta {
+        margin-top: -9px;
+        font-weight: 430;
+      }
+      .new-form .cta {
+        margin-top: 4px;
+      }
+
+      .result {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .result + .result {
+        border-top: 1px solid var(--line);
+      }
+      .result .line {
+        --row: 67px;
+        gap: 10px;
+        min-width: 0;
+      }
+      .result .key {
+        color: var(--muted);
+      }
+      .result .key[aria-pressed="true"] svg {
+        color: var(--blue);
+        fill: currentColor;
+      }
+      @media (max-width: 369px) {
+        .device .head {
+          padding-inline: 14px;
+        }
+
+        .device .result .line {
+          gap: 6px;
+        }
+        .device .result .state {
+          font-size: 0.75rem;
+        }
+        .device .result .line > svg {
+          display: none;
+        }
+        .device .head:not(.detail) h2 {
+          font-size: 1.53rem;
+        }
+      }
+
+      .skill-panel {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        margin: 0 var(--pad);
+        max-height: min(33%, 251px);
+        /* Keep whole rows in view when the available height changes. */
+        max-height: min(251px, calc(51px + round(down, 33% - 51px, 50px)));
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        overflow: hidden;
+        box-shadow: 0 4px 16px #0616350c;
+      }
+      .skill-heading {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        padding-left: 15px;
+        border-bottom: 1px solid var(--line);
+        font-size: 0.94rem;
+      }
+      .skill-heading strong {
+        font-weight: 620;
+      }
+      .skill-heading .meta {
+        margin: 0 auto 0 10px;
+        font-size: 0.8rem;
+      }
+
+      .skill-heading button {
+        color: var(--muted);
+      }
+      .skill-options {
+        overflow: auto;
+        scrollbar-width: thin;
+        overscroll-behavior: contain;
+      }
+      .skill-options .meta {
+        padding: 14px;
+      }
+      .device .skill-options button {
+        width: 100%;
+        min-height: 50px;
+        padding: 0 15px;
+        justify-content: space-between;
+        font-size: 0.93rem;
+        font-weight: 520;
+        text-align: left;
+        color: var(--blue);
+      }
+      .skill-options button + button {
+        border-top: 1px solid var(--line);
+      }
+      .skill-options svg {
+        color: var(--muted);
+      }
+      .device .composer:has(.slash:not([hidden])) {
+        padding-left: 8px;
+      }
+      .composer .slash {
+        width: 48px;
+        flex: none;
+        justify-content: start;
+        padding-left: 6px;
+      }
+      .slash span {
+        border: 1.5px solid currentColor;
+        line-height: 1;
+        width: 21px;
+        height: 21px;
+        display: grid;
+        place-items: center;
+        font-size: 0.98rem;
+        font-weight: 600;
+        color: var(--blue);
+        border-radius: 6px;
+      }
+      .composer .send:enabled svg {
+        width: 33px;
+        height: 33px;
+        padding: 6px;
+        background: var(--accent);
+        color: var(--on);
+        border-radius: 50%;
+      }
+      .device .composer:focus-within {
+        box-shadow: inset 0 0 0 1px var(--blue);
+      }
+      .device .composer textarea:focus {
+        outline: none;
+      }
+      .device .composer textarea {
+        line-height: 1.45;
+      }
+      .sheet .choice .meta {
+        margin: 2px 0 0;
+      }
+      .sheet .choice:has(.code-example) {
+        padding: 9px 0;
+      }
+      .choice .code-example {
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.07em;
+      }
+      .sheet .answer strong {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 0.84rem;
+        color: var(--muted);
+        font-weight: 560;
+      }
+      .sheet .answer {
+        line-height: 1.45;
+      }
+      .sheet .written {
+        display: block;
+        margin: 10px 0;
+      }
+      .sheet .written textarea {
+        line-height: 1.45;
+      }
+      .sheet .row-title .grow {
+        font-weight: 540;
+      }
+      .sheet .custom-field {
+        margin-top: 8px;
+      }
+      .choice input {
+        flex: none;
+      }
+      .sheet .choice:has(input:checked) {
+        font-weight: 550;
+      }
+      .log .turn .invocation {
+        color: var(--blue);
+        font-weight: 600;
+      }
+      .device .skill-options button:focus-visible {
+        outline-offset: -2px;
+      }
+      .device .skill-heading {
+        background: var(--well);
+      }
+
+      .device .drawer-scrim {
+        align-items: stretch;
+      }
+      .device .app-drawer {
+        width: min(86%, 322px);
+        flex: none;
+        background: var(--base);
+        padding: 38px 12px 16px;
+        overflow: auto;
+        border-radius: 0 24px 24px 0;
+      }
+      .app-drawer .drawer-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-left: 16px;
+        margin-bottom: 12px;
+        font-size: 1.28rem;
+      }
+      .device .app-drawer > button {
+        display: flex;
+        width: 100%;
+        justify-content: start;
+        padding: 10px 16px;
+        min-height: 55px;
+        gap: 16px;
+        font-weight: 520;
+        border-radius: 28px;
+      }
+      .device .app-drawer button[aria-current] {
+        background: var(--tint);
+        color: var(--on-tint, var(--accent));
+      }
+      .device .drawer-scrim .dismiss {
+        flex: 1;
+        background: transparent !important;
+      }
+      /* Pointer feedback stays local. Typing and keyboard shortcuts stay immediate. */
+      @media (prefers-reduced-motion: no-preference) {
+        :root:not(.keyboard) :is(button, .choice, .choices label) {
+          transition:
+            transform 160ms var(--ease-out),
+            opacity 125ms ease;
+        }
+        :root:not(.keyboard)
+          :is(button:enabled, .choice, .choices label):active {
+          transform: scale(0.97);
+        }
+        :root:not(.keyboard) .toggle:before {
+          transition: transform 200ms var(--ease-out);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button {
+          transition: opacity 125ms ease;
+        }
+      }
+      .scrim.departing {
+        pointer-events: none;
+      }
+
+      .space-state::before {
+        content: " · ";
+        color: var(--muted);
+      }
+      .device .set .line {
+        min-width: 0;
+      }
+      .set .name .app {
+        margin-left: 7px;
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 450;
+        white-space: nowrap;
+      }
+      .device .tree .space-heading {
+        min-width: 0;
+      }
+      .usage {
+        padding-block: 0;
+      }
+      .usage .row-title .meta {
+        margin-left: 0;
+      }
+      .usage .readings {
+        padding: 4px 0 18px;
+      }
+      .device .standard .section:first-child {
+        margin-top: 4px;
+      }
+      .device .standard .slot {
+        width: 28px;
+        background: none;
+      }
+      .device .standard .space .slot svg {
+        color: var(--blue);
+        fill: currentColor;
+      }
+      .device .standard .line {
+        --row: 68px;
+      }
+      @media (max-width: 674px) {
+        .device .new-form:has(.tab-choices) {
+          padding-top: 12px;
+          gap: 13px;
+        }
+        .device .new-form:has(.tab-choices) .first-message textarea {
+          height: 72px;
+        }
+        .device .standard .line {
+          --row: 63px;
+          padding-block: 7px;
+        }
+        .device .standard .section {
+          min-height: 26px;
+          margin-block: 10px 3px;
+        }
+        .device .standard {
+          padding-bottom: 12px;
+        }
+        .device .usage {
+          margin-block: 8px 14px;
+        }
+        .device .usage button.row-title {
+          min-height: 52px;
+        }
+      }
+      @media (max-width: 369px) {
+        .device .standard .line {
+          gap: 9px;
+        }
+        .device .standard .slot {
+          max-width: 30px;
+          height: 32px;
+        }
+        .device .standard .name {
+          font-size: 0.94rem;
+        }
+        .device .standard .meta {
+          font-size: 0.8rem;
+        }
+        .device .tree {
+          padding-inline: 10px;
+        }
+        .device .tree .line {
+          gap: 7px;
+        }
+        .device .tree .line .name {
+          font-size: 0.87rem;
+        }
+        .device .tree .line > svg:first-child {
+          display: none;
+        }
+        .device .standard .space .grow {
+          padding-right: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="preview" aria-label="Herdr Remote 19 Ink preview"></main>
+    <script>
+      const paths = {
+        menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+        insert: '<path d="M19 5 5 19M5 6v13h13"/>',
+        home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1z"/>',
+        activity: '<path d="M2 12h5l3-8 4 16 3-8h5"/>',
+        star: '<path d="m12 2 3 6.5L22 10l-5.2 4.7 1.4 7.1L12 18l-6.2 3.8 1.4-7.1L2 10l7-1.5z"/>',
+        layers:
+          '<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+        target:
+          '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+
+        add: '<path d="M12 5v14M5 12h14"/>',
+        close: '<path d="M6 6l12 12M6 18 18 6"/>',
+        space:
+          '<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>',
+        agents:
+          '<rect x="3" y="6.5" width="18" height="14" rx="4"/><path d="M12 6.5V3M10.5 3h3M8 12v2m8-2v2M1 12v3m22-3v3"/>',
+        settings:
+          '<circle cx="12" cy="12" r="3"/><path d="M9 4.5 9.8 2h4.4l.8 2.5 2.1 1.2 2.6-.5 2.1 3.7-1.7 2v2.3l1.7 2-2.1 3.7-2.6-.5-2.1 1.2-.8 2.4H9.8L9 19.6l-2.1-1.2-2.6.5-2.1-3.7 1.7-2v-2.3l-1.7-2 2.1-3.7 2.6.5z"/>',
+        folder:
+          '<path d="M2.5 6a2 2 0 0 1 2-2H9l2.4 2.6h8.1a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z"/>',
+        inbox:
+          '<path d="M3 13 6 4h12l3 9v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0 0h5l2 3h4l2-3h5"/>',
+        arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+        back: '<path d="M20 12H4m7 7-7-7 7-7"/>',
+        right: '<path d="m9 6 6 6-6 6"/>',
+        down: '<path d="m6 9 6 6 6-6"/>',
+        up: '<path d="m6 15 6-6 6 6"/>',
+        search: '<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
+        gauge:
+          '<path d="M3.4 18a10 10 0 1 1 17.2 0M5 18h14M12 14l5-6"/><circle cx="12" cy="14" r="1.5"/>',
+        command:
+          '<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="m6.5 9 3 3-3 3m6 0h4"/>',
+        edit: '<path d="M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8m-9 1 9-9 2 2-9 9-3 1z"/>',
+        blocked: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        error:
+          '<path d="m10.4 4.4-8 14A1.8 1.8 0 0 0 4 21h16a1.8 1.8 0 0 0 1.6-2.6l-8-14a1.8 1.8 0 0 0-3.2 0zM12 9v5m0 3v.1"/>',
+        working:
+          '<circle cx="12" cy="12" r="9" opacity=".28"/><path d="M12 3a9 9 0 0 1 9 9" stroke-width="2.5"/>',
+        idle: '<circle cx="12" cy="12" r="8"/>',
+        done: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+        refresh: '<path d="M20 10a8.4 8.4 0 1 0-1.2 7M20 4v6h-6"/>',
+        phone:
+          '<rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M11 18.5h2"/>',
+        store:
+          '<path d="M4 11v10h16V11M2 10l2-7h16l2 7a3.4 3.4 0 0 1-6.7 0 3.4 3.4 0 0 1-6.6 0A3.4 3.4 0 0 1 2 10Zm7 11v-5h6v5"/>',
+        globe:
+          '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/>',
+        server:
+          '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.2M7 17.5h.2" stroke-width="2.5"/>',
+        bell: '<path d="M6 9a6 6 0 0 1 12 0c0 5 3 6 3 8H3c0-2 3-3 3-8m4 11a2.5 2.5 0 0 0 4 0"/>',
+        send: '<path d="M12 20V4M5 11l7-7 7 7"/>',
+        bars: '<path d="M4 18v-1m5 1v-5m5 5V9m5 9V5" stroke-width="3"/>',
+        wifi: '<path d="M2 8a16 16 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0m-9.5 4a5 5 0 0 1 6 0M12 19h.01" stroke-width="2.6"/>',
+        battery:
+          '<rect x="1" y="6.5" width="19" height="11" rx="2" stroke-width="1.4"/><rect x="3.3" y="8.7" width="12.5" height="6.6" fill="currentColor" stroke="none" rx=".7"/><path d="M22.5 11v2"/>',
+      };
+      const icon = (name, size = 20, cls = "") =>
+        `<svg class="${cls}" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
+      const key = (action, name, label) =>
+        `<button type="button" class="key" data-do="${action}" title="${label}" aria-label="${label}">${icon(name, 22)}</button>`;
+      const escapeText = (str) =>
+        str
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      const spaces = ["herdr-remote", "shop-api", "website", "infra"];
+      const stateNames = {
+        blocked: "Waiting",
+        error: "Error",
+        working: "Working",
+        done: "Done",
+        idle: "Idle",
+      };
+      const sections = {
+        blocked: "Needs approval",
+        error: "Errors",
+        working: "Working",
+        done: "Done",
+        idle: "Idle",
+      };
+      const agents = [
+        [
+          "daemon",
+          0,
+          "Claude",
+          "blocked",
+          "Run command",
+          "Check the SPKI pin before you read the token.",
+          "I updated enroll.go. I need to run the enrollment tests to verify the change.",
+        ],
+        [
+          "billing-webhooks",
+          1,
+          "Claude",
+          "blocked",
+          "Edit file",
+          "Find out why the Stripe signature check fails and fix it.",
+          "The handler parses the request too early. I need to pass the raw body to the signature check.",
+        ],
+        [
+          "grafana-alerts",
+          3,
+          "Codex",
+          "error",
+          "Check the latency alert",
+          "Check the p95 latency alert.",
+          "I could not load the dashboard. Check your hub’s connection.",
+        ],
+        [
+          "android",
+          0,
+          "Claude",
+          "working",
+          "Update the pairing screen",
+          "Split the pairing code into two groups of three digits. Keep the error layout as it is.",
+          "I’ll update the code field in PairScreen.kt, then build the debug APK.",
+        ],
+        [
+          "migrations",
+          1,
+          "Codex",
+          "working",
+          "Add refresh tokens",
+          "Add a migration for refresh tokens.",
+          "I added the migration and started the database tests.",
+        ],
+        [
+          "docs",
+          0,
+          "Codex",
+          "done",
+          "Update the pairing docs",
+          "Document how to pair a phone.",
+          "I added the QR code and confirmation steps to the setup guide.",
+        ],
+        [
+          "pricing-page",
+          2,
+          "Claude",
+          "done",
+          "Add annual plans",
+          "Add an annual plan to the pricing page.",
+          "I added the annual plan and verified the displayed total.",
+        ],
+        [
+          "review",
+          0,
+          "Codex",
+          "idle",
+          "Review PR #14",
+          "Review PR #14.",
+          "The changes look good. All checks passed.",
+        ],
+        [
+          "auth-refresh",
+          1,
+          "Claude",
+          "idle",
+          "Refresh tokens",
+          "Review the token lifetime.",
+          "The access token expires after 15 minutes.",
+        ],
+        [
+          "og-images",
+          2,
+          "Codex",
+          "idle",
+          "Social previews",
+          "Check how the link previews look.",
+          "I checked the page title and image dimensions.",
+        ],
+      ].map(([name, space, app, state, task, prompt, reply], id) => ({
+        id,
+        name,
+        space,
+        app,
+        state,
+        task,
+        prompt,
+        reply,
+      }));
+      const requests = [
+        {
+          icon: "command",
+          title: "Run a command",
+          kind: "Command · Turn 41",
+          summary: "Run the enrollment tests after the pin change.",
+          code: "go test ./... -run TestEnroll",
+        },
+        {
+          icon: "edit",
+          title: "Edit a file",
+          kind: "File edit · Turn 16",
+          summary: "Verify the Stripe signature with the raw request body.",
+          code: "src/webhooks/stripe.ts",
+          diff: "- const event = JSON.parse(req.body);\n+ const event = stripe.webhooks.constructEvent(\n+   req.rawBody, sig, env.STRIPE_WEBHOOK_SECRET);",
+        },
+      ];
+      // Optional entry points for states that are hard to reach with sample data.
+      const screens = new Set([
+        "home",
+        "spaces",
+        "space",
+        "agents",
+        "usage",
+        "settings",
+        "offline",
+        "connecting",
+        "transcript",
+        "live",
+        "summary",
+        "message",
+        "skills",
+        "skillDraft",
+        "approval",
+        "editApproval",
+        "single",
+        "question",
+        "textAnswer",
+        "multiStep",
+        "review",
+        "create",
+        "terminal",
+        "newSpace",
+      ]);
+      const ui = {
+        page: "home",
+        id: 0,
+        space: 0,
+        from: "home",
+        back: "home",
+        opened: [0],
+        closed: ["done", "idle"],
+        query: "",
+        drawer: false,
+        favorites: [0, 3],
+
+        decisions: {},
+        messages: {},
+        view: "text",
+        steps: false,
+        alerts: true,
+        note: "",
+        folder: 0,
+        newSpace: false,
+        shell: null,
+        sampleShell: null,
+        question: false,
+        sheet: false,
+        review: false,
+        checks: [0],
+        typing: false,
+        custom: "",
+        draft: "",
+      };
+      const current = (a) =>
+        ui.messages[a.id]?.length || (a.id === 3 && ui.finished)
+          ? "done"
+          : ui.decisions[a.id] === "Approved"
+            ? "working"
+            : ui.decisions[a.id]
+              ? "idle"
+              : a.state;
+      const pending = () => agents.filter((a) => current(a) === "blocked");
+      const bySpace = (i) => agents.filter((a) => a.space === i);
+      const state = (s, label = stateNames[s]) =>
+        `<span class="state ${s}">${icon(s, 15)}${label}</span>`;
+      const section = (title, n = "") =>
+        `<h3 class="section">${title}${n !== "" ? `<span class="count">${n}</span>` : ""}</h3>`;
+      const chevron = () => icon("right", 18, "chev");
+      function tabCount(list) {
+        const unit = list.some((a) => a.app === "Terminal") ? "tab" : "agent";
+        return list.length + " " + unit + (list.length === 1 ? "" : "s");
+      }
+      const group = (html, cls = "") =>
+        `<div class="group ${cls}">${html}</div>`;
+      const main = (html, cls = "") =>
+        `<div class="scroller ${cls}">${html}</div>`;
+      const statusBar = `<div class="status" aria-hidden="true">10:24<div class="signals">${icon("bars", 16)}${icon("wifi", 16)}${icon("battery", 22)}</div></div>`;
+      function header(
+        title,
+        subtitle = "",
+        trailing = key("usage", "gauge", "Usage limits") +
+          (title === "Spaces"
+            ? key("newSpace", "add", "New space")
+            : key("create", "add", "New tab")),
+        back = false,
+      ) {
+        return `<div class="head ${back ? "detail" : ""}">${back ? key("back", "back", "Back") : ui.page === "home" ? key("drawer", "menu", "Open menu") : ""}<div class="title"><h2>${title}</h2>${subtitle ? `<span class="subtitle">${subtitle}</span>` : '<span class="online">Hub connected</span>'}</div>${trailing}</div>`;
+      }
+      const destinations = [
+        ["home", "home", "Home"],
+        ["spaces", "folder", "Spaces"],
+        ["agents", "agents", "Agents"],
+        ["settings", "settings", "Settings"],
+      ];
+      function nav() {
+        const items = destinations.map(([page, name, label]) => {
+          const active = page === ui.page;
+          const glyph = icon(name, 22);
+          return `<button data-do="${page}" ${active ? 'aria-current="page"' : ""}><i>${glyph}</i>${label}</button>`;
+        });
+        return `<nav class="bottom" aria-label="Phone navigation">${items.join("")}</nav>`;
+      }
+      function row(
+        go,
+        title,
+        meta,
+        leading = "",
+        trailing = chevron(),
+        cls = "",
+      ) {
+        return `<button class="line ${cls}" data-do="${go}">${leading}<span class="grow"><span class="name">${title}</span>${meta ? `<span class="meta">${meta}</span>` : ""}</span>${trailing}</button>`;
+      }
+      function summary(i) {
+        const list = bySpace(i);
+        const s = Object.keys(sections).find((st) =>
+          list.some((a) => current(a) === st),
+        );
+        const n = list.filter((a) => current(a) === s).length;
+        const label = {
+          blocked: n + " waiting",
+          error: n + " error",
+          done: n + " done",
+          working: n + " working",
+          idle: "Idle",
+        }[s];
+        return {
+          n: list.length,
+          s,
+          label,
+          meta:
+            tabCount(list) + `<span class="space-state ${s}">${label}</span>`,
+        };
+      }
+      const slot = (name) =>
+        `<span class="slot">${icon(name, name === "folder" ? 24 : 21)}</span>`;
+      // Each screen has one content model. Presentation belongs to the theme.
+      const hubLink = `<svg class="hub-link" viewBox="0 0 264 64" aria-hidden="true"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M54 34Q132 -6 210 34" stroke-dasharray="1 7" opacity=".28"/>
+        <g transform="translate(36 34)">
+          <g class="receiver">
+            <rect x="-12" y="-20" width="24" height="40" rx="6" fill="var(--surface)"/>
+            <path d="M-3 -16h6M-5 -4l4 4-4 4M1 4h5M-2 15h4"/>
+          </g>
+          <path class="rays" d="M-21 -14l-4 -4M-23 -6l-6 -1M-15 -22l-1 -4"/>
+        </g>
+        <g class="hub-end" transform="translate(228 34) scale(-1 1)">
+          <g class="receiver" fill="var(--surface)">
+            <rect x="-15" y="-16" width="30" height="14" rx="4"/>
+            <rect x="-15" y="2" width="30" height="14" rx="4"/>
+            <path d="M8 -9h.5M8 9h.5" stroke-width="3.5"/>
+            <path d="M-9 -9h6M-9 9h6"/>
+          </g>
+          <path class="rays" d="M-21 -14l-4 -4M-23 -6l-6 -1M-15 -22l-1 -4"/>
+        </g>
+        <g fill="currentColor" stroke="none">
+          <circle class="packet tail" r="2.5" opacity=".25"/>
+          <circle class="packet trail" r="3.5" opacity=".5"/>
+          <circle class="packet" r="5"/>
+        </g>
+      </svg>`;
+      function connectionBanner(connecting) {
+        const title = connecting
+          ? "Connecting to your hub"
+          : "Hub not connected";
+        const detail = connecting
+          ? '<p class="connect-log">$ herdr-remote connect<br>Wi-Fi · 192.0.2.14 <i aria-hidden="true"></i></p>'
+          : "<p>Check that your hub is running and reachable over Wi-Fi or Tailscale.</p>";
+        const action = connecting
+          ? '<button class="secondary" data-do="offline">Cancel</button>'
+          : '<button class="primary" data-do="retry">Retry</button>';
+        return `<section class="connection-banner${connecting ? " connecting" : ""}">${connecting ? hubLink : ""}
+          <div role="status"><h3>${connecting ? "" : icon("server", 22)}${title}</h3>${detail}</div>
+          <div class="connection-actions"><span class="meta">Last updated 2 min ago</span>${action}</div></section>`;
+      }
+      function home() {
+        const requestsDue = pending();
+        const approvals = requestsDue
+          .map((a) =>
+            row(
+              "agent:" + a.id,
+              a.name,
+              spaces[a.space] + " · " + a.task,
+              slot(requests[a.id].icon),
+              chevron(),
+              "request",
+            ),
+          )
+          .join("");
+        const folders = spaces
+          .map((name, i) =>
+            row(
+              "space:" + i,
+              name,
+              summary(i).meta,
+              slot("folder"),
+              chevron(),
+              "space",
+            ),
+          )
+          .join("");
+        const content =
+          section("Needs approval", requestsDue.length) +
+          (approvals
+            ? group(approvals, "requests")
+            : '<p class="empty">No pending requests</p>') +
+          section("All spaces", spaces.length) +
+          group(folders, "spaces");
+        if (ui.page === "home")
+          return header("Home") + main(content, "standard");
+        const connecting = ui.page === "connecting";
+        const state = `<span class="connection-state ${connecting ? "pending" : ""}">Hub · ${connecting ? "Connecting" : "Offline"}</span>`;
+        return (
+          header("Home", state, "") +
+          main(
+            connectionBanner(connecting) +
+              `<div class="cached-content" inert>${content}</div>`,
+            "standard",
+          )
+        );
+      }
+      const searchBox = () =>
+        `<label class="search">${icon("search")}<input type="search" aria-label="Search spaces and agents" placeholder="Search spaces and agents" value="${escapeText(ui.query)}"></label>`;
+      const noResults =
+        '<p class="empty">No matches. Try a different name.</p>';
+      function tree() {
+        const q = ui.query.trim().toLowerCase();
+        return (
+          spaces
+            .map((name, i) => {
+              const list = bySpace(i).filter(
+                (a) =>
+                  name.toLowerCase().includes(q) ||
+                  a.name.toLowerCase().includes(q),
+              );
+              if (!list.length) return "";
+              const open = ui.opened.includes(i);
+              const members = list
+                .map((a) =>
+                  row(
+                    "agent:" + a.id,
+                    a.name,
+                    "",
+                    icon(a.app === "Terminal" ? "command" : "agents", 18),
+                    state(current(a)),
+                  ),
+                )
+                .join("");
+              return `<div class="tree"><div class="space-tools">
+                <button class="space-heading" data-do="space:${i}">${icon("folder", 23)}<span class="grow"><span class="name">${name}</span><span class="meta">${summary(i).meta}</span></span></button>
+                <button class="key" aria-label="Tabs in ${name}" aria-expanded="${open}" data-do="open:${i}">${icon(open ? "up" : "down", 18)}</button>
+                </div>${open ? '<div class="children">' + members + "</div>" : ""}</div>`;
+            })
+            .join("") || noResults
+        );
+      }
+      function agentGroups() {
+        const q = ui.query.trim().toLowerCase();
+        const list = agents.filter(
+          (a) =>
+            a.app !== "Terminal" &&
+            [a.name, spaces[a.space]].some((n) => n.toLowerCase().includes(q)),
+        );
+        if (!list.length) return noResults;
+        return Object.entries(sections)
+          .map(([status, label]) => {
+            const members = list.filter((a) => current(a) === status);
+            if (!members.length) return "";
+            const open = !ui.closed.includes(status);
+            const heading = `<button class="fold" data-do="fold:${status}" aria-expanded="${open}">${icon(status, 18, status)}${label}<span class="count">${members.length}</span>${icon(open ? "up" : "down", 16)}</button>`;
+            if (!open) return heading;
+            const rows = members
+              .sort(
+                (a, b) =>
+                  Number(ui.favorites.includes(b.id)) -
+                  Number(ui.favorites.includes(a.id)),
+              )
+              .map((a) => {
+                const fav = ui.favorites.includes(a.id);
+                const name = `${a.name}<span class="app">${a.app}</span>`;
+                const meta = spaces[a.space] + " · " + a.task;
+                return `<div class="result">${row("agent:" + a.id, name, meta, "", "")}<button class="key" aria-label="Favorite ${a.name}" aria-pressed="${fav}" data-do="favorite:${a.id}">${icon("star", 18)}</button></div>`;
+              })
+              .join("");
+            return heading + group(rows, "set");
+          })
+          .join("");
+      }
+      function directory() {
+        const isSpaces = ui.page === "spaces";
+        return (
+          header(isSpaces ? "Spaces" : "Agents") +
+          main(
+            searchBox() +
+              `<div class="results">${isSpaces ? tree() : agentGroups()}</div>`,
+          )
+        );
+      }
+      function drawer() {
+        const links = [
+          ...destinations,
+          ["usage", "gauge", "Usage limits"],
+          ["create", "add", "New tab"],
+          ["newSpace", "folder", "New space"],
+        ];
+        return `<div class="scrim drawer-scrim"><nav class="app-drawer" aria-label="Herdr Remote menu"><div class="drawer-title">Herdr Remote${key("dismiss", "close", "Close menu")}</div>${links.map(([id, glyph, label]) => `<button data-do="${id}" ${ui.page === id ? 'aria-current="page"' : ""}>${icon(glyph)}${label}</button>`).join("")}</nav><button class="dismiss" aria-label="Dismiss menu" data-do="dismiss"></button></div>`;
+      }
+      function spaceDetail() {
+        const list = bySpace(ui.space);
+        const rank = (a) =>
+          ["blocked", "error", "done", "working", "idle"].indexOf(current(a));
+        list.sort((a, b) => rank(a) - rank(b));
+        const title = header(
+          spaces[ui.space],
+          tabCount(list),
+          key("newTab", "add", "New tab"),
+          true,
+        );
+        return (
+          title +
+          main(
+            group(
+              list
+                .map((a) =>
+                  row(
+                    "agent:" + a.id,
+                    a.name,
+                    (a.app === "Terminal" ? "zsh" : a.app) +
+                      `<span class="agent-sub">${a.task}</span>`,
+                    "",
+                    state(current(a)),
+                  ),
+                )
+                .join(""),
+              "agents",
+            ) +
+              `<button class="cta secondary" data-do="newTab">${icon("add", 18)} New tab</button>`,
+          )
+        );
+      }
+      // The demo shows relative times from a fixed sample reading.
+      const sampleTime = Date.now();
+      function resetLabel(minutes) {
+        const left = minutes - Math.floor((Date.now() - sampleTime) / 60000);
+        if (left <= 0) return "Reset";
+        const hours = Math.floor(left / 60);
+        const duration =
+          hours >= 24
+            ? `${Math.floor(hours / 24)} d ${hours % 24} h`
+            : (hours ? hours + " h " : "") + (left % 60) + " min";
+        return `Resets in <span class="duration">${duration}</span>`;
+      }
+      setInterval(() => {
+        for (const label of gallery.querySelectorAll("[data-reset]"))
+          label.innerHTML = resetLabel(Number(label.dataset.reset));
+      }, 60000);
+      function meter(label, percent, reset) {
+        const time = reset
+          ? `<div class="meta"><span data-reset="${reset}">${resetLabel(reset)}</span></div>`
+          : "";
+        return `<div class="meter"><div class="summary"><span>${label}</span><b class="${percent >= 90 ? "notice" : ""}"><strong>${percent}%</strong>${reset ? " used" : ""}</b></div><div class="track"><span style="width:${percent}%" class="${percent >= 90 ? "high" : ""}"></span></div>${time}</div>`;
+      }
+      function usage() {
+        const windows = ["Current session", "Current week"];
+        const providers = [
+          {
+            name: "Claude Code",
+            plan: "",
+            limits: [
+              [62, 134],
+              [48, 4680],
+            ],
+          },
+          {
+            name: "Codex",
+            plan: "Plus",
+            limits: [
+              [34, 81],
+              [12, 7740],
+            ],
+          },
+        ];
+        function block(title, plan, readings, index) {
+          const id = "usage-" + index;
+          const open = !ui.closed.includes(id);
+          const label =
+            title + (plan ? `<span class="meta">${plan}</span>` : "");
+          const heading = `<button class="row-title" aria-expanded="${open}" data-do="fold:${id}">${icon("command", 20)}${label}${icon(open ? "up" : "down", 18)}</button>`;
+          return `<div class="usage">${heading}${open ? `<div class="readings">${readings.join("")}</div>` : ""}</div>`;
+        }
+        const groups = providers.map((p, i) =>
+          block(
+            p.name,
+            p.plan,
+            windows.map((name, j) => meter(name, ...p.limits[j])),
+            i,
+          ),
+        );
+        return (
+          header(
+            "Usage limits",
+            ui.note || "From your hub",
+            key("refresh", "refresh", "Refresh usage"),
+            true,
+          ) +
+          main(
+            groups.join("") +
+              '<p class="hint-text">Claude Code updates limits only during a session.</p>',
+          )
+        );
+      }
+      function settings() {
+        return (
+          header("Settings", "", key("usage", "gauge", "Usage limits")) +
+          main(
+            section("Pairing") +
+              group(
+                `<div class="setting">${icon("server")}<div class="grow">Hub<span class="meta">Wi-Fi · 192.0.2.14</span></div></div><div class="setting">${icon("phone")}<div class="grow">Device ID<span class="meta">af452e19</span></div></div>`,
+              ) +
+              section("Notifications") +
+              group(
+                `<button role="switch" aria-checked="${ui.alerts}" class="setting" data-do="alerts">${icon("bell")}<span class="grow">Agent alerts<span class="meta">When an agent needs you or finishes</span></span><i class="toggle"></i></button>`,
+              ) +
+              '<p class="hint-text">Alerts require a connection to your hub.</p><button class="cta secondary" data-do="usage">Usage limits</button>',
+          )
+        );
+      }
+      function approval(a) {
+        const r = requests[a.id];
+        return `<div class="decision"><div class="row-title">${icon(r.icon)}${r.title}?${key("refresh", "refresh", "Reload request")}</div><div class="meta">${r.kind}${ui.note ? " · " + ui.note : ""}</div><p>${r.summary}</p><pre>${r.code}${r.diff ? "\n" + r.diff : ""}</pre><div class="actions"><button data-do="deny" class="secondary">Deny</button><button data-do="approve" class="primary">Approve</button></div></div>`;
+      }
+      // Only split on unescaped pipes outside inline code. A delimiter row is
+      // mandatory so that command pipelines and ordinary terminal output stay text.
+      function tableCells(line) {
+        if (!line?.includes("|") || /^( {4}|\t)/.test(line)) return null;
+        const text = line.trim();
+        const cells = [];
+        let value = "";
+        let boundary = false;
+        for (let i = 0; i < text.length; i++) {
+          const char = text[i];
+          if (char === "\\" && ["|", "\\"].includes(text[i + 1])) {
+            value += text[++i];
+          } else if (char === "\x60") {
+            let end = i + 1;
+            while (text[end] === char) end++;
+            const ticks = text.slice(i, end);
+            const close = text.indexOf(ticks, end);
+            const stop = close === -1 ? end : close + ticks.length;
+            value += text.slice(i, stop).replaceAll("\\|", "|");
+            i = stop - 1;
+          } else if (char === "|") {
+            boundary = true;
+            if (i > 0) cells.push(value.trim());
+            value = "";
+          } else value += char;
+        }
+        if (value || !text.endsWith("|")) cells.push(value.trim());
+        return boundary && cells.length ? cells : null;
+      }
+      function cellText(value) {
+        return escapeText(value).replace(
+          /(\x60+)(.+?)\1|\*\*([^*]+)\*\*|\*([^*]+)\*|~~([^~]+)~~/g,
+          (_, ticks, code, bold, italic, strike) => {
+            if (ticks) return `<code>${code}</code>`;
+            if (bold) return `<b>${bold}</b>`;
+            if (italic) return `<em>${italic}</em>`;
+            return `<del>${strike}</del>`;
+          },
+        );
+      }
+      function tableMarkup(headers, rules, body) {
+        const align = rules.map((rule) =>
+          !rule.endsWith(":")
+            ? "left"
+            : rule.startsWith(":")
+              ? "center"
+              : "right",
+        );
+        function cells(row, tag) {
+          return align
+            .map(
+              (side, i) =>
+                `<${tag} class="${side}"${tag === "th" ? ' scope="col"' : ""}>${cellText(row[i] ?? "")}</${tag}>`,
+            )
+            .join("");
+        }
+        const rows = body.map((row) => `<tr>${cells(row, "td")}</tr>`).join("");
+        return `<div class="table-wrap" role="region" aria-label="Message table" tabindex="0"><table><thead><tr>${cells(headers, "th")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+      }
+      function messageContent(raw) {
+        if (!raw.includes("|")) return escapeText(raw);
+        const lines = raw.replace(/\r\n?/g, "\n").split("\n");
+        let fence = "";
+        const parts = [];
+        let plain = [];
+        function flush() {
+          if (plain.length) parts.push(escapeText(plain.join("\n")));
+          plain = [];
+        }
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const marker = line.match(/^ {0,3}(\x60{3,}|~{3,})(.*)$/);
+          if (marker || fence) {
+            if (!fence) fence = marker[1];
+            else if (marker?.[1].startsWith(fence) && !marker[2].trim())
+              fence = "";
+            plain.push(line);
+            continue;
+          }
+          const headings = tableCells(line);
+          const rules = headings && tableCells(lines[i + 1]);
+          if (
+            !rules ||
+            rules.length !== headings.length ||
+            !rules.every((rule) => /^:?-+:?$/.test(rule))
+          ) {
+            plain.push(line);
+            continue;
+          }
+          flush();
+          i++;
+          const rows = [];
+          while (i + 1 < lines.length) {
+            const row = tableCells(lines[i + 1]);
+            if (!row || row.length > rules.length) break;
+            rows.push(row);
+            i++;
+          }
+          parts.push(tableMarkup(headings, rules, rows));
+        }
+        flush();
+        return parts.join("");
+      }
+      function turn(owner, body) {
+        let content = messageContent(body);
+        if (owner === "You")
+          content = content.replace(
+            /^\/[\w:-]+/,
+            '<span class="invocation">$&</span>',
+          );
+        return `<div class="turn ${owner === "You" ? "user" : ""}"><strong>${owner}</strong><div>${content}</div></div>`;
+      }
+      function segments(items, active) {
+        return `<div class="segment">${items
+          .map(
+            ([action, label]) =>
+              `<button aria-pressed="${action === active}" data-do="${action}">${label}${action === active ? '<i class="tab-mark" aria-hidden="true"></i>' : ""}</button>`,
+          )
+          .join("")}</div>`;
+      }
+      const pairingResult =
+        "The code now appears in two groups of three digits. The error layout is unchanged. The debug build passed.";
+      const pairingMessage = [
+        "I updated the pairing screen.",
+        "| Check | Result |",
+        "| :--- | :--- |",
+        "| Pairing code | Two groups of three |",
+        "| Error layout | Unchanged |",
+        "| Debug build | **Passed** in 41 s |",
+      ].join("\n");
+      const buildReport =
+        "Edit  PairScreen.kt\nBash  ./gradlew :app:assembleDebug\nBUILD SUCCESSFUL in 41s";
+
+      function sessionSummary(a, status, prompt, reply, built, latest) {
+        const question = status === "blocked" && ui.question;
+        const request =
+          status === "blocked" && !question ? requests[a.id] : null;
+        const decision = ui.decisions[a.id];
+        const outcome =
+          decision === "Approved"
+            ? "Approved. Claude can continue."
+            : decision === "Denied"
+              ? "Denied. Claude stopped."
+              : built
+                ? pairingResult
+                : reply;
+        const title = question
+          ? "Pairing instructions"
+          : a.id >= 10
+            ? "New tab"
+            : a.task;
+        const intro = `<div class="recap-intro"><h3>${title}</h3><p>${outcome}</p></div>`;
+        const item = (glyph, label, value) =>
+          `<div class="recap-row">${icon(glyph, 20)}<div><strong>${label}</strong><p>${value}</p></div></div>`;
+        let content = "";
+        if (question || request) {
+          const title = question ? "Your answer is needed" : "Needs approval";
+          const detail = question ? questionTitle() : request.summary;
+          const action = question ? "answer" : "text";
+          content += `<aside class="recap-pending"><strong>${title}</strong><p>${detail}</p>
+            <button class="primary cta" data-do="${action}">${question ? "Answer question" : "Review request"}${icon("arrow", 18)}</button></aside>`;
+        }
+        if (latest && !question) {
+          content +=
+            section("Latest exchange") +
+            group(
+              item("insert", "You", escapeText(latest.text)) +
+                item("agents", a.app, escapeText(latest.reply)),
+              "recap-rows",
+            );
+        }
+        if (built) {
+          content +=
+            section("Activity") +
+            group(
+              item("edit", "PairScreen.kt", "Updated the pairing code layout") +
+                `<button class="recap-row" data-do="steps" aria-expanded="${ui.steps}">${icon("done", 20)}<span class="grow"><strong>Debug build passed</strong><span>assembleDebug · 41 s</span></span>${icon(ui.steps ? "up" : "down", 18)}</button>` +
+                (ui.steps ? `<pre>${buildReport}</pre>` : ""),
+              "recap-rows",
+            );
+        }
+        if (prompt)
+          content +=
+            section("Original request") +
+            `<p class="recap-prompt">${escapeText(prompt)}</p>`;
+        return main(intro + content, "recap");
+      }
+
+      function conversation() {
+        const a = ui.agent,
+          isQuestion = ui.id === 3 && ui.question;
+        const s = isQuestion ? "blocked" : current(a);
+        const blocked = s === "blocked";
+        const result = ui.decisions[a.id];
+        const head = header(
+          a.name,
+          spaces[a.space] +
+            " · " +
+            (a.app === "Claude" ? "Claude Code" : "Codex"),
+          state(s),
+          true,
+        );
+        const bar = segments(
+          [
+            ["text", "Transcript"],
+            ["live", "Live"],
+            ["summary", "Summary"],
+          ],
+          ui.view,
+        );
+        const history = ui.messages[a.id] || [];
+        const prompt = isQuestion
+          ? "Make the pairing instructions easier to read on a phone."
+          : a.prompt;
+        const reply = isQuestion
+          ? "I need your input before I change the layout."
+          : a.reply;
+        const built = a.id === 3 && !isQuestion && s === "done";
+        if (ui.view === "summary") {
+          return (
+            head +
+            bar +
+            sessionSummary(a, s, prompt, reply, built, history.at(-1))
+          );
+        }
+        const first = prompt ? turn("You", prompt) : "";
+        const tools =
+          a.id === 3 && !isQuestion
+            ? `<button class="steps" data-do="steps" aria-expanded="${ui.steps}">${icon(ui.steps ? "down" : "right", 16)}2 steps · Edit and build</button>${ui.steps ? `<pre>${buildReport}</pre>` : ""}`
+            : "";
+        const end = built
+          ? turn("review · t1zq", "Please check the error layout, too.") +
+            turn("Claude", pairingMessage)
+          : "";
+        const decision = blocked
+          ? isQuestion
+            ? ui.sheet
+              ? ""
+              : '<button class="cta primary" data-do="answer">Answer question</button>'
+            : approval(a)
+          : "";
+        const updated = result
+          ? `<p class="feedback">${icon("done", 17, "positive")}${result === "Approved" ? "Approved. Claude can continue." : "Denied. Claude stopped."}</p>`
+          : "";
+        const text =
+          first +
+          turn(a.app, reply) +
+          tools +
+          end +
+          updated +
+          history
+            .map((msg) => turn("You", msg.text) + turn(a.app, msg.reply))
+            .join("");
+        const liveReply = built
+          ? `review · t1zq  Please check the error layout, too.\n\n${messageContent(pairingMessage)}\n`
+          : "";
+        const live = `<div class="terminal" role="region" aria-label="Live output" tabindex="0"><b>${a.app} · ${spaces[a.space]}</b>\n\n${prompt ? "› " + messageContent(prompt) + "\n\n" : ""}${messageContent(reply)}\n\n${a.id === 3 && !isQuestion ? buildReport + "\n\n" : ""}${liveReply}${isQuestion ? questionTitle() : blocked ? escapeText(requests[a.id].code) : result || stateNames[s]}${history.map((msg) => "\n\n› " + messageContent(msg.text) + "\n\n" + messageContent(msg.reply)).join("")}</div>`;
+        return (
+          head +
+          bar +
+          (ui.view === "live" ? live : main(text + decision, "log")) +
+          (ui.view === "live"
+            ? '<p class="feedback">Read-only terminal</p>'
+            : !blocked && s !== "error"
+              ? messageBox(a)
+              : "") +
+          (isQuestion && ui.sheet ? questionSheet() : "")
+        );
+      }
+
+      // These examples are local to the viewer. No skill, answer or message leaves it.
+      const skills = [
+        "mobile-native",
+        "impeccable",
+        "playwright",
+        "council",
+        "language",
+        "break-ui",
+        "animate",
+        "apple-design",
+      ];
+      const draftSamples = {
+        message:
+          "Check the pairing screen on a small phone.\nKeep the current error message.",
+        skills: "/",
+        skillDraft: "/mobile-native Review the pairing screen on Android.",
+      };
+      function composerPage() {
+        if (!ui.draft) return "transcript";
+        if (ui.agent.app !== "Claude" || !ui.draft.startsWith("/"))
+          return "message";
+        return /\s/.test(ui.draft) ? "skillDraft" : "skills";
+      }
+      function skillRows() {
+        if (composerPage() !== "skills") return "";
+        const q = ui.draft.slice(1).toLowerCase();
+        const items = skills
+          .map((name, i) =>
+            name.includes(q)
+              ? `<button type="button" data-do="skill:${i}"><span>/${name}</span>${icon("insert", 17)}</button>`
+              : "",
+          )
+          .join("");
+        return `<div class="skill-heading"><strong>Skills</strong><span class="meta">${q ? "Matching names" : "Type to filter"}</span>${key("clearSkill", "close", "Close skills")}</div><div class="skill-options">${items || '<p class="meta">No skills match. Try a shorter name.</p>'}</div>`;
+      }
+      function messageBox(a) {
+        const claude = a.app === "Claude";
+        return `<div class="skill-panel" ${composerPage() === "skills" ? "" : "hidden"}>${skillRows()}</div><form class="composer" data-form="send">
+          ${claude ? '<button type="button" class="slash" title="Choose a skill" aria-label="Choose a skill" data-do="openSkills" ' + (ui.draft ? "hidden" : "") + "><span>/</span></button>" : ""}
+          <textarea aria-label="Message ${a.name}" rows="1" name="message" placeholder="Message ${a.name}" autocomplete="off" maxlength="4000" required>${escapeText(ui.draft)}</textarea>
+          <button class="key send" aria-label="Send message" type="submit" ${!ui.draft.trim() || composerPage() === "skills" ? "disabled" : ""}>${icon("send", 21)}</button></form>`;
+      }
+      function updateDraft(text) {
+        const prev = composerPage();
+        ui.draft = text;
+        const active = composerPage(),
+          picking = active === "skills";
+        for (const form of gallery.querySelectorAll(".composer")) {
+          const panel = form.previousElementSibling;
+          panel.hidden = !picking;
+          if (picking || prev === "skills") panel.innerHTML = skillRows();
+          const slash = form.querySelector(".slash");
+          if (slash) slash.hidden = !!text;
+          form.querySelector(".send").disabled = !text.trim() || picking;
+        }
+        if (picking || prev === "skills")
+          for (const log of gallery.querySelectorAll(".log"))
+            log.scrollTop = log.scrollHeight;
+      }
+      const answers = [
+        "Pairing screen",
+        "Pairing error",
+        "Device confirmation",
+      ];
+      const layouts = [
+        ["Two groups of three", "123 456"],
+        ["Three pairs", "12 34 56"],
+        ["One group", "123456"],
+      ];
+      const questionPages = [
+        "single",
+        "question",
+        "textAnswer",
+        "multiStep",
+        "review",
+      ];
+      function startQuestion(page) {
+        const review = page === "review";
+        Object.assign(ui, {
+          question: review ? "multiStep" : page,
+          sheet: true,
+          review,
+          step: review ? 1 : 0,
+          choice: 0,
+          checks: review ? [0, 2] : [0],
+          typing: page === "textAnswer",
+          custom:
+            page === "textAnswer"
+              ? "Enter the six digits shown on your hub."
+              : "",
+        });
+      }
+      function questionTitle() {
+        if (ui.review)
+          return ui.question === "multiStep"
+            ? "Review your answers"
+            : "Review your answer";
+        if (
+          ui.question === "single" ||
+          (ui.question === "multiStep" && ui.step === 0)
+        )
+          return "How should I group the pairing code?";
+        if (ui.question === "textAnswer")
+          return "What should the pairing hint say?";
+        return "Which screens should use the new layout?";
+      }
+      function responseParts() {
+        const parts = [];
+        if (ui.question === "single" || ui.question === "multiStep") {
+          parts.push([
+            "Pairing code",
+            ui.question === "single" && ui.typing
+              ? ui.custom.trim()
+              : layouts[ui.choice][0],
+          ]);
+        }
+        if (ui.question === "question" || ui.question === "multiStep") {
+          parts.push([
+            "Screens",
+            ui.checks
+              .map((i) => answers[i])
+              .concat(ui.typing ? [ui.custom.trim()] : [])
+              .join("\n"),
+          ]);
+        }
+        if (ui.question === "textAnswer")
+          parts.push(["Pairing hint", ui.custom.trim()]);
+        return parts;
+      }
+      function questionSheet() {
+        const wizard = ui.question === "multiStep";
+        const radio = ui.question === "single" || (wizard && !ui.step);
+        const review = ui.review;
+        const typed = ui.question === "textAnswer";
+        const title =
+          wizard && !review ? `Question ${ui.step + 1} of 2` : "Claude Code";
+        const choices = radio
+          ? layouts
+              .map(
+                ([label, sample], i) =>
+                  `<label class="choice"><input type="radio" name="layout" value="${i}" ${ui.choice === i && (!ui.typing || wizard) ? "checked" : ""}><span class="grow">${label}<span class="meta code-example">${sample}</span></span></label>`,
+              )
+              .join("")
+          : answers
+              .map(
+                (label, i) =>
+                  `<label class="choice"><input type="checkbox" name="option" value="${i}" ${ui.checks.includes(i) ? "checked" : ""}>${label}</label>`,
+              )
+              .join("");
+        const other = ui.typing
+          ? `<div class="custom-field"><input name="custom" aria-label="Custom answer" placeholder="Type your answer" maxlength="4000" required value="${escapeText(ui.custom)}">${key("cancelCustom", "close", "Remove custom answer")}</div>`
+          : `<button type="button" class="type-answer" data-do="typeAnswer">${icon("edit", 18)} Type something</button>`;
+        let content;
+        if (review)
+          content = responseParts()
+            .map(
+              ([label, value]) =>
+                `<div class="answer"><strong>${label}</strong>${escapeText(value)}</div>`,
+            )
+            .join("");
+        else if (typed)
+          content = `<label class="written"><span class="meta">Use the exact text you want on the screen.</span><textarea rows="4" name="custom" maxlength="4000" aria-label="Your answer" placeholder="Type your answer" required>${escapeText(ui.custom)}</textarea></label>`;
+        else
+          content = `<p class="meta">${radio ? "Choose one option." : "Select all that apply."}</p>${choices}${wizard && radio ? "" : other}`;
+        const [action, back] = review
+          ? ["editAnswer", "Edit"]
+          : wizard && ui.step
+            ? ["previousStep", "Back"]
+            : ["chat", "Chat about this"];
+        const primary = review
+          ? wizard
+            ? "Submit answers"
+            : "Submit answer"
+          : wizard && radio
+            ? "Next"
+            : typed
+              ? "Send answer"
+              : ui.question === "single"
+                ? "Use answer"
+                : "Review";
+        return `<div class="scrim"><form class="sheet" data-form="question" role="dialog" aria-label="Question from Claude">
+          <div class="row-title"><span class="grow">${title}</span>${key("closeQuestion", "close", "Close question")}</div>
+          <h3>${questionTitle()}</h3>${content}
+          <div class="actions"><button type="button" data-do="${action}" class="secondary">${back}</button>
+            <button class="primary" type="submit" ${review || radio || ui.typing || ui.checks.length ? "" : "disabled"}>${primary}</button></div>
+        </form></div>`;
+      }
+
+      const recent = ["mobile-ui", "api-client", "design-kit"];
+      const launchers = ["Claude Code", "Codex", "Terminal"];
+      function create() {
+        const space = ui.newSpace;
+        const items = space ? recent : spaces;
+        const options = items
+          .map(
+            (item, i) =>
+              `<option value="${i}" ${i === (space ? ui.folder : ui.space) ? "selected" : ""}>${space ? "~/code/" : ""}${item}</option>`,
+          )
+          .join("");
+        const form = `<form class="new-form" data-form="create">
+    <label>${space ? "Recent folder" : "Space"}<span class="folder-select"><select name="target">${options}</select>${icon("down", 18)}</span></label>
+    <span class="meta">${space ? "The new space uses the folder name." : "The new tab uses the folder for this space."}</span>
+    <fieldset><legend>${space ? "Agent" : "Open with"}</legend>
+      <div class="choices${space ? "" : " tab-choices"}">${launchers
+        .slice(0, space ? 2 : 3)
+        .map(
+          (app, i) =>
+            `<label>${space ? "" : icon(["agents", "layers", "command"][i], 20)}${space ? "" : app}<input type="radio" name="app" value="${i}" ${i ? "" : "checked"}>${space ? app : ""}</label>`,
+        )
+        .join("")}</div>
+    </fieldset>
+    <label class="first-message">First message <span class="meta">(optional)</span><textarea name="prompt" maxlength="4000" rows="3" placeholder="What should the agent do?"></textarea></label>
+    ${space ? "" : '<p class="shell-hint meta">Open the default shell in this folder. You can launch Claude Code or Codex from the prompt.</p>'}
+    <button class="primary cta" type="submit"><span>Create ${space ? "space" : "tab"}</span>${space ? "" : '<span class="shell-submit">Open terminal</span>'}</button>
+  </form>`;
+        return (
+          header("Create", "On your hub", "", true) +
+          segments(
+            [
+              ["newTab", "New tab"],
+              ["newSpace", "New space"],
+            ],
+            space ? "newSpace" : "newTab",
+          ) +
+          main(form)
+        );
+      }
+      // This terminal is a local preview. Commands are never sent to the hub.
+      function terminalTab(space, name, id) {
+        return {
+          id,
+          space,
+          name,
+          app: "Terminal",
+          state: "idle",
+          task: "Default shell",
+          lines: [],
+          drafts: {},
+        };
+      }
+      function openShell(shell, back) {
+        ui.shell = shell;
+        ui.shellBack = back;
+        ui.page = "terminal";
+        ui.draft = "";
+      }
+      function shellView() {
+        const shell = ui.shell;
+        const folder = spaces[shell.space];
+        const history = shell.lines
+          .map(
+            ([command, output]) =>
+              `<div class="shell-line"><b>%</b> ${escapeText(command)}${output ? "\n" + escapeText(output) : ""}</div>`,
+          )
+          .join("");
+        const actions = ["claude", "codex"]
+          .map(
+            (command, i) =>
+              `<button type="button" class="secondary" data-do="launch:${command}">${icon(i ? "layers" : "agents", 19)}${launchers[i]}</button>`,
+          )
+          .join("");
+        return (
+          header(
+            shell.name,
+            folder + " · zsh",
+            key("clearTerminal", "refresh", "Clear terminal"),
+            true,
+          ) +
+          `<div class="shell-output terminal" role="region" aria-label="Terminal output"><b>~/code/${folder}</b><div class="shell-history" role="log">${history}</div><form class="shell-input" data-form="shell"><span aria-hidden="true">%</span><input aria-label="Terminal command" type="text" name="command" maxlength="500" placeholder="Enter command" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="key" type="submit" aria-label="Run command">${icon("insert", 21)}</button></form></div>
+          <div class="shell-actions"><h3>Launch in this tab</h3><div>${actions}</div><p class="meta">Preview only. Commands stay on this page.</p></div>`
+        );
+      }
+      function runCommand(raw) {
+        const command = raw.trim();
+        const shell = ui.shell;
+        if (command === "clear") {
+          shell.lines = [];
+          return;
+        }
+        if (command === "claude" || command === "codex") {
+          const app = command === "claude" ? "Claude" : "Codex";
+          const name = app === "Claude" ? "Claude Code" : app;
+          shell.lines.push([command, ""]);
+          // Each tool keeps its own transcript inside the same terminal tab.
+          const id = `shell-${shell.id}-${command}`;
+          enterAgent(id, {
+            id,
+            app,
+            name,
+            space: shell.space,
+            prompt: "",
+            state: "idle",
+            task: name + " in " + shell.name,
+            reply: "Ready for your first message.",
+          });
+          ui.draft = shell.drafts[id] || "";
+          return;
+        }
+        const folder = spaces[shell.space];
+        const output = {
+          help: "claude   Launch Claude Code\ncodex    Launch Codex\npwd      Show the current folder\nclear    Clear the terminal",
+          pwd: "~/code/" + folder,
+        };
+        shell.lines.push([
+          command,
+          Object.hasOwn(output, command)
+            ? output[command]
+            : "Preview supports claude, codex, pwd, help and clear.",
+        ]);
+      }
+      function device() {
+        let html;
+        switch (ui.page) {
+          case "offline":
+          case "connecting":
+          case "home":
+            html = home();
+            break;
+          case "spaces":
+          case "agents":
+            html = directory();
+            break;
+          case "space":
+            html = spaceDetail();
+            break;
+          case "agent":
+            html = conversation();
+            break;
+          case "usage":
+            html = usage();
+            break;
+          case "terminal":
+            html = shellView();
+            break;
+          case "create":
+            html = create();
+            break;
+          case "settings":
+            html = settings();
+            break;
+        }
+        const top = ["home", "spaces", "agents", "settings"].includes(ui.page);
+
+        return `<div class="device" data-page="${ui.page}">${statusBar}${html}${top ? nav() : ""}<div class="gesture" aria-hidden="true"></div>${ui.drawer ? drawer() : ""}</div>`;
+      }
+      const gallery = document.getElementById("preview");
+      // Match progress within the same list or sheet, even when row heights vary.
+      const scrollAreas = [
+        ".scroller",
+        ".terminal",
+        ".sheet",
+        ".skill-options",
+        ".app-drawer",
+      ];
+      const mirrored = new WeakMap();
+      function scrollProgress(el) {
+        const range = el.scrollHeight - el.clientHeight;
+        return range > 0 ? Math.min(1, Math.max(0, el.scrollTop / range)) : 0;
+      }
+      function alignScroll(area, progress, source) {
+        for (const peer of gallery.querySelectorAll(area)) {
+          if (peer === source) continue;
+          const top = progress * (peer.scrollHeight - peer.clientHeight);
+          if (Math.abs(peer.scrollTop - top) < 0.5) continue;
+          peer.scrollTop = top;
+          mirrored.set(peer, peer.scrollTop);
+        }
+      }
+      gallery.addEventListener(
+        "scroll",
+        ({ target }) => {
+          if (target === gallery) return;
+          const expected = mirrored.get(target);
+          mirrored.delete(target);
+          if (target.matches(".table-wrap")) {
+            const range = target.scrollWidth - target.clientWidth;
+            if (range <= 0 || target.scrollLeft === expected) return;
+            const index = Array.from(
+              target.closest(".device").querySelectorAll(".table-wrap"),
+            ).indexOf(target);
+            const progress = target.scrollLeft / range;
+            for (const phone of gallery.querySelectorAll(".device")) {
+              const peer = phone.querySelectorAll(".table-wrap")[index];
+              if (!peer || peer === target) continue;
+              const left = progress * (peer.scrollWidth - peer.clientWidth);
+              if (Math.abs(peer.scrollLeft - left) < 0.5) continue;
+              peer.scrollLeft = left;
+              mirrored.set(peer, peer.scrollLeft);
+            }
+            return;
+          }
+          if (target.scrollTop === expected) return;
+          const area = scrollAreas.find((selector) => target.matches(selector));
+          if (area && target.scrollHeight > target.clientHeight)
+            alignScroll(area, scrollProgress(target), target);
+        },
+        { capture: true, passive: true },
+      );
+      function fit() {
+        const cols = mode === "both" && innerWidth >= 675 ? 2 : 1;
+        const css = getComputedStyle(gallery);
+        const space =
+          gallery.clientWidth -
+          parseFloat(css.paddingInlineStart) -
+          parseFloat(css.paddingInlineEnd) -
+          (cols - 1) * parseFloat(css.columnGap);
+        const width = Math.min(380, Math.floor(space / cols));
+        const heightLimit = Math.max(0.8, (innerHeight - 24) / 800);
+        const scale = innerWidth < 675 ? 1 : Math.min(width / 380, heightLimit);
+        gallery.style.setProperty("--cols", cols);
+        gallery.style.setProperty(
+          "--width",
+          Math.min(width, 380 * scale) + "px",
+        );
+        gallery.style.setProperty("--scale", scale);
+      }
+      // The gallery replaces the phone markup on a state change. Animate just
+      // the affected controls, never replay an entire phone on every render.
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      const canMove = () =>
+        !reduced.matches &&
+        !document.documentElement.classList.contains("keyboard") &&
+        !!Element.prototype.animate;
+      const motionStyle = getComputedStyle(document.documentElement);
+      const easeOut = motionStyle.getPropertyValue("--ease-out").trim();
+      const easeMove = motionStyle.getPropertyValue("--ease-in-out").trim();
+      const easePanel = motionStyle.getPropertyValue("--ease-drawer").trim();
+      document.addEventListener(
+        "pointerdown",
+        () => document.documentElement.classList.remove("keyboard"),
+        true,
+      );
+      document.addEventListener(
+        "keydown",
+        () => document.documentElement.classList.add("keyboard"),
+        true,
+      );
+      function reveal(element, transform = "translateY(6px)", duration = 180) {
+        if (element)
+          element.animate(
+            [
+              { opacity: 0.25, transform },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration, easing: easeOut },
+          );
+      }
+      function panelMotion(scrim, closing) {
+        const panel = scrim.firstElementChild;
+        const start = panel.matches(".app-drawer")
+          ? "translateX(-100%)"
+          : "translateY(100%)";
+        const options = {
+          duration: closing ? 200 : 250,
+          easing: easePanel,
+          direction: closing ? "reverse" : "normal",
+        };
+        panel.animate([{ transform: start }, { transform: "none" }], options);
+        const fade = scrim.animate([{ opacity: 0 }, { opacity: 1 }], options);
+        if (closing) {
+          scrim.inert = true;
+          scrim.classList.add("departing");
+          fade.onfinish = fade.oncancel = () => scrim.remove();
+        }
+      }
+      function animateChange(phone, old, action) {
+        const [cmd, arg] = action.split(":");
+        const find = (selector) => phone.querySelector(selector);
+        const target = find(`[data-do="${action}"]`);
+        const overlay = find(".scrim");
+        const prior = old?.querySelector(".scrim:not(.departing)");
+        if (overlay) {
+          if (!prior) panelMotion(overlay, false);
+          else if (cmd === "typeAnswer" || cmd === "cancelCustom")
+            reveal(find(".custom-field, .type-answer"));
+          else
+            reveal(
+              find(".sheet"),
+              cmd === "previousStep" || cmd === "editAnswer"
+                ? "translateX(-8px)"
+                : "translateX(8px)",
+            );
+          return;
+        }
+        if (
+          prior &&
+          ["closeQuestion", "dismiss", "chat", "submit"].includes(cmd)
+        ) {
+          phone.append(prior);
+          panelMotion(prior, true);
+        }
+        const currentTab = find(".segment [aria-pressed=true]");
+        const oldTab = old?.querySelector(".segment [aria-pressed=true]");
+        if (
+          oldTab &&
+          currentTab &&
+          currentTab.dataset.do !== oldTab.dataset.do
+        ) {
+          const from = find(`.segment [data-do="${oldTab.dataset.do}"]`);
+          if (from) {
+            const dx = from.offsetLeft - currentTab.offsetLeft;
+            currentTab
+              .querySelector(".tab-mark")
+              .animate(
+                [{ transform: `translateX(${dx}px)` }, { transform: "none" }],
+                { duration: 200, easing: easeMove },
+              );
+            reveal(
+              find(".scroller,.terminal"),
+              `translateX(${dx < 0 ? 8 : -8}px)`,
+            );
+            return;
+          }
+        }
+        switch (cmd) {
+          case "open":
+          case "fold":
+          case "steps": {
+            const button = target || find('[data-do="steps"]');
+            if (!button) return;
+            const expanded = button.getAttribute("aria-expanded") === "true";
+            const arrow =
+              button.querySelector("svg:last-child") ||
+              button.querySelector("svg");
+            const angle = button.matches(".steps") ? 90 : 180;
+            arrow?.animate(
+              [
+                { transform: `rotate(${expanded ? -angle : angle}deg)` },
+                { transform: "none" },
+              ],
+              { duration: 180, easing: easeOut },
+            );
+            if (expanded)
+              reveal(
+                cmd === "open"
+                  ? button.parentElement.nextElementSibling
+                  : button.nextElementSibling,
+                "translateY(-5px)",
+              );
+            return;
+          }
+          case "favorite":
+            reveal(target?.querySelector("svg"), "scale(0.9)", 160);
+            return;
+          case "clearTerminal":
+          case "refresh":
+            target
+              ?.querySelector("svg")
+              ?.animate(
+                [{ transform: "rotate(-180deg)" }, { transform: "none" }],
+                { duration: 250, easing: easeOut },
+              );
+            reveal(find(".decision .meta,.head .subtitle"));
+            return;
+          case "approve":
+          case "deny":
+            reveal(find(".feedback"));
+            reveal(find(".head .state"), "scale(0.95)");
+            return;
+          case "openSkills":
+            reveal(find(".skill-panel"), "translateY(8px)");
+            return;
+          case "clearSkill":
+          case "skill":
+            reveal(find(".composer"), "translateY(3px)", 150);
+            return;
+          case "closeQuestion":
+          case "dismiss":
+            return;
+          case "submit":
+            if (arg === "shell" && ui.page === "terminal") {
+              reveal(find(".shell-line:last-child"), "translateY(3px)", 150);
+              return;
+            }
+            if (arg !== "create" && arg !== "shell") {
+              reveal(find(".log .turn:last-child"), "translateY(6px)");
+              return;
+            }
+            break;
+        }
+        reveal(
+          find(".scroller,.terminal"),
+          cmd === "back" ? "translateX(-8px)" : "translateY(6px)",
+        );
+        const dest = find(".bottom [aria-current]");
+        if (
+          dest &&
+          old?.querySelector(".bottom [aria-current]")?.dataset.do !==
+            dest.dataset.do
+        )
+          reveal(dest.querySelector("i"), "scale(0.95)", 160);
+      }
+
+      function render(action) {
+        const previous =
+          action && canMove() ? gallery.querySelectorAll(".device") : null;
+        gallery.innerHTML = modes
+          .map(
+            (variant) => `
+    <section class="preview ${variant.toLowerCase()} ink" aria-label="Ink ${variant}">
+      ${device()}
+    </section>`,
+          )
+          .join("");
+        fit();
+        for (const sheet of document.querySelectorAll(".scrim")) {
+          for (const child of sheet.parentElement.children)
+            if (child !== sheet) child.inert = true;
+        }
+        for (const log of document.querySelectorAll(".log,.terminal")) {
+          log.scrollTop = log.scrollHeight;
+        }
+        if (previous)
+          gallery
+            .querySelectorAll(".device")
+            .forEach((phone, i) => animateChange(phone, previous[i], action));
+      }
+      function enterAgent(id, agent = agents[id]) {
+        if (agent.app === "Terminal") {
+          openShell(agent, ui.page);
+          return;
+        }
+        if (ui.page !== "agent") ui.from = ui.page;
+        Object.assign(ui, {
+          id,
+          agent,
+          draft: "",
+          page: "agent",
+          question: false,
+          view: "text",
+          steps: false,
+          note: "",
+          sheet: false,
+        });
+      }
+      // Direct links hold the connection state. Only Retry runs the demo.
+      let retryTimer;
+      function show(page) {
+        clearTimeout(retryTimer);
+        ui.note = "";
+        if (page === "spaces" || page === "agents") ui.query = "";
+        if (page === "terminal") {
+          ui.sampleShell ??= terminalTab(0, "Terminal", "sample");
+          openShell(ui.sampleShell, "home");
+          return;
+        }
+        if (page === "newSpace") {
+          show("create");
+          ui.newSpace = true;
+          return;
+        }
+        if (page === "live" || page === "summary") {
+          show("transcript");
+          ui.view = page;
+          return;
+        }
+        if (page === "space") {
+          ui.back = "home";
+          ui.space = 0;
+        }
+        if (
+          [
+            "approval",
+            "editApproval",
+            "transcript",
+            ...Object.keys(draftSamples),
+            ...questionPages,
+          ].includes(page)
+        ) {
+          ui.page = "home";
+          const id = page === "approval" ? 0 : page === "editApproval" ? 1 : 3;
+          enterAgent(id);
+          if (id < 2) {
+            delete ui.decisions[id];
+            delete ui.messages[id];
+          } else if (questionPages.includes(page)) startQuestion(page);
+          else {
+            ui.finished = true;
+            ui.draft = draftSamples[page] || "";
+          }
+        } else if (page === "usage" || page === "create") {
+          ui.returnTo =
+            ui.page === "space"
+              ? "space"
+              : ["home", "spaces", "settings", "agents"].includes(ui.page)
+                ? ui.page
+                : "home";
+          ui.page = page;
+          ui.newSpace = false;
+        } else ui.page = page;
+      }
+      function toggle(arr, value) {
+        return arr.includes(value)
+          ? arr.filter((x) => x !== value)
+          : [...arr, value];
+      }
+      function submitMessage(text, reply) {
+        (ui.messages[ui.id] ??= []).push({ text, reply });
+      }
+      function handle(action) {
+        const [cmd, arg] = action.split(":");
+        const n = Number(arg);
+        if (!["live", "summary", "text", "steps"].includes(cmd))
+          ui.drawer = false;
+        switch (cmd) {
+          case "retry":
+            show("connecting");
+            retryTimer = setTimeout(() => {
+              if (ui.page === "connecting") handle("home");
+            }, 2800);
+            break;
+          case "drawer":
+            ui.drawer = true;
+            break;
+          case "dismiss":
+            break;
+          case "favorite":
+            ui.favorites = toggle(ui.favorites, n);
+            break;
+          case "space":
+            ui.back = ui.page;
+            ui.page = "space";
+            ui.space = n;
+            break;
+          case "agent":
+            enterAgent(n);
+            break;
+          case "launch":
+            runCommand(arg);
+            break;
+          case "clearTerminal":
+            runCommand("clear");
+            break;
+          case "back":
+            if (ui.page === "terminal") {
+              ui.page = ui.shellBack;
+              break;
+            }
+            if (ui.page === "agent" && ui.from === "terminal") {
+              ui.shell.drafts[ui.id] = ui.draft;
+            }
+            ui.page =
+              ui.page === "space"
+                ? ui.back
+                : ui.page === "agent"
+                  ? ui.from
+                  : ui.returnTo || "home";
+            break;
+          case "newSpace":
+            if (ui.page !== "create") show("create");
+            ui.newSpace = true;
+            break;
+          case "newTab":
+            if (ui.page !== "create") show("create");
+            ui.newSpace = false;
+            break;
+          case "open":
+            ui.opened = toggle(ui.opened, n);
+            break;
+          case "fold":
+            ui.closed = toggle(ui.closed, arg);
+            break;
+          case "approve":
+          case "deny":
+            ui.decisions[ui.id] = cmd === "approve" ? "Approved" : "Denied";
+            break;
+          case "refresh":
+            ui.note = ui.page === "usage" ? "Updated just now" : "Up to date";
+            break;
+          case "alerts":
+            ui.alerts = !ui.alerts;
+            for (const button of gallery.querySelectorAll('[data-do="alerts"]'))
+              button.setAttribute("aria-checked", String(ui.alerts));
+            return;
+          case "live":
+          case "summary":
+          case "text":
+            ui.view = cmd;
+            break;
+          case "steps":
+            ui.steps = !ui.steps;
+            break;
+          case "openSkills":
+            ui.draft = "/";
+            break;
+          case "skill":
+            ui.draft = "/" + skills[n] + " ";
+            break;
+          case "clearSkill":
+            ui.draft = "";
+            break;
+          case "previousStep":
+            ui.step = 0;
+            break;
+          case "answer":
+            ui.view = "text";
+            ui.sheet = true;
+            break;
+          case "closeQuestion":
+            ui.sheet = false;
+            break;
+          case "editAnswer":
+            ui.review = false;
+            if (ui.question === "multiStep") ui.step = 0;
+            break;
+          case "typeAnswer":
+            ui.typing = true;
+            break;
+          case "cancelCustom":
+            ui.typing = false;
+            ui.custom = "";
+            break;
+          case "chat":
+            ui.sheet = false;
+            ui.question = false;
+            ui.finished = false;
+            break;
+          default:
+            show(cmd);
+        }
+        render(action);
+      }
+      document.addEventListener("click", (e) => {
+        if (
+          e.target.matches(".shell-output") &&
+          !window.getSelection()?.toString()
+        )
+          e.target.querySelector("input")?.focus();
+        const b = e.target.closest("[data-do]");
+        if (!b) return;
+        const source = b.closest(".preview")?.getAttribute("aria-label");
+        const keyboard = e.detail === 0;
+        handle(b.dataset.do);
+        if (
+          ["openSkills", "clearSkill", "skill"].includes(
+            b.dataset.do.split(":")[0],
+          )
+        ) {
+          const field = gallery.querySelector(
+            '[aria-label="' + source + '"] [name=message]',
+          );
+          field?.focus({ preventScroll: true });
+          field?.setSelectionRange(field.value.length, field.value.length);
+          return;
+        }
+        if (b.dataset.do === "typeAnswer") {
+          const field = gallery.querySelector(
+            '[aria-label="' + source + '"] [name=custom]',
+          );
+          field?.focus({ preventScroll: true });
+          return;
+        }
+        if (keyboard && !b.isConnected) {
+          const area = source
+            ? gallery.querySelector('[aria-label="' + source + '"]') || gallery
+            : gallery;
+          const focus =
+            area.querySelector(`.segment [data-do="${b.dataset.do}"]`) ||
+            area.querySelector(
+              ".sheet button, .device button:not([disabled])",
+            ) ||
+            area.querySelector("button");
+          focus?.focus({ preventScroll: true });
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && ui.drawer) {
+          handle("dismiss");
+          return;
+        }
+        if (e.key === "Escape" && ui.page === "agent" && ui.sheet) {
+          handle("closeQuestion");
+          return;
+        }
+        if (
+          e.key === "Escape" &&
+          e.target.matches(".composer textarea") &&
+          composerPage() === "skills"
+        ) {
+          handle("clearSkill");
+          return;
+        }
+      });
+      gallery.addEventListener("input", (e) => {
+        const t = e.target;
+        if (t.type === "search") {
+          ui.query = t.value;
+          if (ui.page === "spaces")
+            ui.opened = ui.query ? spaces.map((_, i) => i) : [0];
+          else if (ui.query)
+            ui.closed = ui.closed.filter((id) => !Object.hasOwn(sections, id));
+          document
+            .querySelectorAll(".search input")
+            .forEach((el) => (el.value = ui.query));
+          for (const el of gallery.querySelectorAll(".results")) {
+            el.innerHTML = ui.page === "spaces" ? tree() : agentGroups();
+          }
+          return;
+        }
+        if (!t.form || !t.name) return;
+        const forms = gallery.querySelectorAll(
+          '[data-form="' + t.form.dataset.form + '"]',
+        );
+        if (t.name === "option")
+          ui.checks = Array.from(t.form.querySelectorAll("input:checked")).map(
+            (x) => Number(x.value),
+          );
+        if (t.name === "layout") {
+          ui.choice = Number(t.value);
+          if (ui.question === "single" && ui.typing) {
+            ui.typing = false;
+            ui.custom = "";
+            render();
+            return;
+          }
+        }
+        if (t.name === "message") updateDraft(t.value);
+        if (t.name === "custom") ui.custom = t.value;
+        if (t.name === "target" && ui.newSpace) ui.folder = Number(t.value);
+        for (const f of forms) {
+          const copy = f.elements.namedItem(t.name);
+          if (t.name === "option") {
+            copy[Number(t.value)].checked = t.checked;
+            f.querySelector("button[type=submit]").disabled =
+              !ui.checks.length && !ui.typing;
+          } else if (f !== t.form) copy.value = t.value;
+
+          if (canMove() && (t.type === "checkbox" || t.type === "radio")) {
+            const input = f.querySelector(
+              `input[name="${t.name}"][value="${t.value}"]`,
+            );
+            const mark = input?.closest("label");
+            if (mark) reveal(mark, "scale(0.97)", 150);
+          }
+          f.querySelectorAll("input,textarea,select").forEach((input) =>
+            input.setCustomValidity(""),
+          );
+        }
+      });
+      gallery.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const f = e.target,
+          fields = f.elements,
+          data = new FormData(f);
+        const invalid = (field, message) => {
+          field.setCustomValidity(message);
+          field.reportValidity();
+        };
+        if (f.dataset.form === "shell") {
+          const command = data.get("command");
+          if (!command.trim()) return;
+          const source = f.closest(".preview").getAttribute("aria-label");
+          runCommand(command);
+          render("submit:shell");
+          if (ui.page === "terminal") {
+            gallery
+              .querySelector(`[aria-label="${source}"] [name=command]`)
+              ?.focus({ preventScroll: true });
+          }
+          return;
+        }
+        if (f.dataset.form === "send") {
+          const text = data.get("message");
+          if (!text.trim()) return invalid(fields.message, "Enter a message.");
+          if (composerPage() === "skills") return;
+          const skill = skills.find((name) =>
+            text.startsWith("/" + name + " "),
+          );
+          submitMessage(
+            text.trimEnd(),
+            skill
+              ? `I’ll use /${skill}${text.trim().includes(" ") ? " for this request." : ". What would you like me to work on?"}`
+              : "I received your message. This is a sample reply.",
+          );
+          ui.draft = "";
+        } else if (f.dataset.form === "question") {
+          if (fields.custom && !ui.custom.trim())
+            return invalid(fields.custom, "Enter your answer.");
+          if (!ui.review && ui.question === "multiStep" && !ui.step)
+            ui.step = 1;
+          else if (
+            !ui.review &&
+            ["multiStep", "question"].includes(ui.question)
+          )
+            ui.review = true;
+          else {
+            const response = responseParts()
+              .map(([label, value]) =>
+                ui.question === "multiStep" ? label + "\n" + value : value,
+              )
+              .join("\n\n");
+            const replies = {
+              single: "I’ll use that grouping for the pairing code.",
+              textAnswer: "I’ll use that text as the pairing hint.",
+              multiStep: "I’ll use that code format on the selected screens.",
+              question: "I’ll apply the layout to the screens you selected.",
+            };
+            submitMessage(response, replies[ui.question]);
+            ui.question = false;
+            ui.sheet = false;
+            ui.finished = true;
+          }
+        } else {
+          const spaceName = recent[Number(data.get("target"))];
+          const target = ui.newSpace
+            ? spaces.length
+            : Number(data.get("target"));
+          if (ui.newSpace && spaces.includes(spaceName))
+            return invalid(
+              fields.target,
+              "This space already exists. Choose a different folder.",
+            );
+          if (ui.newSpace) spaces.push(spaceName);
+          const base = launchers[Number(data.get("app"))];
+          const app = base === "Claude Code" ? "Claude" : base;
+          const names = bySpace(target).map((a) => a.name);
+          let name = base;
+          for (let n = 2; names.includes(name); n++) name = base + " " + n;
+          const prompt = data.get("prompt");
+          agents.push(
+            app === "Terminal"
+              ? terminalTab(target, name, agents.length)
+              : {
+                  id: agents.length,
+                  space: target,
+                  name,
+                  app,
+                  prompt,
+                  state: prompt ? "working" : "idle",
+                  task: escapeText(prompt) || "Ready for a message",
+                  reply: prompt
+                    ? "I received your first message."
+                    : "Ready for your first message.",
+                },
+          );
+          ui.query = "";
+          ui.opened = [target];
+          ui.closed = ui.closed.filter((s) => s !== "idle");
+          ui.space = target;
+          ui.back = "home";
+          ui.page = "space";
+          enterAgent(agents.length - 1);
+        }
+        render("submit:" + f.dataset.form);
+      });
+      window.addEventListener("resize", fit);
+      const params = new URLSearchParams(location.search);
+      const requestedMode = params.get("mode");
+      const mode = ["light", "dark", "both"].includes(requestedMode)
+        ? requestedMode
+        : matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+      const modes =
+        mode === "both"
+          ? ["Light", "Dark"]
+          : [mode === "dark" ? "Dark" : "Light"];
+      document.documentElement.classList.toggle("dark", mode === "dark");
+      document.querySelector("meta[name=theme-color]").content =
+        mode === "dark" ? "#090c12" : "#eef2f7";
+      const entry = params.get("screen");
+      if (screens.has(entry)) show(entry);
+      render();
+    </script>
+  </body>
+</html>

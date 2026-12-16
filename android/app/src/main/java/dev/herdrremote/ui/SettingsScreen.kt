@@ -12,14 +12,14 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,18 +29,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.herdrremote.HerdrRemoteApp
 import dev.herdrremote.R
-import dev.herdrremote.ui.theme.KeyButton
-import dev.herdrremote.ui.theme.KeyKind
+import dev.herdrremote.ui.theme.Ink
+import dev.herdrremote.ui.theme.InkButton
+import dev.herdrremote.ui.theme.InkDivider
+import dev.herdrremote.ui.theme.InkGroup
+import dev.herdrremote.ui.theme.InkHeader
+import dev.herdrremote.ui.theme.InkIcon
+import dev.herdrremote.ui.theme.InkNote
+import dev.herdrremote.ui.theme.InkSwitch
 import dev.herdrremote.ui.theme.NoteKind
-import dev.herdrremote.ui.theme.Pane
-import dev.herdrremote.ui.theme.PaneHeader
-import dev.herdrremote.ui.theme.PaneNote
-import dev.herdrremote.ui.theme.PaneSwitch
+import dev.herdrremote.ui.theme.SectionHeading
 import dev.herdrremote.watch.WatchService
 
 /**
@@ -54,62 +58,72 @@ fun endpointKind(endpoint: String): String {
 }
 
 @Composable
-fun SettingsScreen(app: HerdrRemoteApp, onForget: () -> Unit) {
+fun SettingsScreen(
+    app: HerdrRemoteApp,
+    onForget: () -> Unit,
+    onUsage: () -> Unit,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    val state by app.repository.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
-        PaneHeader("~/settings")
+        InkHeader("Settings", hub = hub(state), trailing = trailing)
         Column(
             Modifier.weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = Pane.space.xl),
-            verticalArrangement = Arrangement.spacedBy(Pane.space.s),
+                .padding(horizontal = Ink.space.pad)
+                .padding(bottom = 18.dp)
         ) {
-            ListPane("paired mac") {
-                if (app.store.endpoints.isEmpty()) SettingRow(R.drawable.ic_mac, "none")
-                app.store.endpoints.forEach {
-                    val kind = endpointKind(it)
-                    SettingRow(
-                        if (kind == "Tailscale") R.drawable.ic_tail else R.drawable.ic_mac,
-                        it,
-                        kind,
-                    )
+            SectionHeading("Pairing")
+            InkGroup {
+                val endpoints = app.store.endpoints
+                if (endpoints.isEmpty()) SettingRow(R.drawable.ic_ink_server, "Hub", "None")
+                endpoints.forEachIndexed { i, it ->
+                    if (i > 0) InkDivider()
+                    SettingRow(R.drawable.ic_ink_server, it, endpointKind(it))
                 }
-                SettingRow(R.drawable.ic_key, "Device id", app.store.deviceId ?: "-")
+                InkDivider()
+                SettingRow(R.drawable.ic_ink_phone, "Device ID", app.store.deviceId ?: "-")
             }
             WatchSettings(app)
-            KeyButton(
+            InkButton(
+                "Usage limits",
+                onUsage,
+                Modifier.fillMaxWidth().padding(top = 12.dp),
+                icon = R.drawable.ic_ink_gauge,
+            )
+            InkButton(
                 "Forget this Mac",
                 {
                     app.forgetMac()
                     onForget()
                 },
-                Modifier.fillMaxWidth()
-                    .padding(start = Pane.space.s, end = Pane.space.s, top = Pane.space.s),
-                kind = KeyKind.Stop,
+                Modifier.fillMaxWidth().padding(top = 12.dp),
+                icon = R.drawable.ic_ink_error,
+                bold = true,
             )
             Hint("The Mac keeps this phone listed until you revoke it there.")
         }
     }
 }
 
-/** A settings row: an accent icon, the value, a caption under it and an optional control. */
+/** A settings row: an icon, the value, a caption under it and an optional control. */
 @Composable
 fun SettingRow(
     @DrawableRes icon: Int,
     title: String,
     meta: String? = null,
+    modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
-        Modifier.fillMaxWidth()
-            .heightIn(min = Pane.space.touch)
-            .padding(horizontal = Pane.space.m, vertical = Pane.space.xs),
-        horizontalArrangement = Arrangement.spacedBy(Pane.space.m),
+        modifier.fillMaxWidth().heightIn(min = 69.dp).padding(vertical = Ink.space.s),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(icon), null, Modifier.size(18.dp), Pane.colors.accent)
+        InkIcon(icon, tint = Ink.colors.accent)
         Column(Modifier.weight(1f)) {
-            Text(title, style = Pane.type.title.copy(fontSize = Pane.type.body.fontSize))
-            if (meta != null) Text(meta, style = Pane.type.caption, color = Pane.colors.muted)
+            Text(title, style = Ink.type.body, color = Ink.colors.text)
+            if (meta != null) Text(meta, style = Ink.type.caption, color = Ink.colors.muted)
         }
         trailing()
     }
@@ -119,9 +133,9 @@ fun SettingRow(
 fun Hint(text: String) {
     Text(
         text,
-        Modifier.padding(horizontal = Pane.space.l),
-        style = Pane.type.caption,
-        color = Pane.colors.muted,
+        Modifier.padding(top = 14.dp),
+        style = Ink.type.caption,
+        color = Ink.colors.muted,
     )
 }
 
@@ -157,17 +171,22 @@ fun WatchSettings(app: HerdrRemoteApp) {
                     "Notifications are off for this app, so background watching cannot alert you. Allow them in the system settings to turn this on."
             }
         }
-    ListPane("background watching") {
-        SettingRow(R.drawable.ic_bell, "Notify me when an agent is blocked") {
-            PaneSwitch(
-                checked = watch,
-                onCheckedChange = { on ->
+    SectionHeading("Notifications")
+    InkGroup {
+        SettingRow(
+            R.drawable.ic_ink_bell,
+            "Agent alerts",
+            "When an agent needs you or finishes",
+            Modifier.toggleable(
+                value = watch,
+                role = Role.Switch,
+                onValueChange = { on ->
                     if (!on) {
                         app.store.watch = false
                         watch = false
                         note = null
                         WatchService.stop(context)
-                        return@PaneSwitch
+                        return@toggleable
                     }
                     if (
                         ContextCompat.checkSelfPermission(
@@ -178,11 +197,13 @@ fun WatchSettings(app: HerdrRemoteApp) {
                         turnOn()
                     else ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 },
-            )
+            ),
+        ) {
+            InkSwitch(watch)
         }
     }
-    note?.let { PaneNote(it, NoteKind.Error, Modifier.padding(horizontal = Pane.space.s)) }
+    note?.let { InkNote(it, NoteKind.Error, Modifier.padding(top = 10.dp)) }
     Hint(
-        "Alerts come only while this phone can reach the Mac. The notification never shows the command."
+        "Alerts require a connection to your hub. An expanded alert shows the command only while the phone is unlocked."
     )
 }

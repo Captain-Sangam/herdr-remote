@@ -1,0 +1,3 @@
+Your phone test turn ended without the report in the stated format. Do not test again and do not touch the phone. Give only the report now, from what you did and saw.
+
+The report: your reply opens with a line that contains only the words IMPLEMENT ink-redesign-impl phone2, and closes with a line that contains only the words END IMPLEMENT phone2. Between them: per test 1 to 8, pass, fail or not run, with the screenshot names; then the defects you found, each with the screen, what you did, what you saw, what you expected, and a severity from 1 to 10; then confirmation that the values are restored and the probes are gone, and the Claude Code tab from test 3 is closed. At most 600 words.
