@@ -1,5 +1,13 @@
 # herdr-remote design system: Pane
 
+For the phone redesign, open [19 Ink](../design/ink.html) in a browser. It opens on Home and uses the system appearance.
+The prototype uses sample data and runs offline. [ADR 0032](adr/0032-ink-phone-preview.md) records the choice.
+
+To open a specific state, append `?screen=connecting` or `?screen=approval` to the file URL.
+Use `?mode=both` to compare light and dark modes. Combine the options with `?screen=usage&mode=both`.
+
+The rest of this page describes Pane in the current apps.
+
 - **Status:** Chosen on 9 November 2026.
 - **Owner:** Ajay.
 - **Code:** `android/app/src/main/java/dev/herdrremote/ui/theme/`: `PaneTheme.kt` (tokens) and `PaneComponents.kt` (components).

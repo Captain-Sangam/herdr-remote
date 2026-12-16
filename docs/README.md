@@ -57,6 +57,7 @@ Each ADR keeps the number of its decision in the [decision table](history/techni
 | [0029](adr/0029-paste-and-agent-messages.md)       | Paste wrappers and agent messages show clean.   | Accepted            |
 | [0030](adr/0030-native-question-input.md)          | Check boxes and a text answer for questions.    | Accepted            |
 | [0031](adr/0031-tabs-and-spaces-from-the-phone.md) | The phone starts Claude Code and Codex tabs.    | Accepted            |
+| [0032](adr/0032-ink-phone-preview.md)              | Use 19 Ink for the phone redesign.              | Accepted            |
 
 To add a decision:
 
