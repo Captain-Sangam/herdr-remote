@@ -73,12 +73,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -102,7 +98,6 @@ import dev.herdrremote.ui.theme.InkIcon
 import dev.herdrremote.ui.theme.InkKey
 import dev.herdrremote.ui.theme.InkShape
 import dev.herdrremote.ui.theme.InkSheet
-import dev.herdrremote.ui.theme.JetBrainsMono
 import dev.herdrremote.ui.theme.NoteKind
 import dev.herdrremote.ui.theme.Pane
 import dev.herdrremote.ui.theme.PaneNote
@@ -515,38 +510,6 @@ fun fold(items: List<TranscriptItem>): List<Entry> {
     return out
 }
 
-private val heading = Regex("^#{1,6} ")
-// A code span opens and closes with the same one or two backticks; three start a fence.
-private val inline = Regex("""\*\*(.+?)\*\*|(?<!`)(`{1,2})(?!`)(.+?)(?<!`)\2(?!`)""")
-
-/**
- * Light markdown for a message: `# heading` and `**bold**` show bold, `` `code` `` shows in the
- * [code] colour, and their marks go. The rest (lists, tables, fences) stays as written.
- */
-fun markdown(text: String, code: Color): AnnotatedString = buildAnnotatedString {
-    text.split('\n').forEachIndexed { i, raw ->
-        if (i > 0) append('\n')
-        val h = heading.find(raw)
-        val line = if (h == null) raw else raw.substring(h.range.last + 1)
-        val start = length
-        var at = 0
-        for (m in inline.findAll(line)) {
-            append(line, at, m.range.first)
-            val (bold, _, mono) = m.destructured
-            if (m.groups[1] != null)
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(bold) }
-            // "`` `x` ``" shows "`x`": the spaces only keep the inner backticks apart.
-            else
-                withStyle(SpanStyle(color = code, fontFamily = JetBrainsMono)) {
-                    append(mono.removeSurrounding(" "))
-                }
-            at = m.range.last + 1
-        }
-        append(line, at, line.length)
-        if (h != null) addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, length)
-    }
-}
-
 @Composable
 fun Transcript(
     vm: AgentViewModel,
@@ -845,8 +808,13 @@ fun TranscriptRow(it: TranscriptItem, app: String) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                SelectionContainer {
-                    Text(markdown(it.text, c.blue), style = Pane.type.body, color = c.text)
+                val blocks = remember(it.text) { messageBlocks(it.text) }
+                for (b in blocks) when (b) {
+                    is MessageBlock.Text ->
+                        SelectionContainer {
+                            Text(markdown(b.text, c.blue), style = Pane.type.body, color = c.text)
+                        }
+                    is MessageBlock.Table -> MessageTable(b)
                 }
             }
         }
