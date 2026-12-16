@@ -2,6 +2,7 @@ package dev.herdrremote
 
 import dev.herdrremote.net.Agent
 import dev.herdrremote.net.Space
+import dev.herdrremote.ui.SpacesLoad
 import dev.herdrremote.ui.groupAgents
 import dev.herdrremote.ui.lastUpdated
 import dev.herdrremote.ui.searchAgents
@@ -120,5 +121,24 @@ class ListsTest {
         assertEquals("Last updated 59 s ago", lastUpdated(59_999))
         assertEquals("Last updated 2 min ago", lastUpdated(120_000))
         assertEquals("Last updated 3 h ago", lastUpdated(3 * 3_600_000L + 5))
+    }
+
+    @Test
+    fun theSpacesListSurvivesAFailedLoad() {
+        val web = Space("1", "website")
+        // Not loaded yet is not the same as an empty answer.
+        assertEquals(false, SpacesLoad().loaded)
+        val empty = SpacesLoad().after(Result.success(emptyList()))
+        assertEquals(SpacesLoad(emptyList(), null, true), empty)
+        // A load replaces the list and clears the error.
+        val one = SpacesLoad(error = "x").after(Result.success(listOf(web)))
+        assertEquals(SpacesLoad(listOf(web), null, true), one)
+        // A failed load keeps the last list, with the error.
+        assertEquals(
+            SpacesLoad(listOf(web), "down", true),
+            one.after(Result.failure(Exception("down"))),
+        )
+        // No API (not paired): nothing changes.
+        assertEquals(one, one.after(Result.success(null)))
     }
 }

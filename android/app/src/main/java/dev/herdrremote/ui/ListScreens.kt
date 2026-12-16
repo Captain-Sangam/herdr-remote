@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.herdrremote.Gate
 import dev.herdrremote.HerdrRemoteApp
 import dev.herdrremote.R
@@ -189,32 +190,43 @@ fun hub(state: AgentsState): Hub =
 /** Old data stays readable but dimmed while the events stream is down. Rows stay clickable. */
 fun Modifier.stale(state: AgentsState) = alpha(if (state.connected) 1f else 0.45f)
 
-/** /v1/spaces as the screens read it. A failed load keeps the last list. */
+/**
+ * /v1/spaces as the screens read it. [loaded] tells "not loaded yet" from an empty answer. A failed
+ * load keeps the last list.
+ */
 data class SpacesLoad(
     val spaces: List<Space> = emptyList(),
     val error: String? = null,
     val loaded: Boolean = false,
-)
+) {
+    /** The state after a load: a new list, or the last list with the error. Null: not paired. */
+    fun after(result: Result<List<Space>?>): SpacesLoad =
+        result.fold(
+            { if (it == null) this else SpacesLoad(it, null, true) },
+            { copy(error = it.message ?: it.javaClass.simpleName) },
+        )
+}
 
 /**
- * Loads /v1/spaces on each visit (also the return from Create, after a start) and when the agent
- * set changes (a rename makes no event).
+ * The one spaces list of the pairing, in [AppModel]: every screen shows the last list at once. It
+ * loads /v1/spaces again on each visit (also the return from Create, after a start), when the agent
+ * set changes (a rename makes no event) and when the stream connects again.
  */
 @Composable
-fun rememberSpaces(app: HerdrRemoteApp): SpacesLoad {
+fun rememberSpaces(app: HerdrRemoteApp, model: AppModel = viewModel()): SpacesLoad {
     val state by app.repository.state.collectAsStateWithLifecycle()
-    var load by remember { mutableStateOf(SpacesLoad()) }
-    LaunchedEffect(state.agents.keys) {
-        load =
+    LaunchedEffect(state.agents.keys, state.connected) {
+        val result =
             try {
-                app.api()?.spaces()?.let { SpacesLoad(it, null, true) } ?: load
+                Result.success(app.api()?.spaces())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                load.copy(error = e.message ?: e.javaClass.simpleName)
+                Result.failure(e)
             }
+        model.spaces = model.spaces.after(result)
     }
-    return load
+    return model.spaces
 }
 
 /**
@@ -351,7 +363,12 @@ internal fun HomeScreen(
                         NoteKind.Error,
                         Modifier.padding(top = 12.dp),
                     )
-                SectionHeading("All spaces", load.spaces.size, Modifier.padding(top = 7.dp))
+                SectionHeading(
+                    "All spaces",
+                    load.spaces.size.takeIf { load.loaded },
+                    Modifier.padding(top = 7.dp),
+                )
+                if (!load.loaded && load.error == null) EmptyNote("Loading…")
                 if (load.spaces.isNotEmpty())
                     GroupRows(load.spaces) { sp ->
                         InkRow(
@@ -406,7 +423,8 @@ internal fun SpacesScreen(
             )
             if (load.error != null && load.spaces.isEmpty())
                 InkNote("Could not load spaces: ${load.error}", NoteKind.Error)
-            if (tree.isEmpty())
+            if (!load.loaded && load.error == null) EmptyNote("Loading…")
+            else if (tree.isEmpty())
                 EmptyNote(
                     if (query.isBlank()) "No spaces yet." else "No matches. Try a different name."
                 )

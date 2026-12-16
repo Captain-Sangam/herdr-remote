@@ -32,7 +32,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.herdrremote.HerdrRemoteApp
 import dev.herdrremote.R
 import dev.herdrremote.net.Space
@@ -46,6 +48,19 @@ import dev.herdrremote.ui.theme.InkNote
 import dev.herdrremote.ui.theme.InkTheme
 import dev.herdrremote.ui.theme.NoteKind
 import kotlinx.coroutines.launch
+
+/**
+ * The app's state for one pairing, kept across screens, a relock and a recreation of the activity.
+ */
+class AppModel : ViewModel() {
+    /** The spaces list that every screen shows ([rememberSpaces]). */
+    var spaces by mutableStateOf(SpacesLoad())
+
+    /** Pairing and Forget start again: nothing passes into the next pairing. */
+    fun reset() {
+        spaces = SpacesLoad()
+    }
+}
 
 sealed class Screen {
     data object Home : Screen()
@@ -167,6 +182,7 @@ fun LockedScreen(note: String?, onUnlock: () -> Unit) {
 
 @Composable
 fun HerdrRemoteUi(app: HerdrRemoteApp, initialAddress: String? = null) {
+    val model: AppModel = viewModel()
     var paired by remember { mutableStateOf(app.store.paired) }
     var stack by remember { mutableStateOf(startStack(initialAddress)) }
     HerdrRemoteTheme {
@@ -176,6 +192,7 @@ fun HerdrRemoteUi(app: HerdrRemoteApp, initialAddress: String? = null) {
                     PairScreen(
                         app = app,
                         onPaired = {
+                            model.reset()
                             paired = true
                             stack = startStack(null)
                             app.repository.start()
@@ -267,6 +284,7 @@ fun HerdrRemoteUi(app: HerdrRemoteApp, initialAddress: String? = null) {
                                             SettingsScreen(
                                                 app,
                                                 onForget = {
+                                                    model.reset()
                                                     paired = false
                                                     stack = startStack(null)
                                                 },
