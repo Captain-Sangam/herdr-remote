@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -471,7 +472,14 @@ fun CheckRow(o: PromptOption, enabled: Boolean, onToggle: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 51.dp)
-            .clickable(enabled = enabled, role = Role.Checkbox, onClick = onToggle),
+            // The row carries the Mac's state for TalkBack. The box inside only draws it, so one
+            // tap is one key.
+            .toggleable(
+                value = o.checked == true,
+                enabled = enabled,
+                role = Role.Checkbox,
+                onValueChange = { onToggle() },
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
