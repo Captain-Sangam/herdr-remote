@@ -61,6 +61,8 @@ import dev.herdrremote.ui.theme.NoteKind
 import dev.herdrremote.ui.theme.SearchField
 import dev.herdrremote.ui.theme.SectionHeading
 import dev.herdrremote.ui.theme.Segmented
+import dev.herdrremote.ui.theme.SelectField
+import dev.herdrremote.ui.theme.SelectOption
 import dev.herdrremote.ui.theme.Slot
 import dev.herdrremote.ui.theme.StateIcon
 import dev.herdrremote.ui.theme.StatePill
@@ -728,15 +730,14 @@ fun CreateScreen(
                                 color = c.muted,
                             )
                         else ->
-                            GroupRows(list) { r ->
-                                ChoiceRow(
-                                    r.name.ifEmpty { r.folder },
-                                    r.folder == folder,
-                                    { folder = r.folder },
-                                    detail = r.folder,
-                                    enabled = !busy,
-                                )
-                            }
+                            SelectField(
+                                list.map { SelectOption(it.name.ifEmpty { it.folder }, it.folder) },
+                                list.indexOfFirst { it.folder == folder },
+                                { folder = list[it].folder },
+                                "Choose a folder",
+                                label = "Recent folder",
+                                enabled = !busy,
+                            )
                     }
                 } else {
                     val spaces = load.spaces.filter(::canLaunch)
@@ -751,14 +752,14 @@ fun CreateScreen(
                                 color = c.muted,
                             )
                         else ->
-                            GroupRows(spaces) { sp ->
-                                ChoiceRow(
-                                    sp.name,
-                                    sp.id == space?.id,
-                                    { space = sp },
-                                    enabled = !busy,
-                                )
-                            }
+                            SelectField(
+                                spaces.map { SelectOption(it.name) },
+                                spaces.indexOfFirst { it.id == space?.id },
+                                { space = spaces[it] },
+                                "Choose a space",
+                                label = "Space",
+                                enabled = !busy,
+                            )
                     }
                 }
                 Text(

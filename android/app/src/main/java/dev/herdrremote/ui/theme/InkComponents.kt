@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +35,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DrawerState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -48,6 +51,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -65,7 +69,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -1244,4 +1251,104 @@ fun CodeBlock(text: String, modifier: Modifier = Modifier) {
         color = c.text,
         softWrap = false,
     )
+}
+
+/** One choice of a [SelectField]: its label and an optional second line. */
+data class SelectOption(val label: String, val detail: String? = null)
+
+/**
+ * A drop-down field (design/ink.html, the Create select): the chosen option, or the [placeholder],
+ * with a chevron. A tap opens the options under it.
+ */
+@Composable
+fun SelectField(
+    options: List<SelectOption>,
+    selected: Int,
+    onPick: (Int) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    enabled: Boolean = true,
+) {
+    val c = Ink.colors
+    var open by remember { mutableStateOf(false) }
+    var width by remember { mutableIntStateOf(0) }
+    val chosen = options.getOrNull(selected)
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth()
+                .heightIn(min = Ink.space.touch)
+                .onSizeChanged { width = it.width }
+                .clip(InkShape)
+                .background(c.surface)
+                .border(Ink.space.line, c.muted.copy(alpha = 0.45f), InkShape)
+                .alpha(if (enabled) 1f else 0.45f)
+                .clickable(enabled = enabled, role = Role.DropdownList) { open = true }
+                .semantics {
+                    if (label != null) contentDescription = label
+                    stateDescription = chosen?.label ?: placeholder
+                }
+                .padding(start = 12.dp, end = 13.dp, top = 9.dp, bottom = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    chosen?.label ?: placeholder,
+                    style = Ink.type.body,
+                    color = if (chosen == null) c.muted else c.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                chosen?.detail?.let {
+                    Text(
+                        it,
+                        style = Ink.type.caption,
+                        color = c.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            InkIcon(R.drawable.ic_ink_down, tint = c.muted, size = 18.dp)
+        }
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            modifier =
+                Modifier.width(with(LocalDensity.current) { width.toDp() })
+                    .heightIn(max = (LocalConfiguration.current.screenHeightDp / 2).dp),
+            shape = InkShape,
+            containerColor = c.surface,
+            tonalElevation = 0.dp,
+            border = BorderStroke(Ink.space.line, c.line),
+        ) {
+            options.forEachIndexed { i, o ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(
+                                o.label,
+                                style =
+                                    Ink.type.body.copy(
+                                        fontWeight =
+                                            if (i == selected) FontWeight.SemiBold
+                                            else FontWeight.Normal
+                                    ),
+                                color = c.text,
+                            )
+                            o.detail?.let {
+                                Text(it, style = Ink.type.caption, color = c.muted, maxLines = 1)
+                            }
+                        }
+                    },
+                    onClick = {
+                        open = false
+                        onPick(i)
+                    },
+                    modifier = Modifier.heightIn(min = Ink.space.touch),
+                )
+            }
+        }
+    }
 }

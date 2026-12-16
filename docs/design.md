@@ -131,7 +131,8 @@ The ANSI colours did not change from Pane. They work on both backgrounds.
 | `InkDrawer`                               | Material 3 modal drawer. It opens only from the menu key.                                                   |
 | `InkButton`                               | Primary (filled) or secondary (outlined) button, 48 dp high, with an optional icon.                         |
 | `InkField`                                | Text field with its label above.                                                                            |
-| `ChoiceRow`                               | A row with a radio mark: a space, a folder, an agent.                                                       |
+| `ChoiceRow`                               | A row with a radio mark: the agent in Create.                                                               |
+| `SelectField`, `SelectOption`             | A drop-down field: the space or the folder in Create.                                                       |
 | `SearchField`                             | Search box with a clear key.                                                                                |
 | `FoldHeading`                             | Fold heading: icon, label, count, chevron.                                                                  |
 | `InkSheet`                                | Bottom sheet with rounded top corners. It can lock while a request runs.                                    |
@@ -181,7 +182,7 @@ flowchart TD
   - Live: the read-only xterm view on the terminal background, with the size and "pinch to zoom" under it.
   - Summary: the outcome, a pending request with a button, the latest exchange, the activity and the original request. A part with no data does not show. The last message to the agent starts the current turn. Claude Code's "[Request interrupted …]" line is not a message. The outcome is the agent's last reply after it. A turn with no reply yet has no outcome. The original request shows only when all pages are loaded.
 - **Usage limits:** a fold for each provider with its plan, the meters, the percentage and the time to the reset. The refresh key reads usage again. A visit reads usage too.
-- **Create:** the segments New tab and New space, a space or a recent folder, Claude Code or Codex, and an optional first message. Back is off while a start runs. After an unknown outcome, Start stays off, also after a relock or a recreation. A start that a relock or a recreation cut off shows as an unknown outcome.
+- **Create:** the segments New tab and New space, a drop-down for the space or the recent folder, Claude Code or Codex, and an optional first message. Back is off while a start runs. After an unknown outcome, Start stays off, also after a relock or a recreation. A start that a relock or a recreation cut off shows as an unknown outcome.
 - **Settings:** the pairing data, the alerts switch, Usage limits and Forget this Mac.
 - **Pair and Lock:** the Ink tokens and components. The lock screen shows only the app name and Unlock.
 
@@ -228,7 +229,6 @@ flowchart TD
 - **No Cancel:** the connecting state has no Cancel, because the repository reconnects by itself.
 - **Composer while blocked:** the prototype ends the log with the decision card and hides the composer for an agent in error. The app puts the card in the composer's place, also under Live, and keeps the composer for an agent in error.
 - **Live view font:** xterm keeps its own monospace font.
-- **Pickers:** Create shows the spaces and the folders as rows with a radio mark, not as a drop-down.
 - **Question options:** a tap on an option answers at once, as on the Mac. The prototype selects first and then submits.
 - **Request titles:** the API has no short title for a request. The card shows the prompt text.
 - **Table cells:** a table cell is one line. A long cell makes its column wide, and the table scrolls sideways.
