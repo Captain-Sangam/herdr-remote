@@ -20,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,9 +57,19 @@ class AppModel : ViewModel() {
     /** The spaces list that every screen shows ([rememberSpaces]). */
     var spaces by mutableStateOf(SpacesLoad())
 
+    /**
+     * The agent of a notification that the app has not opened yet. It opens after the unlock, and
+     * after a start that runs in Create.
+     */
+    var pending by mutableStateOf<String?>(null)
+
+    /** Create runs a start: leaving Create now would cancel it. */
+    var creating by mutableStateOf(false)
+
     /** Pairing and Forget start again: nothing passes into the next pairing. */
     fun reset() {
         spaces = SpacesLoad()
+        pending = null
     }
 }
 
@@ -106,6 +117,13 @@ fun push(stack: List<Screen>, s: Screen): List<Screen> =
         stack.lastOrNull() == s -> stack
         else -> stack + s
     }
+
+/**
+ * The stack for a notification's agent: the agent with Home under it. Null while there is none, or
+ * while Create runs a start, which a new stack would cancel.
+ */
+fun openPending(pending: String?, creating: Boolean): List<Screen>? =
+    if (pending == null || creating) null else startStack(pending)
 
 /** Back: the screen the user came from. Null at Home, where Back leaves the app. */
 fun pop(stack: List<Screen>): List<Screen>? = if (stack.size <= 1) null else stack.dropLast(1)
@@ -181,10 +199,10 @@ fun LockedScreen(note: String?, onUnlock: () -> Unit) {
 }
 
 @Composable
-fun HerdrRemoteUi(app: HerdrRemoteApp, initialAddress: String? = null) {
+fun HerdrRemoteUi(app: HerdrRemoteApp) {
     val model: AppModel = viewModel()
     var paired by remember { mutableStateOf(app.store.paired) }
-    var stack by remember { mutableStateOf(startStack(initialAddress)) }
+    var stack by remember { mutableStateOf(startStack(null)) }
     HerdrRemoteTheme {
         Surface(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -199,6 +217,13 @@ fun HerdrRemoteUi(app: HerdrRemoteApp, initialAddress: String? = null) {
                         },
                     )
                 } else {
+                    // A notification's agent, once, after the unlock (this branch shows only then).
+                    LaunchedEffect(model.pending, model.creating) {
+                        openPending(model.pending, model.creating)?.let {
+                            stack = it
+                            model.pending = null
+                        }
+                    }
                     val usage = rememberSpacesUsage(app)
                     val holder = rememberSaveableStateHolder()
                     val scope = rememberCoroutineScope()

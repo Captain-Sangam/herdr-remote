@@ -14,7 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -658,6 +660,7 @@ fun CreateScreen(
     initialNewSpace: Boolean,
     onBack: () -> Unit,
     onStarted: () -> Unit,
+    model: AppModel = viewModel(),
 ) {
     val c = Ink.colors
     val scope = rememberCoroutineScope()
@@ -672,6 +675,9 @@ fun CreateScreen(
     // After an unknown outcome, Start stays off: the agent may have started.
     var unknown by remember { mutableStateOf(false) }
     BackHandler(enabled = busy) {}
+    // A notification's agent waits while the start runs.
+    SideEffect { model.creating = busy }
+    DisposableEffect(Unit) { onDispose { model.creating = false } }
     val load = rememberSpaces(app)
     if (newSpace)
         LaunchedEffect(Unit) {

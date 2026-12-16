@@ -2,6 +2,7 @@ package dev.herdrremote
 
 import dev.herdrremote.net.Space
 import dev.herdrremote.ui.Screen
+import dev.herdrremote.ui.openPending
 import dev.herdrremote.ui.pop
 import dev.herdrremote.ui.push
 import dev.herdrremote.ui.startStack
@@ -56,5 +57,16 @@ class NavTest {
         assertEquals(listOf(Screen.Home, Screen.Settings, Screen.Usage), s)
         val c = push(listOf(Screen.Home, Screen.SpaceDetail(web)), Screen.Create(web))
         assertEquals(listOf(Screen.Home, Screen.SpaceDetail(web)), pop(c))
+    }
+
+    @Test
+    fun aNotificationWaitsForAStartThatRuns() {
+        assertNull(openPending(null, creating = false))
+        assertEquals(
+            listOf(Screen.Home, Screen.AgentDetail("t2")),
+            openPending("t2", creating = false),
+        )
+        // Leaving Create would cancel its request: the agent opens when the start ends.
+        assertNull(openPending("t2", creating = true))
     }
 }
