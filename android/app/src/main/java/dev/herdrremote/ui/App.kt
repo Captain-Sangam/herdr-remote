@@ -13,26 +13,31 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.herdrremote.HerdrRemoteApp
 import dev.herdrremote.R
 import dev.herdrremote.net.Space
+import dev.herdrremote.ui.theme.BottomBar
+import dev.herdrremote.ui.theme.Destination
+import dev.herdrremote.ui.theme.InkDrawer
 import dev.herdrremote.ui.theme.InkKey
 import dev.herdrremote.ui.theme.KeyButton
 import dev.herdrremote.ui.theme.KeyKind
@@ -40,24 +45,76 @@ import dev.herdrremote.ui.theme.NoteKind
 import dev.herdrremote.ui.theme.Pane
 import dev.herdrremote.ui.theme.PaneNote
 import dev.herdrremote.ui.theme.PaneTheme
-import dev.herdrremote.ui.theme.TmuxBar
+import kotlinx.coroutines.launch
 
 sealed class Screen {
     data object Home : Screen()
 
-    data class SpaceDetail(val space: Space) : Screen()
+    data object Spaces : Screen()
 
     data object AllAgents : Screen()
 
+    data object Settings : Screen()
+
+    data class SpaceDetail(val space: Space) : Screen()
+
     data class AgentDetail(val address: String) : Screen()
 
-    data object Settings : Screen()
+    data object Usage : Screen()
+
+    /** Create: a new tab, in [space] when it is set, or a new space when [newSpace]. */
+    data class Create(val space: Space? = null, val newSpace: Boolean = false) : Screen()
+
+    /** The key of the screen's saved state (scroll, search, folds) while it is on the stack. */
+    val key: String
+        get() =
+            when (this) {
+                is SpaceDetail -> "space:${space.id}"
+                is AgentDetail -> "agent:$address"
+                is Create -> "create"
+                else -> toString()
+            }
 }
 
-/** The top-level screens, in the order of the tmux bar. */
-private val TOP = listOf(Screen.Home, Screen.AllAgents, Screen.Settings)
+/** The four roots, in the order of the bottom bar. */
+val ROOTS = listOf(Screen.Home, Screen.Spaces, Screen.AllAgents, Screen.Settings)
 
-/** The Pane design system: ui/theme and docs/design.md. */
+/** The stack when the app opens: Home, and the agent that a notification opens on top. */
+fun startStack(address: String?): List<Screen> =
+    listOfNotNull(Screen.Home, address?.let { Screen.AgentDetail(it) })
+
+/** Opens [s]: a root starts again from Home (Back from a root goes Home); any other goes on top. */
+fun push(stack: List<Screen>, s: Screen): List<Screen> =
+    when {
+        s == Screen.Home -> listOf(Screen.Home)
+        s in ROOTS -> listOf(Screen.Home, s)
+        stack.lastOrNull() == s -> stack
+        else -> stack + s
+    }
+
+/** Back: the screen the user came from. Null at Home, where Back leaves the app. */
+fun pop(stack: List<Screen>): List<Screen>? = if (stack.size <= 1) null else stack.dropLast(1)
+
+private val BAR =
+    listOf(
+        Destination("Home", R.drawable.ic_ink_home),
+        Destination("Spaces", R.drawable.ic_ink_folder),
+        Destination("Agents", R.drawable.ic_ink_agents),
+        Destination("Settings", R.drawable.ic_ink_settings),
+    )
+
+/** The drawer: the roots, then Usage limits, New tab and New space. */
+private val DRAWER =
+    BAR +
+        listOf(
+            Destination("Usage limits", R.drawable.ic_ink_gauge),
+            Destination("New tab", R.drawable.ic_ink_add),
+            Destination("New space", R.drawable.ic_ink_folder),
+        )
+private val DRAWER_TARGETS =
+    ROOTS + listOf(Screen.Usage, Screen.Create(), Screen.Create(newSpace = true))
+
+/** The Ink design system: ui/theme and docs/design.md. */
 @Composable fun HerdrRemoteTheme(content: @Composable () -> Unit) = PaneTheme(content = content)
 
 /** No agent data here (SR-11): only the app's name and the Unlock key. */
@@ -111,11 +168,7 @@ fun LockedScreen(note: String?, onUnlock: () -> Unit) {
 @Composable
 fun HerdrRemoteUi(app: HerdrRemoteApp, initialAddress: String? = null) {
     var paired by remember { mutableStateOf(app.store.paired) }
-    var screen by remember {
-        mutableStateOf<Screen>(
-            if (initialAddress != null) Screen.AgentDetail(initialAddress) else Screen.Home
-        )
-    }
+    var stack by remember { mutableStateOf(startStack(initialAddress)) }
     HerdrRemoteTheme {
         Surface(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -124,87 +177,115 @@ fun HerdrRemoteUi(app: HerdrRemoteApp, initialAddress: String? = null) {
                         app = app,
                         onPaired = {
                             paired = true
-                            screen = Screen.Home
+                            stack = startStack(null)
                             app.repository.start()
                         },
                     )
                 } else {
-                    BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
-                    val home = { screen = Screen.Home }
-                    val onAgent = { address: String -> screen = Screen.AgentDetail(address) }
-                    val usage = if (screen == Screen.Home) rememberSpacesUsage(app) else null
-                    Column(
-                        Modifier.fillMaxSize()
-                            .then(
-                                if (usage?.open == true) Modifier.clearAndSetSemantics {}
-                                else Modifier
+                    val usage = rememberSpacesUsage(app)
+                    val holder = rememberSaveableStateHolder()
+                    val scope = rememberCoroutineScope()
+                    val drawer = rememberDrawerState(DrawerValue.Closed)
+                    val screen = stack.last()
+                    val go = { s: Screen -> stack = push(stack, s) }
+                    val back = {
+                        holder.removeState(stack.last().key)
+                        stack = pop(stack) ?: stack
+                    }
+                    val closeDrawer = { scope.launch { drawer.close() } }
+                    BackHandler(enabled = stack.size > 1) { back() }
+                    BackHandler(enabled = drawer.isOpen) { closeDrawer() }
+                    val onAgent = { address: String -> go(Screen.AgentDetail(address)) }
+                    val usageKey = @Composable { UsageKey(usage) { go(Screen.Usage) } }
+                    val newKey =
+                        @Composable { newSpace: Boolean ->
+                            InkKey(
+                                R.drawable.ic_ink_add,
+                                if (newSpace) "New space" else "New tab",
+                                { go(Screen.Create(newSpace = newSpace)) },
+                                tint = Pane.colors.accent,
                             )
+                        }
+                    InkDrawer(
+                        drawer,
+                        DRAWER,
+                        current = DRAWER_TARGETS.indexOf(screen),
+                        onPick = {
+                            closeDrawer()
+                            go(DRAWER_TARGETS[it])
+                        },
+                        onClose = { closeDrawer() },
                     ) {
-                        Box(Modifier.weight(1f)) {
-                            when (val s = screen) {
-                                Screen.Home -> {
-                                    var launching by remember { mutableStateOf(false) }
-                                    if (launching)
-                                        LaunchSheet(
-                                            app,
-                                            space = null,
-                                            onDismiss = { launching = false },
-                                        )
-                                    HomeScreen(
-                                        app,
-                                        onSpace = { screen = Screen.SpaceDetail(it) },
-                                        onAgent = onAgent,
-                                    ) {
-                                        UsageKey(checkNotNull(usage))
-                                        InkKey(
-                                            R.drawable.ic_ink_add,
-                                            "New space",
-                                            { launching = true },
-                                            tint = Pane.colors.accent,
-                                        )
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) {
+                                holder.SaveableStateProvider(screen.key) {
+                                    when (val s = screen) {
+                                        Screen.Home ->
+                                            HomeScreen(
+                                                app,
+                                                onSpace = { go(Screen.SpaceDetail(it)) },
+                                                onAgent = onAgent,
+                                                onMenu = { scope.launch { drawer.open() } },
+                                            ) {
+                                                usageKey()
+                                                newKey(false)
+                                            }
+                                        Screen.Spaces ->
+                                            SpacesScreen(
+                                                app,
+                                                onSpace = { go(Screen.SpaceDetail(it)) },
+                                                onAgent = onAgent,
+                                            ) {
+                                                usageKey()
+                                                newKey(true)
+                                            }
+                                        Screen.AllAgents ->
+                                            AllAgentsScreen(app, onAgent = onAgent) {
+                                                usageKey()
+                                                newKey(false)
+                                            }
+                                        is Screen.SpaceDetail ->
+                                            SpaceScreen(
+                                                app,
+                                                s.space,
+                                                onAgent = onAgent,
+                                                onBack = back,
+                                                onNewTab = { go(Screen.Create(it)) },
+                                            )
+                                        is Screen.AgentDetail ->
+                                            AgentScreen(app, s.address, onBack = back)
+                                        Screen.Usage -> UsageScreen(usage, onBack = back)
+                                        is Screen.Create ->
+                                            CreateScreen(
+                                                app,
+                                                s.space,
+                                                s.newSpace,
+                                                onBack = back,
+                                                onStarted = back,
+                                            )
+                                        Screen.Settings ->
+                                            SettingsScreen(
+                                                app,
+                                                onForget = {
+                                                    paired = false
+                                                    stack = startStack(null)
+                                                },
+                                            )
                                     }
                                 }
-                                is Screen.SpaceDetail -> {
-                                    var launching by remember { mutableStateOf<Space?>(null) }
-                                    var reload by remember { mutableIntStateOf(0) }
-                                    launching?.let {
-                                        LaunchSheet(app, it, onDismiss = { launching = null }) {
-                                            reload++
-                                        }
-                                    }
-                                    SpaceScreen(
-                                        app,
-                                        s.space,
-                                        onAgent = onAgent,
-                                        onBack = home,
-                                        onNewTab = { launching = it },
-                                        reload = reload,
-                                    )
-                                }
-                                Screen.AllAgents -> AllAgentsScreen(app, onAgent = onAgent)
-                                is Screen.AgentDetail -> AgentScreen(app, s.address, onBack = home)
-                                Screen.Settings ->
-                                    SettingsScreen(
-                                        app,
-                                        onForget = {
-                                            paired = false
-                                            screen = Screen.Home
-                                        },
-                                    )
+                            }
+                            val tab = ROOTS.indexOf(screen)
+                            if (tab >= 0) {
+                                val state by app.repository.state.collectAsStateWithLifecycle()
+                                BottomBar(
+                                    BAR,
+                                    tab,
+                                    onSelect = { go(ROOTS[it]) },
+                                    badges = mapOf(2 to state.agents.values.count { it.blocked }),
+                                )
                             }
                         }
-                        val tab = TOP.indexOf(screen)
-                        if (tab >= 0) {
-                            val state by app.repository.state.collectAsStateWithLifecycle()
-                            TmuxBar(
-                                listOf("spaces", "agents", "settings"),
-                                tab,
-                                onSelect = { screen = TOP[it] },
-                                alerts = mapOf(1 to state.agents.values.count { it.blocked }),
-                            )
-                        }
                     }
-                    if (usage != null) UsageOverlay(usage)
                 }
             }
         }

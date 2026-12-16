@@ -295,66 +295,6 @@ fun PaneTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
-/**
- * The bottom navigation, a tmux status line: "[herdr] 0:spaces* 1:agents(2!) 2:settings". [alerts]
- * maps an item index to a count of blocked agents.
- */
-@Composable
-fun TmuxBar(
-    items: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    alerts: Map<Int, Int> = emptyMap(),
-) {
-    val c = Pane.colors
-    // Scrolls sideways when it does not fit (font scale 1.3 on a narrow phone).
-    Row(
-        Modifier.fillMaxWidth()
-            .height(Pane.space.touch)
-            .background(c.well)
-            .topRule(c.line)
-            .horizontalScroll(rememberScrollState())
-    ) {
-        Box(
-            Modifier.fillMaxHeight().background(c.accent).padding(horizontal = Pane.space.m),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                "[herdr]",
-                style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-                color = c.onAccent,
-            )
-        }
-        items.forEachIndexed { i, name ->
-            val on = i == selected
-            Box(
-                Modifier.fillMaxHeight()
-                    .then(if (on) Modifier.background(c.accent.copy(alpha = 0.18f)) else Modifier)
-                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) })
-                    .padding(horizontal = 9.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    buildAnnotatedString {
-                        append(name.lowercase())
-                        if (on) append("*")
-                        val n = alerts[i] ?: 0
-                        if (n > 0)
-                            withStyle(SpanStyle(color = c.blocked, fontWeight = FontWeight.Bold)) {
-                                append("($n!)")
-                            }
-                    },
-                    style =
-                        Pane.type.label.copy(
-                            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal
-                        ),
-                    color = if (on) c.text else c.muted,
-                )
-            }
-        }
-    }
-}
-
 /** What a [KeyButton] does: Go is the main action, Stop denies or destroys, Quiet is minor. */
 enum class KeyKind {
     Go,

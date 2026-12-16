@@ -1,5 +1,6 @@
 package dev.herdrremote.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,26 +47,26 @@ import dev.herdrremote.net.RecentFolder
 import dev.herdrremote.net.Space
 import dev.herdrremote.net.UnreachableException
 import dev.herdrremote.net.Uuid7
+import dev.herdrremote.ui.theme.ChoiceRow
 import dev.herdrremote.ui.theme.ConnectionBanner
 import dev.herdrremote.ui.theme.FoldHeading
 import dev.herdrremote.ui.theme.FolderSlot
 import dev.herdrremote.ui.theme.Hub
 import dev.herdrremote.ui.theme.InkButton
 import dev.herdrremote.ui.theme.InkDivider
+import dev.herdrremote.ui.theme.InkField
 import dev.herdrremote.ui.theme.InkGroup
 import dev.herdrremote.ui.theme.InkHeader
 import dev.herdrremote.ui.theme.InkIcon
 import dev.herdrremote.ui.theme.InkKey
 import dev.herdrremote.ui.theme.InkRow
-import dev.herdrremote.ui.theme.KeyButton
-import dev.herdrremote.ui.theme.KeyKind
 import dev.herdrremote.ui.theme.NoteKind
 import dev.herdrremote.ui.theme.Pane
 import dev.herdrremote.ui.theme.PaneBox
-import dev.herdrremote.ui.theme.PaneField
 import dev.herdrremote.ui.theme.PaneNote
 import dev.herdrremote.ui.theme.SearchField
 import dev.herdrremote.ui.theme.SectionHeading
+import dev.herdrremote.ui.theme.Segmented
 import dev.herdrremote.ui.theme.Slot
 import dev.herdrremote.ui.theme.StatePill
 import dev.herdrremote.ui.theme.stateIcon
@@ -199,14 +200,14 @@ data class SpacesLoad(
 )
 
 /**
- * Loads /v1/spaces on each visit, when the agent set changes (a rename makes no event) and on each
- * change of [reload] (a tab or space that started).
+ * Loads /v1/spaces on each visit (also the return from Create, after a start) and when the agent
+ * set changes (a rename makes no event).
  */
 @Composable
-fun rememberSpaces(app: HerdrRemoteApp, reload: Int = 0): SpacesLoad {
+fun rememberSpaces(app: HerdrRemoteApp): SpacesLoad {
     val state by app.repository.state.collectAsStateWithLifecycle()
     var load by remember { mutableStateOf(SpacesLoad()) }
-    LaunchedEffect(state.agents.keys, reload) {
+    LaunchedEffect(state.agents.keys) {
         load =
             try {
                 app.api()?.spaces()?.let { SpacesLoad(it, null, true) } ?: load
@@ -490,11 +491,10 @@ fun SpaceScreen(
     onAgent: (String) -> Unit,
     onBack: () -> Unit,
     onNewTab: (Space) -> Unit,
-    reload: Int = 0,
 ) {
     val state by app.repository.state.collectAsStateWithLifecycle()
-    // The space again when the agent set changes or a tab starts, so a new agent shows here.
-    val load = rememberSpaces(app, reload)
+    // The space again on each visit and when the agent set changes, so a new agent shows here.
+    val load = rememberSpaces(app)
     val current = load.spaces.find { it.id == space.id } ?: space
     val agents = liveAgents(current, state.agents).sortedBy { rank(it.state) }
     Column(Modifier.fillMaxSize()) {
@@ -632,134 +632,188 @@ fun ListPane(
     content: @Composable ColumnScope.() -> Unit,
 ) = PaneBox(title, Modifier.padding(horizontal = Pane.space.s), color = color, content = content)
 
-private val agentKinds = listOf("claude" to "Claude Code", "codex" to "Codex")
+private val agentKinds =
+    listOf(
+        Triple("claude", "Claude Code", R.drawable.ic_ink_agents),
+        Triple("codex", "Codex", R.drawable.ic_ink_layers),
+    )
 
 /**
- * Starts Claude Code or Codex: in a new tab of [space], or with no space, in a new space for a
- * folder from Herdr's recent list. The biometric gate comes first, as for a send. The request is
- * never retried: an unknown outcome shows as such.
+ * Create: starts Claude Code or Codex in a new tab of a space, or in a new space for a folder from
+ * Herdr's recent list. The biometric gate comes first, as for a send. The request is never retried:
+ * an unknown outcome shows as such, and Start stays off. While the request runs, the screen keeps
+ * it: Back, the back key and the segments are off.
  */
 @Composable
-fun LaunchSheet(
+fun CreateScreen(
     app: HerdrRemoteApp,
-    space: Space?,
-    onDismiss: () -> Unit,
-    onStarted: () -> Unit = {},
+    initialSpace: Space?,
+    initialNewSpace: Boolean,
+    onBack: () -> Unit,
+    onStarted: () -> Unit,
 ) {
     val c = Pane.colors
     val scope = rememberCoroutineScope()
-    var agent by remember { mutableStateOf("claude") }
-    var message by remember { mutableStateOf("") }
-    var folder by remember { mutableStateOf<String?>(null) }
+    var newSpace by rememberSaveable { mutableStateOf(initialNewSpace) }
+    var space by remember { mutableStateOf(initialSpace) }
+    var agent by rememberSaveable { mutableStateOf("claude") }
+    var message by rememberSaveable { mutableStateOf("") }
+    var folder by rememberSaveable { mutableStateOf<String?>(null) }
     var recent by remember { mutableStateOf<List<RecentFolder>?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     // After an unknown outcome, Start stays off: the agent may have started.
     var unknown by remember { mutableStateOf(false) }
-    if (space == null)
+    BackHandler(enabled = busy) {}
+    val load = rememberSpaces(app)
+    if (newSpace)
         LaunchedEffect(Unit) {
-            recent =
-                runCatching { app.api()?.recent() }
-                    .onFailure { note = Texts.error(it) }
-                    .getOrNull()
-                    .orEmpty()
+            if (recent == null) {
+                val got =
+                    try {
+                        app.api()?.recent()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        note = Texts.error(e)
+                        null
+                    }
+                recent = got.orEmpty()
+            }
         }
-    PaneSheet(onDismiss, locked = busy) {
-        PaneBox(
-            if (space == null) "new space" else "new tab · ${space.name}",
-            Modifier.padding(horizontal = Pane.space.s, vertical = Pane.space.xs),
+    Column(Modifier.fillMaxSize()) {
+        InkHeader("Create", onBack = onBack, subtitle = "On your hub", backEnabled = !busy)
+        Segmented(
+            listOf("New tab", "New space"),
+            if (newSpace) 1 else 0,
+            { newSpace = it == 1 },
+            enabled = !busy,
+        )
+        Column(
+            Modifier.weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Pane.space.pad)
+                .padding(top = 12.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(
-                Modifier.padding(horizontal = Pane.space.m, vertical = Pane.space.xs),
-                verticalArrangement = Arrangement.spacedBy(Pane.space.s),
-            ) {
-                if (space == null) {
-                    Text("Folder", style = Pane.type.caption, color = c.muted)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FieldLabel(if (newSpace) "Recent folder" else "Space")
+                if (newSpace) {
                     val list = recent
-                    if (list == null) Text("Loading…", style = Pane.type.label, color = c.muted)
-                    else if (list.isEmpty())
-                        Text(
-                            "Herdr has no recent folders.",
-                            style = Pane.type.label,
-                            color = c.muted,
-                        )
-                    for (r in list.orEmpty()) {
-                        val on = r.folder == folder
-                        Column(
-                            Modifier.fillMaxWidth()
-                                .clickable(role = Role.RadioButton) { folder = r.folder }
-                                .padding(vertical = Pane.space.xs)
-                        ) {
+                    when {
+                        list == null -> Text("Loading…", style = Pane.type.label, color = c.muted)
+                        list.isEmpty() ->
                             Text(
-                                (if (on) "● " else "○ ") + r.name.ifEmpty { r.folder },
-                                style = Pane.type.label.copy(fontWeight = FontWeight.Bold),
-                                color = if (on) c.accent else c.text,
+                                "Herdr has no recent folders.",
+                                style = Pane.type.body,
+                                color = c.muted,
                             )
-                            Text(r.folder, style = Pane.type.caption, color = c.muted)
-                        }
+                        else ->
+                            GroupRows(list) { r ->
+                                ChoiceRow(
+                                    r.name.ifEmpty { r.folder },
+                                    r.folder == folder,
+                                    { folder = r.folder },
+                                    detail = r.folder,
+                                    enabled = !busy,
+                                )
+                            }
+                    }
+                } else {
+                    val spaces = load.spaces.filter(::canLaunch)
+                    when {
+                        !load.loaded && load.error == null ->
+                            Text("Loading…", style = Pane.type.label, color = c.muted)
+                        spaces.isEmpty() ->
+                            Text(
+                                load.error?.let { "Could not load spaces: $it" }
+                                    ?: "No spaces yet.",
+                                style = Pane.type.body,
+                                color = c.muted,
+                            )
+                        else ->
+                            GroupRows(spaces) { sp ->
+                                ChoiceRow(
+                                    sp.name,
+                                    sp.id == space?.id,
+                                    { space = sp },
+                                    enabled = !busy,
+                                )
+                            }
                     }
                 }
-                Text("Agent", style = Pane.type.caption, color = c.muted)
-                for ((id, name) in agentKinds) KeyButton(
-                    (if (agent == id) "● " else "○ ") + name,
-                    { agent = id },
-                    Modifier.fillMaxWidth(),
-                    kind = if (agent == id) KeyKind.Plain else KeyKind.Quiet,
-                    align = Alignment.Start,
-                )
-                PaneField(
-                    "first message (optional)",
-                    message,
-                    { message = it.take(4000) },
-                    Modifier.fillMaxWidth(),
-                    placeholder = "What the agent starts on",
-                    singleLine = false,
-                    minLines = 2,
-                )
-                note?.let { PaneNote(it, Texts.kind(it)) }
-                KeyButton(
-                    "Start",
-                    {
-                        val api = app.api()
-                        when {
-                            Gate.locked -> note = "Unlock the app first."
-                            api != null -> {
-                                busy = true
-                                scope.launch {
-                                    val req =
-                                        LaunchRequest(
-                                            Uuid7.make(api.now()),
-                                            agent,
-                                            folder,
-                                            message.ifBlank { null },
-                                        )
-                                    var started = false
-                                    try {
-                                        val res =
-                                            if (space == null) api.newSpace(req)
-                                            else api.newTab(space.id, req)
-                                        started = res == "started"
-                                        unknown = !started
-                                    } catch (e: Exception) {
-                                        // No endpoint took the request: nothing started.
-                                        unknown = e !is ApiException && e !is UnreachableException
-                                        note = Texts.error(e)
-                                    }
-                                    if (unknown) note = Texts.LAUNCH_UNKNOWN
-                                    busy = false
-                                    if (started) {
-                                        onStarted()
-                                        onDismiss()
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    Modifier.fillMaxWidth(),
-                    kind = KeyKind.Go,
-                    enabled = !busy && !unknown && (space != null || folder != null),
+                Text(
+                    if (newSpace) "The new space uses the folder name."
+                    else "The new tab uses the folder for this space.",
+                    style = Pane.type.caption,
+                    color = c.muted,
                 )
             }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FieldLabel(if (newSpace) "Agent" else "Open with")
+                GroupRows(agentKinds, inset = 0) { (id, name, icon) ->
+                    ChoiceRow(name, agent == id, { agent = id }, icon = icon, enabled = !busy)
+                }
+            }
+            InkField(
+                "First message",
+                message,
+                { message = it.take(4000) },
+                placeholder = "What should the agent do?",
+                singleLine = false,
+                minLines = 3,
+                hint = "(optional)",
+                enabled = !busy,
+            )
+            note?.let { PaneNote(it, Texts.kind(it)) }
+            InkButton(
+                if (busy) "Starting…" else if (newSpace) "Create space" else "Create tab",
+                {
+                    val api = app.api()
+                    val target = space
+                    when {
+                        Gate.locked -> note = "Unlock the app first."
+                        api != null -> {
+                            busy = true
+                            scope.launch {
+                                val req =
+                                    LaunchRequest(
+                                        Uuid7.make(api.now()),
+                                        agent,
+                                        if (newSpace) folder else null,
+                                        message.ifBlank { null },
+                                    )
+                                var started = false
+                                try {
+                                    val res =
+                                        if (newSpace || target == null) api.newSpace(req)
+                                        else api.newTab(target.id, req)
+                                    started = res == "started"
+                                    unknown = !started
+                                } catch (e: Exception) {
+                                    // No endpoint took the request: nothing started.
+                                    unknown = e !is ApiException && e !is UnreachableException
+                                    note = Texts.error(e)
+                                }
+                                if (unknown) note = Texts.LAUNCH_UNKNOWN
+                                busy = false
+                                if (started) onStarted()
+                            }
+                        }
+                    }
+                },
+                Modifier.fillMaxWidth(),
+                primary = true,
+                enabled = !busy && !unknown && (if (newSpace) folder != null else space != null),
+            )
         }
     }
 }
+
+@Composable
+private fun FieldLabel(text: String) =
+    Text(
+        text,
+        style = Pane.type.label.copy(fontWeight = FontWeight.SemiBold),
+        color = Pane.colors.text,
+    )

@@ -985,3 +985,109 @@ private fun Cursor() {
             .background(Pane.colors.blue)
     )
 }
+
+/** A text field with its label above: rounded, on the surface colour. */
+@Composable
+fun InkField(
+    label: String?,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    hint: String? = null,
+    enabled: Boolean = true,
+) {
+    val c = Pane.colors
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (label != null)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    label,
+                    style = Pane.type.label.copy(fontWeight = FontWeight.SemiBold),
+                    color = c.text,
+                )
+                if (hint != null) Text(hint, style = Pane.type.label, color = c.muted)
+            }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(min = Pane.space.touch)
+                    .clip(InkShape)
+                    .background(c.surface)
+                    .border(Pane.space.line, c.muted.copy(alpha = 0.45f), InkShape)
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
+                    .semantics { if (label != null) contentDescription = label },
+            enabled = enabled,
+            textStyle = Pane.type.body.copy(color = c.text),
+            cursorBrush = SolidColor(c.accent),
+            singleLine = singleLine,
+            minLines = minLines,
+            decorationBox = { field ->
+                Box {
+                    if (value.isEmpty()) Text(placeholder, style = Pane.type.body, color = c.muted)
+                    field()
+                }
+            },
+        )
+    }
+}
+
+/** A choice in a group: an optional icon, the label and detail, and a radio mark at the end. */
+@Composable
+fun ChoiceRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    @DrawableRes icon: Int? = null,
+    enabled: Boolean = true,
+) {
+    val c = Pane.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 50.dp)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) InkIcon(icon, tint = if (selected) c.accent else c.muted)
+        Column(Modifier.weight(1f)) {
+            Text(
+                label,
+                style =
+                    Pane.type.body.copy(
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                    ),
+                color = c.text,
+            )
+            if (detail != null)
+                Text(
+                    detail,
+                    style = Pane.type.caption,
+                    color = c.muted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+        }
+        Box(
+            Modifier.size(20.dp)
+                .clip(CircleShape)
+                .border(1.8.dp, if (selected) c.accent else c.muted, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Box(Modifier.size(10.dp).clip(CircleShape).background(c.accent))
+        }
+    }
+}
